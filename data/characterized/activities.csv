@@ -1,0 +1,11 @@
+enzyme_id,acyl_donor,acyl_acceptor,value,sd,unit,preparation,source_id,notes
+ma1_maquaeolei,palmitoyl-CoA (C16:0),dodecanol (C12),37300,3900,nmol/min/mg,purified fusion protein,barney2012,"Mass is that of the fusion construct; >50% of the mass is the tag"
+ma1_maquaeolei,palmitoyl-CoA (C16:0),hexadecanol (C16),680,20,nmol/min/mg,purified fusion protein,barney2012,
+ma2_maquaeolei,palmitoyl-CoA (C16:0),dodecanol (C12),4960,510,nmol/min/mg,purified fusion protein,barney2012,
+ma2_maquaeolei,palmitoyl-CoA (C16:0),hexadecanol (C16),240,20,nmol/min/mg,purified fusion protein,barney2012,
+rh1_rjostii,palmitoyl-CoA (C16:0),dodecanol (C12),3370,170,nmol/min/mg,purified fusion protein,barney2012,
+rh1_rjostii,palmitoyl-CoA (C16:0),hexadecanol (C16),120,5,nmol/min/mg,purified fusion protein,barney2012,
+atfa_abaylyi,palmitoyl-CoA (C16:0),dodecanol (C12),840,140,nmol/min/mg,purified fusion protein,barney2012,
+atfa_abaylyi,palmitoyl-CoA (C16:0),hexadecanol (C16),80,5,nmol/min/mg,purified fusion protein,barney2012,
+ps1_pcryohalolentis,palmitoyl-CoA (C16:0),dodecanol (C12),830,30,nmol/min/mg,purified fusion protein,barney2012,
+ps1_pcryohalolentis,palmitoyl-CoA (C16:0),hexadecanol (C16),80,2,nmol/min/mg,purified fusion protein,barney2012,

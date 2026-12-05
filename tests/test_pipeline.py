@@ -1,0 +1,196 @@
+import random
+
+import pytest
+
+from wsdgat import curated
+from wsdgat.cluster import cluster_python, cluster_sequences, identity, summarize
+from wsdgat.motif import ambiguity_fraction, find_motif, screen
+from wsdgat.provenance import Provenance, read_table, write_table
+
+random.seed(0)
+AA = "ACDEFGHIKLMNPQRSTVWY"
+
+
+def random_seq(n: int) -> str:
+    return "".join(random.choice(AA) for _ in range(n))
+
+
+def mutate(seq: str, n: int) -> str:
+    s = list(seq)
+    for i in random.sample(range(len(s)), n):
+        s[i] = random.choice([a for a in AA if a != s[i]])
+    return "".join(s)
+
+
+# ------------------------------------------------------------------ motif ---
+def test_canonical_motif_found_with_correct_numbering():
+    seq = "M" * 131 + "HHIFADG" + "A" * 200          # motif starts at index 131
+    hit, = find_motif(seq, relaxed=False)
+    assert hit.pattern == "canonical"
+    assert hit.matched == "HHIFADG"
+    assert hit.catalytic_his == 132                   # 1-based, as papers number it
+    assert hit.catalytic_asp == 137
+    assert seq[hit.catalytic_asp - 1] == "D"
+
+
+def test_relaxed_pattern_catches_variants_the_canonical_one_misses():
+    seq = "M" * 100 + "HNIFADA" + "A" * 100
+    assert find_motif(seq, relaxed=False) == []
+    hit, = find_motif(seq, relaxed=True)
+    assert hit.pattern == "relaxed"
+
+
+def test_canonical_hits_are_reported_before_relaxed_ones():
+    seq = "HNIFADA" + "M" * 50 + "HHIFADG"
+    hits = find_motif(seq, relaxed=True)
+    assert [h.pattern for h in hits] == ["canonical", "relaxed"]
+
+
+def test_ambiguity_fraction():
+    assert ambiguity_fraction("AAXX") == 0.5
+    assert ambiguity_fraction("") == 1.0
+
+
+# ----------------------------------------------------------------- screen ---
+def test_screen_accepts_a_plausible_member():
+    seq = random_seq(130) + "HHIFADG" + random_seq(320)   # 457 aa, like AtfA
+    r = screen("TEST001", seq)
+    assert r.passed and r.motif.matched == "HHIFADG"
+
+
+@pytest.mark.parametrize("seq,expected", [
+    (random_seq(100) + "HHIFADG", "shorter than"),
+    (random_seq(800) + "HHIFADG", "longer than"),
+    (random_seq(450), "no HHxxxDG motif"),
+    ("X" * 50 + random_seq(300) + "HHIFADG", "ambiguous residues"),
+])
+def test_screen_reports_why_it_dropped_a_sequence(seq, expected):
+    r = screen("TEST", seq)
+    assert not r.passed and expected in r.reason
+
+
+def test_motifless_sequences_can_be_kept_deliberately():
+    assert screen("T", random_seq(450), require_motif=False).passed
+
+
+# --------------------------------------------------------------- identity ---
+def test_identity_of_a_sequence_with_itself_is_one():
+    s = random_seq(400)
+    assert identity(s, s) == 1.0
+
+
+def test_identity_tracks_the_number_of_substitutions():
+    s = random_seq(400)
+    assert identity(s, mutate(s, 4)) == pytest.approx(0.99, abs=0.005)
+    assert identity(s, mutate(s, 40)) < 0.95
+
+
+# --------------------------------------------------------------- clustering ---
+def test_identical_sequences_collapse_to_one_representative():
+    s = random_seq(450)
+    clusters = cluster_python({"a": s, "b": s, "c": s})
+    assert len(clusters) == 1 and clusters[0].size == 3
+
+
+def test_threshold_decides_what_counts_as_redundant():
+    s = random_seq(500)
+    near = mutate(s, 3)       # 99.4% identical
+    far = mutate(s, 50)       # 90% identical
+    seqs = {"ref": s, "near": near, "far": far}
+    at99 = cluster_python(seqs, min_identity=0.99)
+    assert len(at99) == 2                      # near merges, far does not
+    assert len(cluster_python(seqs, min_identity=0.999)) == 3
+
+
+def test_a_short_fragment_is_not_absorbed_into_a_longer_protein():
+    """A 271-aa member such as Tgs3 must survive next to a 460-aa relative."""
+    full = random_seq(460)
+    fragment = full[:271]                      # 100% identical over its own length
+    clusters = cluster_python({"full": full, "frag": fragment},
+                              min_identity=0.99, min_coverage=0.80)
+    assert len(clusters) == 2, "coverage guard did not protect the short sequence"
+    # with the guard relaxed, it is absorbed, which is the behaviour being guarded against
+    assert len(cluster_python({"full": full, "frag": fragment},
+                              min_identity=0.99, min_coverage=0.5)) == 1
+
+
+def test_clustering_is_deterministic():
+    seqs = {f"s{i}": mutate(random_seq(300), 2) for i in range(12)}
+    a = [(c.representative, sorted(c.members)) for c in cluster_python(seqs)]
+    b = [(c.representative, sorted(c.members)) for c in cluster_python(seqs)]
+    assert a == b
+
+
+def test_backend_auto_falls_back_to_python_without_mmseqs():
+    s = random_seq(400)
+    assert len(cluster_sequences({"a": s, "b": s}, backend="python")) == 1
+
+
+# -------------------------------------------------------- provenance union ---
+def test_a_collapsed_cluster_keeps_every_biome_it_came_from():
+    """Deduplication must not erase the environmental diversity of the hits."""
+    s = random_seq(450)
+    seqs = {"iso": s, "mag1": mutate(s, 2), "mag2": mutate(s, 2)}
+    prov = {
+        "iso": Provenance("iso", "refseq", organism="Rhodococcus sp.",
+                          genome_type="isolate", biome="laboratory culture"),
+        "mag1": Provenance("mag1", "mgnify", organism="unclassified",
+                           genome_type="MAG", biome="hypersaline lake"),
+        "mag2": Provenance("mag2", "mgnify", organism="unclassified",
+                           genome_type="SAG", biome="permafrost"),
+    }
+    summary, = summarize(cluster_python(seqs, min_identity=0.99), prov)
+    assert summary.size == 3
+    assert summary.biomes == ["hypersaline lake", "laboratory culture", "permafrost"]
+    assert summary.genome_types == ["MAG", "SAG", "isolate"]
+    assert summary.n_environmental == 2
+    assert summary.spans_environments
+
+
+def test_provenance_rejects_malformed_input():
+    with pytest.raises(ValueError, match="source_db"):
+        Provenance("A0A123", "not-a-db")
+    with pytest.raises(ValueError, match="genome_type"):
+        Provenance("A0A123", "uniprot", genome_type="metagenome")
+    with pytest.raises(ValueError, match="accession"):
+        Provenance("", "uniprot")
+
+
+def test_provenance_tags_and_labels():
+    p = Provenance("A0A123", "mgnify", organism="Marinobacter sp.",
+                   genome_type="MAG", biome="deep sea")
+    assert p.tag() == "[mgnify|MAG|deep_sea]"
+    assert p.header().startswith("A0A123 Marinobacter sp.")
+    assert p.leaf_label().endswith("*")          # the star marks environmental origin
+
+
+def test_provenance_survives_a_write_read_round_trip(tmp_path):
+    recs = [Provenance("A0A123", "uniprot", organism="Acinetobacter baylyi",
+                       strain="ADP1", genome_type="isolate")]
+    write_table(recs, tmp_path / "p.tsv")
+    assert read_table(tmp_path / "p.tsv") == recs
+
+
+# ------------------------------------------------------------ curated data ---
+def test_curated_tables_are_internally_consistent():
+    problems = curated.validate(curated.load())
+    assert problems == [], "\n".join(problems)
+
+
+def test_curated_set_covers_the_enzymes_the_project_is_anchored_to():
+    data = curated.load()
+    accs = {r["accession"] for r in data.enzymes}
+    assert {"AAO17391", "YP_957462", "YP_701572"} <= accs
+    assert data.n_proteins >= 20
+
+
+def test_the_same_protein_under_two_accessions_shares_one_enzyme_id():
+    """AtfA is deposited as both AAO17391 and YP_045555."""
+    rows = [r for r in curated.load().enzymes if r["enzyme_id"] == "atfa_abaylyi"]
+    assert {r["accession"] for r in rows} == {"AAO17391", "YP_045555"}
+
+
+def test_validator_catches_a_broken_reference():
+    data = curated.load()
+    data.activities[0]["enzyme_id"] = "does_not_exist"
+    assert any("unknown enzyme_id" in p for p in curated.validate(data))

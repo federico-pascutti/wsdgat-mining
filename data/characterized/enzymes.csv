@@ -1,0 +1,24 @@
+enzyme_id,alias,protein_name,organism,strain,accession,accession_db,length_aa,ws_activity,dgat_activity,native_storage_lipid,assay_system,source_id,notes
+atfa_abaylyi,Ac1,AtfA,Acinetobacter baylyi,ADP1,AAO17391,genbank,458,yes,yes,"WE; TAG",heterologous_ecoli,rottig2013,Reference enzyme of the family
+atfa_abaylyi,Ac1,AtfA,Acinetobacter baylyi,ADP1,YP_045555,refseq,458,yes,yes,"WE; TAG",purified_invitro,barney2012,Same protein as AAO17391 under a second accession
+tgs1_mtb,,Tgs1,Mycobacterium tuberculosis,H37Rv,NP_217646,refseq,463,nd,yes,TAG,heterologous_ecoli,rottig2013,
+tgs2_mtb,,Tgs2,Mycobacterium tuberculosis,H37Rv,NP_218251,refseq,454,weak,yes,,heterologous_ecoli,rottig2013,
+tgs3_mtb,,Tgs3,Mycobacterium tuberculosis,H37Rv,NP_217751,refseq,271,nd,yes,,heterologous_ecoli,rottig2013,Much shorter than the rest of the family
+tgs4_mtb,,Tgs4,Mycobacterium tuberculosis,H37Rv,NP_217604,refseq,474,nd,yes,,heterologous_ecoli,rottig2013,
+ws1_mhydro,,WS1,Marinobacter hydrocarbonoclasticus,DSM 8798,ABO21020,genbank,455,yes,yes,isoprenoid WE,heterologous_ecoli,rottig2013,
+ws2_mhydro,,WS2,Marinobacter hydrocarbonoclasticus,DSM 8798,ABO21021,genbank,473,yes,nd,,heterologous_ecoli,rottig2013,
+atfa1_aborku,,AtfA1,Alcanivorax borkumensis,SK2,YP_694462,refseq,457,yes,yes,"TAG; WE only with supplied precursors",heterologous_ecoli,rottig2013,
+atfa1_aborku,,AtfA1,Alcanivorax borkumensis,SK2,CAL18190,embl,457,yes,,,purified_invitro,roettig2016,Second accession for the same protein
+atfa2_aborku,,AtfA2,Alcanivorax borkumensis,SK2,YP_693524,refseq,451,yes,nd,,heterologous_ecoli,rottig2013,
+atf1_ropacus,,Atf1,Rhodococcus opacus,PD630,ACX81314,genbank,462,yes,nd,"TAG; WE only with supplied precursors",heterologous_ecoli,rottig2013,
+atf2_ropacus,,Atf2,Rhodococcus opacus,PD630,EHI41112,genbank,453,yes,yes,,heterologous_ecoli,rottig2013,
+sco0958_scoeli,,Sco0958,Streptomyces coelicolor,A3(2),NP_625255,refseq,446,nd,yes,TAG,heterologous_ecoli,rottig2013,
+sco1280_scoeli,,Sco1280,Streptomyces coelicolor,A3(2),NP_625567,refseq,413,nd,uncertain,,heterologous_ecoli,rottig2013,Source table marks the DGAT activity with a question mark
+sav7256_saverm,,SAV7256,Streptomyces avermitilis,MA-4680,NP_828432,refseq,447,yes,weak,TAG,heterologous_ecoli,rottig2013,
+dgat_parcticus,,DGAT,Psychrobacter arcticus,273-4,YP_263530,refseq,475,yes,unknown,unknown,heterologous_ecoli,rottig2013,
+phws1_phybrida,,PhWS1,Petunia hybrida,,AAZ08051,genbank,521,yes,nd,WE,heterologous_ecoli,rottig2013,Plant
+wsd1_athaliana,,WSD1,Arabidopsis thaliana,,AED94163,genbank,481,yes,weak,WE,heterologous_ecoli,rottig2013,Plant
+ma1_maquaeolei,Ma1,WS/DGAT,Marinobacter aquaeolei,VT8,YP_957462,refseq,,yes,,,purified_invitro,barney2012,Highest specific activity of the five compared; crystal structure in petronikolou2018
+ma2_maquaeolei,Ma2,WS/DGAT,Marinobacter aquaeolei,VT8,YP_960328,refseq,,yes,,,purified_invitro,barney2012,
+rh1_rjostii,Rh1,WS/DGAT,Rhodococcus jostii,RHA1,YP_701572,refseq,,yes,,,purified_invitro,barney2012,
+ps1_pcryohalolentis,Ps1,WS/DGAT,Psychrobacter cryohalolentis,K5,YP_579515,refseq,,yes,,,purified_invitro,barney2012,

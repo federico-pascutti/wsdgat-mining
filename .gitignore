@@ -1,0 +1,14 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+results*/
+# sequence databases and downloads are never committed
+data/raw/
+data/downloads/
+*.fasta
+*.faa
+*.faa.gz
+*.tsv.gz
+!data/characterized/*
