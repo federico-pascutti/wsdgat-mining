@@ -194,3 +194,61 @@ def test_validator_catches_a_broken_reference():
     data = curated.load()
     data.activities[0]["enzyme_id"] = "does_not_exist"
     assert any("unknown enzyme_id" in p for p in curated.validate(data))
+
+
+# --------------------------------------------------- representative rescue ---
+def test_a_characterized_enzyme_is_never_collapsed_away():
+    """A reference protein absorbed into a cluster disappears from the
+    alignment and the tree, and with it the anchor for mapping positions."""
+    from wsdgat.cluster import Cluster, prefer_representatives
+    clusters = [Cluster("env_mag_01", ["env_mag_01", "YP_957462", "env_mag_02"]),
+                Cluster("env_mag_09", ["env_mag_09"])]
+    rescued = prefer_representatives(clusters, {"YP_957462", "AAO17391"})
+    assert rescued[0].representative == "YP_957462"
+    assert sorted(rescued[0].members) == sorted(clusters[0].members)  # membership intact
+    assert rescued[1].representative == "env_mag_09"                  # untouched
+
+
+def test_representative_choice_is_reproducible_with_two_candidates():
+    from wsdgat.cluster import Cluster, prefer_representatives
+    c = [Cluster("x", ["x", "AAO17391", "YP_957462"])]
+    assert prefer_representatives(c, {"YP_957462", "AAO17391"})[0].representative == "AAO17391"
+
+
+def test_curated_accessions_are_what_gets_rescued():
+    """The rescue set comes from the curated table, so the two must agree."""
+    from wsdgat.cluster import Cluster, prefer_representatives
+    preferred = {r["accession"] for r in curated.load().enzymes}
+    c = [Cluster("other", ["other", "YP_701572"])]
+    assert prefer_representatives(c, preferred)[0].representative == "YP_701572"
+
+
+# ---------------------------------------------------------- position mapping ---
+def test_map_position_across_a_gapped_alignment():
+    from wsdgat.mapping import map_position
+    aln = {"ref": "MKAHHIFADGTT", "other": "MK-HHIFADGTT", "far": "MKAHHIFADGTT"}
+    m = map_position(aln, "ref", 4)            # the first catalytic histidine
+    assert m.reference_residue == "H"
+    assert m.residues["other"] == (3, "H")     # same column, different numbering
+    assert m.conservation == {"H": 3}
+
+
+def test_a_gap_is_reported_as_a_gap_not_guessed():
+    from wsdgat.mapping import map_position
+    m = map_position({"ref": "MKAHH", "other": "MK--H"}, "ref", 4)
+    assert m.residues["other"] == (0, "-")
+    assert m.gap_fraction == 0.5
+
+
+def test_mapping_rejects_a_position_past_the_end():
+    from wsdgat.mapping import map_position
+    with pytest.raises(ValueError, match="fewer than"):
+        map_position({"ref": "MKAHH"}, "ref", 99)
+
+
+def test_reading_an_unaligned_file_is_an_error(tmp_path):
+    from wsdgat.mapping import read_alignment
+    p = tmp_path / "x.fasta"
+    p.write_text(">a\nMKAHH\n>b\nMKA\n")
+    with pytest.raises(ValueError, match="not an alignment"):
+        read_alignment(p)

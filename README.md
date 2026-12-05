@@ -22,34 +22,40 @@ representative  size  n_environmental  genome_types      biomes
 copy0           6     4                MAG;SAG;isolate   deep sea;hydrothermal vent;hypersaline lake;...
 ```
 
-## Install
+## Install and run
 
 ```bash
 git clone https://github.com/federico-pascutti/wsdgat-mining.git
 cd wsdgat-mining
+conda env create -f environment.yml && conda activate wsdgat
 pip install -e ".[dev]"
+./pipeline.sh results/
 ```
 
-No dependencies beyond the standard library. `mmseqs2` is used for clustering when it is on PATH, and a pure-Python fallback runs without it.
+`pipeline.sh` is the whole of stage A: download, screen, cluster, align, trim, tree. Standard tools do the sequence work — curl, mmseqs2, mafft, trimal, FastTree — and Python only does the parts no tool does. Each step reports what it dropped and why:
 
-## Use
+```
+3/7 screening on length, ambiguity and the catalytic motif
+    15 of 18 kept -> 03_screened.fasta
+           1  ambiguous residues 12.2% above 2.0%
+           1  no HHxxxDG motif
+           1  shorter than 250 aa
+4/7 clustering at 0.99 identity
+    15 sequences -> 7 clusters
+    largest cluster: 9 members (YP_957462)
+    1 representatives swapped to keep a characterized enzyme
+```
+
+Thresholds are environment variables: `IDENTITY`, `COVERAGE`, `MIN_LEN`, `MAX_LEN`, `GAP_THRESHOLD`, `THREADS`.
+
+### The Python commands
 
 ```bash
-wsdgat validate-data                      # check the curated tables
-wsdgat count --pfam PF03007               # how big is the problem, one request
-wsdgat fetch --pfam PF03007 -o results/   # sequences + provenance from UniProt
-wsdgat screen results/PF03007.fasta -o results/screened.fasta
-wsdgat cluster results/screened.fasta -o results/representatives.fasta \
-       --identity 0.99 --coverage 0.80 --provenance results/PF03007_provenance.tsv
-```
-
-Each step writes a report alongside its output saying what it dropped and why:
-
-```
-7 of 10 sequences kept (3 dropped)
-     1  ambiguous residues 13.5% above 2.0%
-     1  no HHxxxDG motif
-     1  shorter than 250 aa
+wsdgat validate-data                 # check the curated tables
+wsdgat provenance-from-uniprot ...   # split a UniProt dump into FASTA + provenance
+wsdgat screen ...                    # length, ambiguity and HHxxxDG, with a report
+wsdgat join-clusters ...             # carry provenance through mmseqs2 clustering
+wsdgat map-residues ...              # what each sequence has at the known key positions
 ```
 
 ### The screening step
@@ -60,16 +66,24 @@ The length window spans the characterized family (Tgs3 at 271 aa to PhWS1 at 521
 
 ### The clustering step
 
-Redundancy is collapsed at 99% identity by default, with an 80% coverage requirement. The coverage guard matters: a 271-aa protein fully contained in a 460-aa relative is 100% identical over its own length, and without the guard genuine short paralogs disappear into their longer neighbours. There is a test for exactly this.
+Redundancy is collapsed at 99% identity by default, with an 80% coverage requirement. Two guards, each with a test:
+
+- **Coverage.** A 271-aa protein fully contained in a 460-aa relative is 100% identical over its own length. Without the guard, genuine short paralogs disappear into their longer neighbours.
+- **Characterized enzymes are promoted to representative.** A reference protein absorbed into a cluster of near-identical environmental sequences vanishes from the alignment and the tree, taking with it the anchor for mapping residue positions. Clustering decides what is redundant; it does not decide which copy survives.
+
+### Mapping residue positions
+
+Papers number mutations against whichever protein they studied: A360 of Ma1 is the same position as G355 of AtfA, and the catalytic histidine is H132 in AtfA, H136 in Ma1 and H140 in Ma2. `wsdgat map-residues` reads the alignment and the curated mutation table and reports what every sequence carries at each position already known to be catalytic or to change specificity. It flags a mismatch between the sequence and the curated table rather than silently trusting either.
 
 ## Status
 
 | Part | State |
 |---|---|
 | Curated dataset of characterized enzymes | 21 proteins, 11 papers, 10 quantitative measurements, 25 mutants |
-| Motif screening, clustering, provenance | Implemented and tested (25 tests) |
-| UniProt / GTDB fetchers | Written, **not yet executed** — the development environment has no network access to EBI or NCBI |
-| Alignment, trimming, phylogeny | Not started |
+| Motif screening, clustering, provenance | Implemented and tested (32 tests) |
+| Alignment, trimming, phylogeny | Wired into `pipeline.sh`; MAFFT and FastTree verified end to end on synthetic data |
+| Residue mapping across enzymes | Implemented and tested |
+| The download step | Written, **not yet executed against UniProt** — the machine it was built on has no outbound network |
 | Structural comparison | Not started |
 
 ```bash

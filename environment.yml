@@ -1,0 +1,14 @@
+# conda env create -f environment.yml && conda activate wsdgat && pip install -e .
+name: wsdgat
+channels: [conda-forge, bioconda]
+dependencies:
+  - python>=3.11
+  - curl
+  - mmseqs2        # clustering
+  - mafft          # alignment
+  - trimal         # column trimming
+  - fasttree       # approximate ML tree
+  - iqtree         # ML tree with branch support, for a published figure
+  - seqkit         # FASTA handling at the command line
+  - hmmer          # only needed for sequences that are not in UniProt
+  - pip

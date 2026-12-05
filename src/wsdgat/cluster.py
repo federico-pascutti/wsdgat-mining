@@ -160,6 +160,26 @@ def cluster_sequences(sequences: dict[str, str], *, min_identity: float = 0.99,
     return cluster_python(sequences, min_identity=min_identity, min_coverage=min_coverage)
 
 
+def prefer_representatives(clusters: list[Cluster], preferred: set[str]) -> list[Cluster]:
+    """Make a preferred accession the representative of any cluster holding one.
+
+    Characterized enzymes must never be collapsed away. A reference protein
+    that ends up as an ordinary member of a cluster disappears from the
+    representative set, and with it the anchor for mapping residue positions
+    and for locating known enzymes in the tree. Clustering decides what is
+    redundant; it does not get to decide which copy survives.
+
+    When a cluster holds more than one preferred accession the first in sorted
+    order wins, so the choice is reproducible.
+    """
+    out = []
+    for c in clusters:
+        hits = sorted(set(c.members) & preferred)
+        rep = hits[0] if hits and c.representative not in preferred else c.representative
+        out.append(Cluster(rep, list(c.members), c.identity_threshold))
+    return out
+
+
 # -------------------------------------------------------------- provenance ---
 def summarize(clusters: list[Cluster],
               provenance: dict[str, Provenance]) -> list[ClusterSummary]:

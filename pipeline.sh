@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Stage A: find every PF03007 protein, keep the plausible ones, collapse
+# redundancy, align and build a tree — without losing where each sequence
+# came from.
+#
+#   conda env create -f environment.yml && conda activate wsdgat
+#   pip install -e .
+#   ./pipeline.sh results/
+#
+# Standard tools do the sequence work. Python only does the three things no
+# standard tool does: build the provenance table, carry it through clustering,
+# and map residue positions between proteins.
+set -euo pipefail
+
+OUT="${1:-results}"
+PFAM="${PFAM:-PF03007}"
+IDENTITY="${IDENTITY:-0.99}"     # redundancy threshold
+COVERAGE="${COVERAGE:-0.80}"     # guards short paralogs against absorption
+MIN_LEN="${MIN_LEN:-250}"
+MAX_LEN="${MAX_LEN:-700}"
+GAP_THRESHOLD="${GAP_THRESHOLD:-0.5}"
+THREADS="${THREADS:-$(nproc 2>/dev/null || echo 4)}"
+
+mkdir -p "$OUT"
+cd "$OUT"
+log() { printf '\n=== %s\n' "$*"; }
+
+for tool in curl mmseqs mafft trimal FastTree wsdgat; do
+  command -v "$tool" >/dev/null || { echo "missing: $tool (see environment.yml)" >&2; exit 1; }
+done
+
+# 1. Everything UniProt knows carries this domain. InterPro has already run the
+#    HMM against all of UniProtKB, so this costs a download and no compute.
+if [ ! -s 01_raw.tsv ]; then
+  log "1/7 downloading $PFAM from UniProt"
+  curl -sS --fail --retry 3 --compressed \
+    "https://rest.uniprot.org/uniprotkb/stream?query=xref:pfam-${PFAM}&format=tsv&fields=accession,id,protein_name,organism_name,organism_id,lineage,length,sequence" \
+    -o 01_raw.tsv
+fi
+wc -l < 01_raw.tsv | xargs printf '    %s lines\n'
+
+# 2. Split that dump into sequences and a provenance record per sequence.
+log "2/7 building the provenance table"
+wsdgat provenance-from-uniprot 01_raw.tsv --fasta 02_raw.fasta -o 02_provenance.tsv
+
+# 3. Length, ambiguity and the HHxxxDG catalytic motif. Mutating either
+#    histidine or the aspartate abolishes activity, so a hit without the motif
+#    is a fragment, a pseudogene or a misannotation. Nothing is dropped
+#    silently: 03_screened.screen.tsv says what went and why.
+log "3/7 screening on length, ambiguity and the catalytic motif"
+wsdgat screen 02_raw.fasta -o 03_screened.fasta \
+  --min-length "$MIN_LEN" --max-length "$MAX_LEN"
+
+# 4. Public databases are dominated by repeatedly sequenced organisms. Collapse
+#    near-identical copies; the coverage flag keeps a short paralog such as
+#    Tgs3 (271 aa) from disappearing into a 460-aa relative.
+log "4/7 clustering at ${IDENTITY} identity"
+rm -rf mmseqs_tmp && mkdir -p mmseqs_tmp
+mmseqs easy-cluster 03_screened.fasta 04_clu mmseqs_tmp \
+  --min-seq-id "$IDENTITY" -c "$COVERAGE" --cov-mode 0 --threads "$THREADS" >/dev/null
+
+# 5. mmseqs says which sequence represents which; it knows nothing about
+#    biomes or whether a genome is a MAG. This is where the two are joined, so
+#    a representative inherits the union of its members' origins.
+log "5/7 carrying provenance through the clustering"
+#    It also promotes any characterized enzyme to representative, so a
+#    reference protein is never collapsed into a cluster of near-identical
+#    environmental sequences and lost from the alignment and the tree.
+wsdgat join-clusters 04_clu_cluster.tsv --provenance 02_provenance.tsv \
+  --sequences 03_screened.fasta --rep-fasta 05_representatives.fasta \
+  -o 05_clusters.tsv
+
+# 6. Align, then drop columns present in fewer than half the sequences: they
+#    are insertions in one or two members and let a single divergent sequence
+#    distort the tree.
+log "6/7 aligning and trimming"
+mafft --auto --thread "$THREADS" --quiet 05_representatives.fasta > 06_aln.fasta
+trimal -in 06_aln.fasta -out 07_trimmed.fasta -gt "$GAP_THRESHOLD"
+
+# 7. Approximate maximum likelihood. Good enough to see the shape of the
+#    family; use IQ-TREE when a published tree needs real branch support.
+log "7/7 building the tree"
+FastTree -quiet -nopr -lg 07_trimmed.fasta > 08_tree.nwk
+
+# What every sequence has at the positions already known to change specificity
+# or to be catalytic (data/characterized/mutations.csv).
+log "mapping the known specificity-determining positions"
+wsdgat map-residues 06_aln.fasta -o 09_key_residues.tsv || \
+  echo "    skipped: no reference sequence from the curated set is in the alignment"
+
+log "done"
+printf '  representatives : %s\n' "$(grep -c '^>' 05_representatives.fasta)"
+printf '  alignment       : %s columns -> %s after trimming\n' \
+  "$(head -2 06_aln.fasta | tail -1 | wc -c)" "$(head -2 07_trimmed.fasta | tail -1 | wc -c)"
+printf '  tree            : %s/08_tree.nwk\n' "$OUT"

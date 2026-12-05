@@ -1,4 +1,9 @@
-"""Command line: `wsdgat <command>`."""
+"""Command line: `wsdgat <command>`.
+
+Only the steps no standard tool does. Downloading is curl's job, clustering is
+mmseqs2's, alignment MAFFT's, trimming trimAl's and the tree FastTree's; see
+pipeline.sh.
+"""
 from __future__ import annotations
 
 import argparse
@@ -6,10 +11,12 @@ import csv
 import sys
 from pathlib import Path
 
-from . import __version__, curated, fetch
-from .cluster import cluster_sequences, summarize
+from . import __version__, curated
+from .cluster import Cluster, prefer_representatives, summarize
+from .fetch import parse_uniprot_tsv, read_fasta, write_fasta
+from .mapping import map_position, read_alignment
 from .motif import screen
-from .provenance import write_table
+from .provenance import read_table, write_table
 
 
 def cmd_validate_data(args) -> int:
@@ -25,35 +32,29 @@ def cmd_validate_data(args) -> int:
     return 0
 
 
-def cmd_count(args) -> int:
-    """How many UniProt entries carry the domain. One request, no download."""
-    n = fetch.count_uniprot(args.pfam, reviewed_only=args.reviewed)
-    print(f"{args.pfam}: {n} UniProtKB entries"
-          f"{' (reviewed only)' if args.reviewed else ''}")
-    return 0
-
-
-def cmd_fetch(args) -> int:
-    out = Path(args.output)
-    out.mkdir(parents=True, exist_ok=True)
-    text = fetch.stream_uniprot_tsv(args.pfam, reviewed_only=args.reviewed,
-                                    taxon=args.taxon)
-    (out / f"{args.pfam}_uniprot.tsv").write_text(text)
-    seqs, prov = fetch.parse_uniprot_tsv(text)
-    fetch.write_fasta(seqs, out / f"{args.pfam}.fasta", prov)
-    write_table(list(prov.values()), out / f"{args.pfam}_provenance.tsv")
-    print(f"{len(seqs)} sequences -> {out}/{args.pfam}.fasta")
+def cmd_provenance_from_uniprot(args) -> int:
+    """Split a UniProt TSV dump into a FASTA and a provenance table."""
+    seqs, prov = parse_uniprot_tsv(Path(args.tsv).read_text())
+    if not seqs:
+        print("error: no rows parsed; is this a UniProt TSV with a sequence column?",
+              file=sys.stderr)
+        return 1
+    write_fasta(seqs, args.fasta)
+    write_table(list(prov.values()), args.output)
+    print(f"{len(seqs)} sequences -> {args.fasta}")
+    print(f"{len(prov)} provenance records -> {args.output}")
     return 0
 
 
 def cmd_screen(args) -> int:
-    seqs = fetch.read_fasta(args.fasta)
+    seqs = read_fasta(args.fasta)
     rows = [screen(acc, s, min_length=args.min_length, max_length=args.max_length,
+                   max_ambiguity=args.max_ambiguity,
                    require_motif=not args.keep_motifless) for acc, s in seqs.items()]
     kept = {r.accession: seqs[r.accession] for r in rows if r.passed}
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
-    fetch.write_fasta(kept, out)
+    write_fasta(kept, out)
     with open(out.with_suffix(".screen.tsv"), "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
         w.writerow(["accession", "length", "motif", "motif_pattern", "catalytic_his",
@@ -64,30 +65,52 @@ def cmd_screen(args) -> int:
                         r.motif.pattern if r.motif else "",
                         r.motif.catalytic_his if r.motif else "",
                         f"{r.ambiguity:.4f}", r.passed, r.reason])
-    dropped = len(rows) - len(kept)
-    print(f"{len(kept)} of {len(rows)} sequences kept ({dropped} dropped) -> {out}")
+    print(f"    {len(kept)} of {len(rows)} kept -> {out}")
     for reason in sorted({r.reason for r in rows if not r.passed}):
-        n = sum(1 for r in rows if r.reason == reason)
-        print(f"  {n:>6}  {reason}")
+        print(f"    {sum(1 for r in rows if r.reason == reason):>8}  {reason}")
+    relaxed = sum(1 for r in rows if r.passed and r.motif and r.motif.pattern == "relaxed")
+    if relaxed:
+        print(f"    {relaxed:>8}  kept on the relaxed motif, worth inspecting")
     return 0
 
 
-def cmd_cluster(args) -> int:
-    seqs = fetch.read_fasta(args.fasta)
-    prov = {}
-    if args.provenance:
-        from .provenance import read_table
-        prov = {r.accession: r for r in read_table(args.provenance)}
-    clusters = cluster_sequences(seqs, min_identity=args.identity,
-                                 min_coverage=args.coverage, backend=args.backend,
-                                 threads=args.threads)
-    out = Path(args.output)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    reps = {c.representative: seqs[c.representative] for c in clusters}
-    fetch.write_fasta(reps, out, prov or None)
+def cmd_join_clusters(args) -> int:
+    """Carry provenance through an mmseqs2 clustering.
 
+    mmseqs writes representative<TAB>member. It knows nothing about biomes or
+    genome types, so without this step deduplication silently discards the
+    environmental spread the search exists to measure.
+    """
+    groups: dict[str, list[str]] = {}
+    with open(args.cluster_tsv) as fh:
+        for line in fh:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) < 2:
+                continue
+            groups.setdefault(parts[0], []).append(parts[1])
+    clusters = [Cluster(rep, members, args.identity) for rep, members in groups.items()]
+
+    swapped = 0
+    if not args.no_prefer_curated:
+        data = curated.load(args.data_dir)
+        preferred = {r["accession"] for r in data.enzymes}
+        rescued = prefer_representatives(clusters, preferred)
+        swapped = sum(a.representative != b.representative
+                      for a, b in zip(clusters, rescued))
+        clusters = rescued
+
+    prov = {r.accession: r for r in read_table(args.provenance)} if args.provenance else {}
     summaries = summarize(clusters, prov)
-    with open(out.with_suffix(".clusters.tsv"), "w", newline="") as fh:
+
+    if args.rep_fasta:
+        if not args.sequences:
+            print("error: --rep-fasta needs --sequences", file=sys.stderr)
+            return 1
+        seqs = read_fasta(args.sequences)
+        write_fasta({c.representative: seqs[c.representative] for c in clusters
+                     if c.representative in seqs}, args.rep_fasta)
+
+    with open(args.output, "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
         w.writerow(["representative", "size", "n_environmental", "source_dbs",
                     "genome_types", "biomes", "organisms", "members"])
@@ -96,11 +119,66 @@ def cmd_cluster(args) -> int:
                         ";".join(s.source_dbs), ";".join(s.genome_types),
                         ";".join(s.biomes), ";".join(s.organisms[:5]),
                         ";".join(s.members)])
+    total = sum(s.size for s in summaries)
     mixed = sum(s.spans_environments for s in summaries)
-    print(f"{len(seqs)} sequences -> {len(clusters)} clusters at {args.identity:.0%} identity")
-    print(f"  largest cluster: {summaries[0].size} members" if summaries else "")
+    print(f"    {total} sequences -> {len(summaries)} clusters")
+    if summaries:
+        print(f"    largest cluster: {summaries[0].size} members "
+              f"({summaries[0].representative})")
     if mixed:
-        print(f"  {mixed} clusters pool more than one biome (see the biomes column)")
+        print(f"    {mixed} clusters pool more than one biome")
+    if swapped:
+        print(f"    {swapped} representatives swapped to keep a characterized enzyme")
+    if args.rep_fasta:
+        print(f"    {len(summaries)} representatives -> {args.rep_fasta}")
+    return 0
+
+
+def cmd_map_residues(args) -> int:
+    """Report what every aligned sequence has at the positions already known
+    to be catalytic or to change substrate specificity."""
+    aln = read_alignment(args.alignment)
+    data = curated.load(args.data_dir)
+    wanted = [(r["enzyme_id"], r["position"], r["wt_aa"], r["region"], r["source_id"])
+              for r in data.mutations]
+    acc_by_enzyme: dict[str, list[str]] = {}
+    for r in data.enzymes:
+        acc_by_enzyme.setdefault(r["enzyme_id"], []).append(r["accession"])
+
+    rows, missing = [], set()
+    for enzyme_id, pos, wt, region, source in dict.fromkeys(wanted):
+        ref = next((a for a in acc_by_enzyme.get(enzyme_id, []) if a in aln), None)
+        if ref is None:
+            missing.add(enzyme_id)
+            continue
+        try:
+            m = map_position(aln, ref, int(pos))
+        except ValueError as exc:
+            print(f"    {enzyme_id} {wt}{pos}: {exc}", file=sys.stderr)
+            continue
+        if m.reference_residue != wt:
+            print(f"    warning: {ref} has {m.reference_residue} at {pos}, "
+                  f"the curated table says {wt}", file=sys.stderr)
+        for sid, (p, aa) in sorted(m.residues.items()):
+            rows.append([enzyme_id, ref, f"{wt}{pos}", region, source, m.column,
+                         sid, p or "", aa, f"{m.gap_fraction:.3f}",
+                         ";".join(f"{a}:{n}" for a, n in m.conservation.items())])
+
+    if not rows:
+        print("error: no reference sequence from the curated set is in the alignment",
+              file=sys.stderr)
+        return 1
+    with open(args.output, "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(["enzyme_id", "reference_accession", "reference_mutation", "region",
+                    "source_id", "alignment_column", "sequence", "position", "residue",
+                    "gap_fraction", "column_composition"])
+        w.writerows(rows)
+    mapped = len({r[2] for r in rows})
+    print(f"    {mapped} positions mapped across {len(aln)} sequences -> {args.output}")
+    if missing:
+        print(f"    {len(missing)} enzymes absent from the alignment: "
+              f"{', '.join(sorted(missing))}")
     return 0
 
 
@@ -113,36 +191,43 @@ def main(argv=None) -> int:
     v.add_argument("--data-dir", default=None)
     v.set_defaults(func=cmd_validate_data)
 
-    c = sub.add_parser("count", help="how many UniProt entries carry the domain")
-    c.add_argument("--pfam", default="PF03007")
-    c.add_argument("--reviewed", action="store_true")
-    c.set_defaults(func=cmd_count)
+    u = sub.add_parser("provenance-from-uniprot",
+                       help="split a UniProt TSV into a FASTA and a provenance table")
+    u.add_argument("tsv")
+    u.add_argument("--fasta", default="sequences.fasta")
+    u.add_argument("-o", "--output", default="provenance.tsv")
+    u.set_defaults(func=cmd_provenance_from_uniprot)
 
-    f = sub.add_parser("fetch", help="download the domain's sequences from UniProt")
-    f.add_argument("--pfam", default="PF03007")
-    f.add_argument("--reviewed", action="store_true")
-    f.add_argument("--taxon", default=None, help="restrict to an NCBI taxonomy id")
-    f.add_argument("-o", "--output", default="results/raw")
-    f.set_defaults(func=cmd_fetch)
-
-    s = sub.add_parser("screen", help="filter by length, ambiguity and HHxxxDG motif")
+    s = sub.add_parser("screen", help="filter on length, ambiguity and HHxxxDG")
     s.add_argument("fasta")
-    s.add_argument("-o", "--output", default="results/screened.fasta")
+    s.add_argument("-o", "--output", default="screened.fasta")
     s.add_argument("--min-length", type=int, default=250)
     s.add_argument("--max-length", type=int, default=700)
+    s.add_argument("--max-ambiguity", type=float, default=0.02)
     s.add_argument("--keep-motifless", action="store_true",
                    help="keep sequences without the motif, flagged in the report")
     s.set_defaults(func=cmd_screen)
 
-    k = sub.add_parser("cluster", help="collapse redundancy, keeping provenance")
-    k.add_argument("fasta")
-    k.add_argument("-o", "--output", default="results/representatives.fasta")
-    k.add_argument("--identity", type=float, default=0.99)
-    k.add_argument("--coverage", type=float, default=0.80)
-    k.add_argument("--provenance", default=None, help="provenance TSV from `fetch`")
-    k.add_argument("--backend", default="auto", choices=["auto", "mmseqs", "python"])
-    k.add_argument("--threads", type=int, default=0)
-    k.set_defaults(func=cmd_cluster)
+    j = sub.add_parser("join-clusters",
+                       help="carry provenance through an mmseqs2 clustering")
+    j.add_argument("cluster_tsv", help="mmseqs *_cluster.tsv")
+    j.add_argument("--provenance", default=None)
+    j.add_argument("--identity", type=float, default=0.99)
+    j.add_argument("-o", "--output", default="clusters.tsv")
+    j.add_argument("--sequences", default=None, help="FASTA the clustering ran on")
+    j.add_argument("--rep-fasta", default=None,
+                   help="write the representative sequences here")
+    j.add_argument("--no-prefer-curated", action="store_true",
+                   help="do not promote characterized enzymes to representative")
+    j.add_argument("--data-dir", default=None)
+    j.set_defaults(func=cmd_join_clusters)
+
+    m = sub.add_parser("map-residues",
+                       help="what each sequence has at the known key positions")
+    m.add_argument("alignment")
+    m.add_argument("--data-dir", default=None)
+    m.add_argument("-o", "--output", default="key_residues.tsv")
+    m.set_defaults(func=cmd_map_residues)
 
     args = p.parse_args(argv)
     try:
