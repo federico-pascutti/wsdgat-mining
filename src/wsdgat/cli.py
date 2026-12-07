@@ -15,7 +15,7 @@ from . import __version__, curated
 from .cluster import Cluster, prefer_representatives, summarize
 from .fetch import parse_uniprot_tsv, read_fasta, write_fasta
 from .mapping import map_position, read_alignment
-from .motif import screen
+from .motif import KEPT_CHARACTERIZED, screen
 from .provenance import read_table, write_table
 
 
@@ -48,9 +48,11 @@ def cmd_provenance_from_uniprot(args) -> int:
 
 def cmd_screen(args) -> int:
     seqs = read_fasta(args.fasta)
+    enzyme_of = {} if args.no_keep_curated else curated.load(args.data_dir).enzyme_by_accession()
     rows = [screen(acc, s, min_length=args.min_length, max_length=args.max_length,
                    max_ambiguity=args.max_ambiguity,
-                   require_motif=not args.keep_motifless) for acc, s in seqs.items()]
+                   require_motif=not args.keep_motifless,
+                   characterized=acc in enzyme_of) for acc, s in seqs.items()]
     kept = {r.accession: seqs[r.accession] for r in rows if r.passed}
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -71,6 +73,11 @@ def cmd_screen(args) -> int:
     relaxed = sum(1 for r in rows if r.passed and r.motif and r.motif.pattern == "relaxed")
     if relaxed:
         print(f"    {relaxed:>8}  kept on the relaxed motif, worth inspecting")
+    found = sorted({enzyme_of[r.accession] for r in rows if r.accession in enzyme_of})
+    print(f"    {len(found)} characterized enzymes present, all kept")
+    for r in rows:
+        if r.reason.startswith(KEPT_CHARACTERIZED):
+            print(f"              {enzyme_of[r.accession]} ({r.accession}): {r.reason}")
     return 0
 
 
@@ -90,13 +97,13 @@ def cmd_join_clusters(args) -> int:
             groups.setdefault(parts[0], []).append(parts[1])
     clusters = [Cluster(rep, members, args.identity) for rep, members in groups.items()]
 
-    swapped = 0
+    swapped = split = 0
     if not args.no_prefer_curated:
         data = curated.load(args.data_dir)
-        preferred = data.accessions()
-        rescued = prefer_representatives(clusters, preferred)
-        swapped = sum(a.representative != b.representative
-                      for a, b in zip(clusters, rescued))
+        rescued = prefer_representatives(clusters, data.enzyme_by_accession())
+        new_reps = {c.representative for c in rescued}
+        swapped = sum(c.representative not in new_reps for c in clusters)
+        split = len(rescued) - len(clusters)
         clusters = rescued
 
     prov = {r.accession: r for r in read_table(args.provenance)} if args.provenance else {}
@@ -129,6 +136,9 @@ def cmd_join_clusters(args) -> int:
         print(f"    {mixed} clusters pool more than one biome")
     if swapped:
         print(f"    {swapped} representatives swapped to keep a characterized enzyme")
+    if split:
+        print(f"    {split} characterized enzymes split out of a cluster that already "
+              f"had one, so that none is collapsed away")
     if args.rep_fasta:
         print(f"    {len(summaries)} representatives -> {args.rep_fasta}")
     return 0
@@ -205,6 +215,9 @@ def main(argv=None) -> int:
     s.add_argument("--max-ambiguity", type=float, default=0.02)
     s.add_argument("--keep-motifless", action="store_true",
                    help="keep sequences without the motif, flagged in the report")
+    s.add_argument("--no-keep-curated", action="store_true",
+                   help="screen characterized enzymes like any other sequence")
+    s.add_argument("--data-dir", default=None)
     s.set_defaults(func=cmd_screen)
 
     j = sub.add_parser("join-clusters",

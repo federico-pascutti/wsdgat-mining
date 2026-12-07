@@ -160,8 +160,9 @@ def cluster_sequences(sequences: dict[str, str], *, min_identity: float = 0.99,
     return cluster_python(sequences, min_identity=min_identity, min_coverage=min_coverage)
 
 
-def prefer_representatives(clusters: list[Cluster], preferred: set[str]) -> list[Cluster]:
-    """Make a preferred accession the representative of any cluster holding one.
+def prefer_representatives(clusters: list[Cluster], preferred: set[str] | dict[str, str]
+                           ) -> list[Cluster]:
+    """Make every characterized enzyme in a cluster a representative.
 
     Characterized enzymes must never be collapsed away. A reference protein
     that ends up as an ordinary member of a cluster disappears from the
@@ -169,14 +170,37 @@ def prefer_representatives(clusters: list[Cluster], preferred: set[str]) -> list
     and for locating known enzymes in the tree. Clustering decides what is
     redundant; it does not get to decide which copy survives.
 
-    When a cluster holds more than one preferred accession the first in sorted
-    order wins, so the choice is reproducible.
+    `preferred` is either a set of accessions or a mapping accession ->
+    enzyme_id (`CuratedData.enzyme_by_accession()`). With the mapping, two
+    accessions of the same enzyme count once; with a set, each accession is
+    its own enzyme.
+
+    A cluster holding one characterized enzyme keeps its membership and gets
+    that enzyme as representative. A cluster holding several distinct ones is
+    split: the first, in sorted order, represents the cluster and keeps every
+    other member; each further enzyme becomes a single-member cluster of its
+    own. This is not hypothetical: Ma1 (A1TX06) and MhWS1 (A3RE50) differ at
+    2 of 455 residues and share a cluster at 99 % identity, and keeping only
+    one dropped the enzyme with the crystal structure and 24 of the 25
+    curated mutants.
     """
+    enzyme_of = preferred if isinstance(preferred, dict) else {a: a for a in preferred}
     out = []
     for c in clusters:
-        hits = sorted(set(c.members) & preferred)
-        rep = hits[0] if hits and c.representative not in preferred else c.representative
-        out.append(Cluster(rep, list(c.members), c.identity_threshold))
+        by_enzyme: dict[str, list[str]] = {}
+        for acc in sorted(set(c.members) & enzyme_of.keys()):
+            by_enzyme.setdefault(enzyme_of[acc], []).append(acc)
+        if not by_enzyme:
+            out.append(Cluster(c.representative, list(c.members), c.identity_threshold))
+            continue
+        # one accession per enzyme; an enzyme that already represents keeps it
+        chosen = sorted(c.representative if c.representative in accs else accs[0]
+                        for accs in by_enzyme.values())
+        primary = c.representative if c.representative in chosen else chosen[0]
+        extras = [a for a in chosen if a != primary]
+        out.append(Cluster(primary, [m for m in c.members if m not in extras],
+                           c.identity_threshold))
+        out.extend(Cluster(a, [a], c.identity_threshold) for a in extras)
     return out
 
 

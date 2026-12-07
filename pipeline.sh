@@ -44,9 +44,13 @@ log "2/7 building the provenance table"
 wsdgat provenance-from-uniprot 01_raw.tsv --fasta 02_raw.fasta -o 02_provenance.tsv
 
 # 3. Length, ambiguity and the HHxxxDG catalytic motif. Mutating either
-#    histidine or the aspartate abolishes activity, so a hit without the motif
-#    is a fragment, a pseudogene or a misannotation. Nothing is dropped
-#    silently: 03_screened.screen.tsv says what went and why.
+#    histidine or the aspartate abolishes activity (villa2014,
+#    petronikolou2018), so most hits without the motif are fragments,
+#    pseudogenes or misannotations. Not all: Tgs3 and
+#    Sco1280 are active and lack it (see src/wsdgat/motif.py), so a motifless
+#    sequence is unusual, not disproven. A characterized enzyme is never
+#    dropped, whatever it fails. Nothing is dropped silently:
+#    03_screened.screen.tsv says what went and why.
 log "3/7 screening on length, ambiguity and the catalytic motif"
 wsdgat screen 02_raw.fasta -o 03_screened.fasta \
   --min-length "$MIN_LEN" --max-length "$MAX_LEN"
@@ -90,6 +94,9 @@ wsdgat map-residues 06_aln.fasta -o 09_key_residues.tsv || \
 
 log "done"
 printf '  representatives : %s\n' "$(grep -c '^>' 05_representatives.fasta)"
+# Aligned FASTA is wrapped, so the length of the first record is the sum of
+# its sequence lines up to the second header, not the length of one line.
+aln_cols() { awk '/^>/ { if (n++) exit; next } { L += length($0) } END { print L }' "$1"; }
 printf '  alignment       : %s columns -> %s after trimming\n' \
-  "$(head -2 06_aln.fasta | tail -1 | wc -c)" "$(head -2 07_trimmed.fasta | tail -1 | wc -c)"
-printf '  tree            : %s/08_tree.nwk\n' "$OUT"
+  "$(aln_cols 06_aln.fasta)" "$(aln_cols 07_trimmed.fasta)"
+printf '  tree            : %s leaves\n' "$(grep -o ',' 08_tree.nwk | wc -l | awk '{print $1 + 1}')"

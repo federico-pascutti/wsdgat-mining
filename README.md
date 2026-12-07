@@ -60,7 +60,7 @@ wsdgat map-residues ...              # what each sequence has at the known key p
 
 ### The screening step
 
-A PF03007 hit is kept when it is between 250 and 700 aa, has under 2% ambiguous residues, and carries the **HHxxxDG** catalytic motif. Mutating either histidine or the aspartate abolishes activity, so a hit without the motif is a fragment, a pseudogene or a misannotation — or a genuinely divergent protein worth examining separately. Nothing is dropped silently, and `--keep-motifless` keeps them in, flagged.
+A PF03007 hit is kept when it is between 250 and 700 aa, has under 2% ambiguous residues, and carries the **HHxxxDG** catalytic motif. Mutating either histidine or the aspartate abolishes activity, so most hits without the motif are fragments, pseudogenes or misannotations. Not all: Tgs3 (HQALING) and Sco1280 (DHTFQDG) have demonstrated DGAT activity without it, so a motifless hit may be a divergent active protein. A characterized enzyme is never dropped, whatever criterion it fails; it is kept and flagged in the report. Nothing is dropped silently, and `--keep-motifless` keeps the rest in, flagged.
 
 The length window spans the characterized family (Tgs3 at 271 aa to PhWS1 at 521 aa). Widen it when hunting for divergent members.
 

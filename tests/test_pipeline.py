@@ -73,6 +73,36 @@ def test_motifless_sequences_can_be_kept_deliberately():
     assert screen("T", random_seq(450), require_motif=False).passed
 
 
+@pytest.mark.parametrize("seq,failed", [
+    (random_seq(450), "no HHxxxDG motif"),           # Tgs3 and Sco1280 lack it
+    (random_seq(100) + "HHIFADG", "shorter than"),
+    (random_seq(800) + "HHIFADG", "longer than"),
+    ("X" * 50 + random_seq(300) + "HHIFADG", "ambiguous residues"),
+])
+def test_a_characterized_enzyme_is_never_screened_out(seq, failed):
+    """A criterion that rejects an enzyme with measured activity is wrong for
+    that enzyme; the enzyme stays, and the report says what it failed."""
+    r = screen("P9WKC5", seq, characterized=True)
+    assert r.passed and r.reason.startswith("characterized") and failed in r.reason
+    assert not screen("P9WKC5", seq).passed     # the flag is what keeps it
+
+
+def test_screen_command_keeps_curated_sequences_by_any_accession(tmp_path):
+    """End to end: Tgs3 under its UniProt name has no HHxxxDG; the command
+    must recognise it from the curated table and keep it, and still drop an
+    unknown sequence that fails the same way."""
+    from wsdgat.cli import main
+    tgs3 = "MSRPLLE" + "A" * 120 + "HQALINGVTAL" + random_seq(133)   # 271 aa, D->N
+    fa = tmp_path / "in.fasta"
+    fa.write_text(f">P9WKC5\n{tgs3}\n>UNKNOWN1\n{tgs3}\n")
+    out = tmp_path / "out.fasta"
+    assert main(["screen", str(fa), "-o", str(out)]) == 0
+    kept = [l[1:].strip() for l in out.read_text().splitlines() if l.startswith(">")]
+    assert kept == ["P9WKC5"]
+    report = out.with_suffix(".screen.tsv").read_text()
+    assert "characterized enzyme, kept despite: no HHxxxDG motif" in report
+
+
 # --------------------------------------------------------------- identity ---
 def test_identity_of_a_sequence_with_itself_is_one():
     s = random_seq(400)
@@ -254,7 +284,32 @@ def test_a_characterized_enzyme_is_never_collapsed_away():
 def test_representative_choice_is_reproducible_with_two_candidates():
     from wsdgat.cluster import Cluster, prefer_representatives
     c = [Cluster("x", ["x", "AAO17391", "YP_957462"])]
-    assert prefer_representatives(c, {"YP_957462", "AAO17391"})[0].representative == "AAO17391"
+    out = prefer_representatives(c, {"YP_957462", "AAO17391"})
+    assert out[0].representative == "AAO17391"
+    assert [x.representative for x in out] == ["AAO17391", "YP_957462"]
+
+
+def test_every_characterized_enzyme_in_a_shared_cluster_is_a_representative():
+    """Ma1 (A1TX06) and MhWS1 (A3RE50) differ at 2 of 455 residues and fall
+    in one cluster at 99 % identity. Keeping only one representative dropped
+    Ma1, the enzyme with the crystal structure and most curated mutants."""
+    from wsdgat.cluster import Cluster, prefer_representatives
+    enzyme_of = curated.load().enzyme_by_accession()
+    c = [Cluster("A3RE50", ["A3RE50", "A1TX06", "A0A000ENV1"])]
+    out = prefer_representatives(c, enzyme_of)
+    reps = {x.representative for x in out}
+    assert {"A1TX06", "A3RE50"} <= reps
+    # membership is split, not duplicated: every sequence is counted once
+    assert sorted(m for x in out for m in x.members) == sorted(c[0].members)
+
+
+def test_two_accessions_of_one_enzyme_give_one_representative():
+    """The same protein under two names is one enzyme, not two to keep."""
+    from wsdgat.cluster import Cluster, prefer_representatives
+    enzyme_of = curated.load().enzyme_by_accession()
+    c = [Cluster("env1", ["env1", "Q8GGG1", "AAO17391"])]
+    out = prefer_representatives(c, enzyme_of)
+    assert len(out) == 1 and out[0].representative in {"Q8GGG1", "AAO17391"}
 
 
 def test_curated_accessions_are_what_gets_rescued():
