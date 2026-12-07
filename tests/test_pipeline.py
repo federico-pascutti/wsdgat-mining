@@ -179,21 +179,63 @@ def test_curated_tables_are_internally_consistent():
 
 def test_curated_set_covers_the_enzymes_the_project_is_anchored_to():
     data = curated.load()
-    accs = {r["accession"] for r in data.enzymes}
-    assert {"AAO17391", "YP_957462", "YP_701572"} <= accs
-    assert data.n_proteins >= 20
+    assert {"AAO17391", "YP_957462", "YP_701572", "Q8GGG1"} <= data.accessions()
+    assert data.n_proteins >= 24
 
 
-def test_the_same_protein_under_two_accessions_shares_one_enzyme_id():
-    """AtfA is deposited as both AAO17391 and YP_045555."""
-    rows = [r for r in curated.load().enzymes if r["enzyme_id"] == "atfa_abaylyi"]
-    assert {r["accession"] for r in rows} == {"AAO17391", "YP_045555"}
+def test_every_accession_form_of_one_protein_maps_back_to_it():
+    """AtfA appears as Q8GGG1, WP_004922247.1, AAO17391 and YP_045555. A step
+    that recognises characterized enzymes in a FASTA must match all of them,
+    because a UniProt download names them one way and NCBI another."""
+    data = curated.load()
+    by_acc = data.enzyme_by_accession()
+    for acc in ("Q8GGG1", "WP_004922247.1", "WP_004922247", "AAO17391", "YP_045555"):
+        assert by_acc[acc] == "atfa_abaylyi", acc
+
+
+def test_the_curated_set_carries_uniprot_accessions():
+    """The pipeline downloads from UniProt, so without these the rescue step
+    silently matches nothing."""
+    data = curated.load()
+    assert sum(1 for r in data.enzymes if r["uniprot"]) >= 12
+
+
+def test_a_uniprot_named_sequence_is_rescued_as_representative():
+    """The real failure this guards against: clustering a UniProt download and
+    rescuing against NCBI accessions, which never match."""
+    from wsdgat.cluster import Cluster, prefer_representatives
+    preferred = curated.load().accessions()
+    c = [Cluster("A0A123X4Y5", ["A0A123X4Y5", "Q8GGG1", "A0A999Z9Z9"])]
+    assert prefer_representatives(c, preferred)[0].representative == "Q8GGG1"
 
 
 def test_validator_catches_a_broken_reference():
     data = curated.load()
     data.activities[0]["enzyme_id"] = "does_not_exist"
     assert any("unknown enzyme_id" in p for p in curated.validate(data))
+
+
+def test_validator_catches_a_malformed_uniprot_accession():
+    data = curated.load()
+    data.enzymes[0]["uniprot"] = "NOT_AN_ACCESSION"
+    assert any("malformed UniProt" in p for p in curated.validate(data))
+
+
+def test_validator_requires_the_defining_domain():
+    data = curated.load()
+    data.enzymes[0]["pfam_domains"] = "PF06974"
+    assert any("does not carry PF03007" in p for p in curated.validate(data))
+
+
+def test_the_two_single_domain_members_are_the_short_ones():
+    """Sco1280 and TGS3 lack the C-terminal PF06974 domain and are also the
+    two shortest and the two with the weakest reported activity. The length
+    window must not exclude them."""
+    data = curated.load()
+    single = [r for r in data.enzymes
+              if r["pfam_domains"] and "PF06974" not in r["pfam_domains"]]
+    assert {r["enzyme_id"] for r in single} == {"sco1280_scoeli", "tgs3_mtb"}
+    assert all(int(r["length_aa"]) >= 250 for r in single)
 
 
 # --------------------------------------------------- representative rescue ---
@@ -218,7 +260,7 @@ def test_representative_choice_is_reproducible_with_two_candidates():
 def test_curated_accessions_are_what_gets_rescued():
     """The rescue set comes from the curated table, so the two must agree."""
     from wsdgat.cluster import Cluster, prefer_representatives
-    preferred = {r["accession"] for r in curated.load().enzymes}
+    preferred = curated.load().accessions()
     c = [Cluster("other", ["other", "YP_701572"])]
     assert prefer_representatives(c, preferred)[0].representative == "YP_701572"
 

@@ -7,7 +7,7 @@ This repository does two things:
 1. **Curates what is actually known.** A hand-built table of every WS/DGAT whose activity has been measured and published, with the substrates, the assay system and the DOI behind each row. See [`data/characterized/`](data/characterized/).
 2. **Finds the rest.** A pipeline that collects PF03007 sequences across public databases, filters them on the catalytic motif, collapses redundancy, and keeps a record of where every sequence came from — including whether it was assembled from an environmental sample, and from which biome.
 
-The second part is only as useful as the first. There are on the order of twenty characterized enzymes in the entire literature, which is the binding constraint on anything predictive built downstream. That limit is documented rather than worked around; see [`docs/roadmap.md`](docs/roadmap.md).
+The second part is only as useful as the first. There are 24 characterized enzymes in the entire literature, which is the binding constraint on anything predictive built downstream. That limit is documented rather than worked around; see [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Why provenance is a first-class object here
 
@@ -69,7 +69,7 @@ The length window spans the characterized family (Tgs3 at 271 aa to PhWS1 at 521
 Redundancy is collapsed at 99% identity by default, with an 80% coverage requirement. Two guards, each with a test:
 
 - **Coverage.** A 271-aa protein fully contained in a 460-aa relative is 100% identical over its own length. Without the guard, genuine short paralogs disappear into their longer neighbours.
-- **Characterized enzymes are promoted to representative.** A reference protein absorbed into a cluster of near-identical environmental sequences vanishes from the alignment and the tree, taking with it the anchor for mapping residue positions. Clustering decides what is redundant; it does not decide which copy survives.
+- **Characterized enzymes are promoted to representative.** A reference protein absorbed into a cluster of near-identical environmental sequences vanishes from the alignment and the tree, taking with it the anchor for mapping residue positions. Clustering decides what is redundant; it does not decide which copy survives. The match runs over every accession form a protein is known by, because a UniProt download calls AtfA `Q8GGG1` and an NCBI one calls it `WP_004922247.1`.
 
 ### Mapping residue positions
 
@@ -79,8 +79,8 @@ Papers number mutations against whichever protein they studied: A360 of Ma1 is t
 
 | Part | State |
 |---|---|
-| Curated dataset of characterized enzymes | 21 proteins, 11 papers, 10 quantitative measurements, 25 mutants |
-| Motif screening, clustering, provenance | Implemented and tested (32 tests) |
+| Curated dataset of characterized enzymes | 24 proteins, 21 papers, 17 quantitative measurements, 25 mutants |
+| Motif screening, clustering, provenance | Implemented and tested (37 tests) |
 | Alignment, trimming, phylogeny | Wired into `pipeline.sh`; MAFFT and FastTree verified end to end on synthetic data |
 | Residue mapping across enzymes | Implemented and tested |
 | The download step | Written, **not yet executed against UniProt** — the machine it was built on has no outbound network |

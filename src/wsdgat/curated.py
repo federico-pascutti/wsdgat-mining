@@ -1,8 +1,8 @@
 """Load and validate the curated set of characterized enzymes.
 
 The tables in data/characterized are edited by hand, so they are checked by
-code. A silent typo in an accession or an activity label would propagate into
-every downstream analysis.
+code. A typo in an accession or an activity label would propagate silently
+into every downstream analysis.
 """
 from __future__ import annotations
 
@@ -11,10 +11,19 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-ACTIVITY_VALUES = {"yes", "weak", "uncertain", "unknown", "nd", ""}
-ACCESSION_RE = re.compile(r"^[A-Z]{2,3}_?\d{5,9}(\.\d+)?$|^[A-Z]\d[A-Z0-9]{3}\d(-\d+)?$")
+ACTIVITY_VALUES = {"yes", "weak", "no", "uncertain", "unknown", "nd", ""}
+#: UniProtKB accession, both the 6- and the 10-character forms.
+UNIPROT_RE = re.compile(r"^[OPQ][0-9][A-Z0-9]{3}[0-9]$|^[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2}$")
+#: GenBank / RefSeq protein accession.
+NCBI_RE = re.compile(r"^[A-Z]{2,3}_?[0-9]{5,9}(\.[0-9]+)?$")
+LOCUS_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*_[0-9]+$")
+PFAM_RE = re.compile(r"^PF[0-9]{5}$")
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "characterized"
+
+
+def _split(value: str) -> list[str]:
+    return [v.strip() for v in (value or "").split(";") if v.strip()]
 
 
 @dataclass
@@ -26,8 +35,32 @@ class CuratedData:
 
     @property
     def n_proteins(self) -> int:
-        """Distinct proteins, not rows: one protein can have several accessions."""
         return len({r["enzyme_id"] for r in self.enzymes})
+
+    def accessions(self, enzyme_id: str | None = None) -> set[str]:
+        """Every accession a characterized enzyme is known by.
+
+        A UniProt download names sequences by UniProt accession, an NCBI one
+        by RefSeq or GenBank accession, and the literature uses whichever was
+        current when the paper was written. Anything that has to recognise a
+        characterized enzyme in a FASTA file must match against all of them.
+        """
+        out: set[str] = set()
+        for r in self.enzymes:
+            if enzyme_id and r["enzyme_id"] != enzyme_id:
+                continue
+            out |= {a for a in ([r["uniprot"], r["ncbi_accession"]]
+                                + _split(r["other_accessions"])) if a}
+            out |= {a.split(".")[0] for a in [r["ncbi_accession"]] if a}
+        return out
+
+    def enzyme_by_accession(self) -> dict[str, str]:
+        """accession -> enzyme_id, for every accession form."""
+        out: dict[str, str] = {}
+        for r in self.enzymes:
+            for a in self.accessions(r["enzyme_id"]):
+                out[a] = r["enzyme_id"]
+        return out
 
 
 def _read(path: Path) -> list[dict]:
@@ -55,23 +88,41 @@ def validate(data: CuratedData) -> list[str]:
         if not r.get("doi"):
             problems.append(f"sources: {r['source_id']} has no DOI")
 
-    seen_accessions: dict[str, str] = {}
+    seen: dict[str, str] = {}
     for r in data.enzymes:
-        eid, acc = r["enzyme_id"], r["accession"]
-        if r["source_id"] not in source_ids:
-            problems.append(f"enzymes: {eid} cites unknown source {r['source_id']}")
-        if not ACCESSION_RE.match(acc):
-            problems.append(f"enzymes: {eid} has a malformed accession {acc!r}")
-        if acc in seen_accessions and seen_accessions[acc] != eid:
-            problems.append(f"enzymes: accession {acc} is used by both "
-                            f"{seen_accessions[acc]} and {eid}")
-        seen_accessions[acc] = eid
+        eid = r["enzyme_id"]
+        if list(data.enzymes).count(r) > 1:
+            problems.append(f"enzymes: duplicate row for {eid}")
+        if r["uniprot"] and not UNIPROT_RE.match(r["uniprot"]):
+            problems.append(f"enzymes: {eid} has a malformed UniProt accession "
+                            f"{r['uniprot']!r}")
+        if r["ncbi_accession"] and not NCBI_RE.match(r["ncbi_accession"]):
+            problems.append(f"enzymes: {eid} has a malformed NCBI accession "
+                            f"{r['ncbi_accession']!r}")
+        for a in _split(r["other_accessions"]):
+            if not (NCBI_RE.match(a) or UNIPROT_RE.match(a) or LOCUS_RE.match(a)):
+                problems.append(f"enzymes: {eid} has a malformed accession {a!r}")
+        for a in (r["uniprot"], r["ncbi_accession"]):
+            if a and a in seen and seen[a] != eid:
+                problems.append(f"enzymes: accession {a} is shared by {seen[a]} and {eid}")
+            if a:
+                seen[a] = eid
         for col in ("ws_activity", "dgat_activity"):
             if r[col] not in ACTIVITY_VALUES:
-                problems.append(f"enzymes: {eid} has {col}={r[col]!r}, "
-                                f"not in {sorted(ACTIVITY_VALUES - {''})}")
+                problems.append(f"enzymes: {eid} has {col}={r[col]!r}, not in "
+                                f"{sorted(ACTIVITY_VALUES - {''})}")
+        for d in _split(r["pfam_domains"]):
+            if not PFAM_RE.match(d):
+                problems.append(f"enzymes: {eid} has a malformed Pfam id {d!r}")
+        if r["pfam_domains"] and "PF03007" not in _split(r["pfam_domains"]):
+            problems.append(f"enzymes: {eid} does not carry PF03007")
         if r["length_aa"] and not r["length_aa"].isdigit():
             problems.append(f"enzymes: {eid} has a non-numeric length {r['length_aa']!r}")
+        for sid in _split(r["source_ids"]):
+            if sid not in source_ids:
+                problems.append(f"enzymes: {eid} cites unknown source {sid}")
+        if not _split(r["source_ids"]):
+            problems.append(f"enzymes: {eid} cites no source")
 
     for table, rows in (("activities", data.activities), ("mutations", data.mutations)):
         for r in rows:
@@ -81,30 +132,29 @@ def validate(data: CuratedData) -> list[str]:
                 problems.append(f"{table}: unknown source_id {r['source_id']}")
 
     for r in data.mutations:
-        m = re.match(r"^([ACDEFGHIKLMNPQRSTVWY])(\d+)([ACDEFGHIKLMNPQRSTVWY])$", r["mutation"])
+        m = re.match(r"^([ACDEFGHIKLMNPQRSTVWY])(\d+)([ACDEFGHIKLMNPQRSTVWY])$",
+                     r["mutation"])
         if not m:
             problems.append(f"mutations: {r['mutation']!r} is not in the form A360I")
             continue
-        wt, pos, mut = m.groups()
-        if (wt, pos, mut) != (r["wt_aa"], r["position"], r["mut_aa"]):
-            problems.append(f"mutations: {r['mutation']} does not match its "
+        if m.groups() != (r["wt_aa"], r["position"], r["mut_aa"]):
+            problems.append(f"mutations: {r['mutation']} disagrees with its "
                             f"wt_aa/position/mut_aa columns")
 
     return problems
 
 
 def summary(data: CuratedData) -> str:
-    """One short paragraph on the size and shape of the reference set."""
-    counts: dict[tuple[str, str], int] = {}
-    for r in data.enzymes:
-        counts[(r["ws_activity"], r["dgat_activity"])] = \
-            counts.get((r["ws_activity"], r["dgat_activity"]), 0) + 1
-    both = sum(n for (ws, dg), n in counts.items() if ws == "yes" and dg == "yes")
-    lines = [
-        f"{data.n_proteins} distinct proteins in {len(data.enzymes)} rows, "
-        f"from {len(data.sources)} publications",
-        f"{len(data.activities)} quantitative measurements, "
-        f"{len(data.mutations)} point mutants",
-        f"{both} proteins report both WS and DGAT activity",
-    ]
-    return "\n".join(lines)
+    """The size and shape of the reference set, in a few lines."""
+    with_uniprot = sum(1 for r in data.enzymes if r["uniprot"])
+    both = sum(1 for r in data.enzymes
+               if r["ws_activity"] == "yes" and r["dgat_activity"] == "yes")
+    single_domain = [r["enzyme_id"] for r in data.enzymes
+                     if r["pfam_domains"] and "PF06974" not in _split(r["pfam_domains"])]
+    return "\n".join([
+        f"{data.n_proteins} characterized proteins from {len(data.sources)} publications",
+        f"{with_uniprot} have a UniProt accession ({data.n_proteins - with_uniprot} still to resolve)",
+        f"{len(data.activities)} quantitative measurements, {len(data.mutations)} point mutants",
+        f"{both} report both WS and DGAT activity",
+        f"{len(single_domain)} lack the C-terminal PF06974 domain: {', '.join(single_domain)}",
+    ])

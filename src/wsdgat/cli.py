@@ -93,7 +93,7 @@ def cmd_join_clusters(args) -> int:
     swapped = 0
     if not args.no_prefer_curated:
         data = curated.load(args.data_dir)
-        preferred = {r["accession"] for r in data.enzymes}
+        preferred = data.accessions()
         rescued = prefer_representatives(clusters, preferred)
         swapped = sum(a.representative != b.representative
                       for a, b in zip(clusters, rescued))
@@ -141,9 +141,8 @@ def cmd_map_residues(args) -> int:
     data = curated.load(args.data_dir)
     wanted = [(r["enzyme_id"], r["position"], r["wt_aa"], r["region"], r["source_id"])
               for r in data.mutations]
-    acc_by_enzyme: dict[str, list[str]] = {}
-    for r in data.enzymes:
-        acc_by_enzyme.setdefault(r["enzyme_id"], []).append(r["accession"])
+    acc_by_enzyme = {r["enzyme_id"]: sorted(data.accessions(r["enzyme_id"]))
+                     for r in data.enzymes}
 
     rows, missing = [], set()
     for enzyme_id, pos, wt, region, source in dict.fromkeys(wanted):

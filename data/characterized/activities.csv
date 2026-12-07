@@ -9,3 +9,10 @@ atfa_abaylyi,palmitoyl-CoA (C16:0),dodecanol (C12),840,140,nmol/min/mg,purified 
 atfa_abaylyi,palmitoyl-CoA (C16:0),hexadecanol (C16),80,5,nmol/min/mg,purified fusion protein,barney2012,
 ps1_pcryohalolentis,palmitoyl-CoA (C16:0),dodecanol (C12),830,30,nmol/min/mg,purified fusion protein,barney2012,
 ps1_pcryohalolentis,palmitoyl-CoA (C16:0),hexadecanol (C16),80,2,nmol/min/mg,purified fusion protein,barney2012,
+atfa_abaylyi,palmitoyl-CoA (C16:0),hexadecanol (C16),90.37,,pmol/min/mg,purified,stoveken2005,WS reaction
+atfa_abaylyi,palmitoyl-CoA (C16:0),dipalmitin,7.96,,pmol/min/mg,purified,stoveken2005,DGAT reaction
+atfa_abaylyi,palmitoyl-CoA (C16:0),hexadecanol (C16),212.8,,pmol/min/mg (Vmax),purified,stoveken2005,Vmax of the WS reaction; Km for palmitoyl-CoA 15.6 uM
+atfa_abaylyi,palmitoyl-CoA (C16:0),dipalmitin,54.3,,pmol/min/mg (Vmax),purified,stoveken2005,Vmax of the DGAT reaction; Km for palmitoyl-CoA 21.1 uM
+sco0958_scoeli,myristoyl-CoA (C14:0),dipalmitoylglycerol,822,,nmol/min/mg (Vmax),purified,arabolaza2008,Km for myristoyl-CoA 45 uM; Michaelis-Menten kinetics
+mhws2_mhydro,,,10,,mmol/min/mg (Vmax),purified,holtzapple2007,Km 44 uM; substrate pair not recorded here
+atf8_rjostii,palmitoyl-CoA (C16:0),diolein (di-C18:1),43,3,nmol/min/mg,cell lysate,srep24985,Wild-type RHA1 lysate with the empty vector; not a purified-enzyme value
