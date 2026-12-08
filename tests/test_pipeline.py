@@ -388,11 +388,17 @@ def test_map_position_across_a_gapped_alignment():
     assert m.conservation == {"H": 3}
 
 
-def test_a_gap_is_reported_as_a_gap_not_guessed():
+def test_a_gap_is_reported_as_missing_data_not_as_an_absence():
+    """A gap says only that no residue of that sequence is aligned
+    colinearly here. It does not say the site is empty in the fold: the
+    residues lining a pocket come from parts of the chain far apart, so
+    another amino acid can occupy the same physical place. Counting it as an
+    absence is counting missing data as a measured zero."""
     from wsdgat.mapping import map_position
     m = map_position({"ref": "MKAHH", "other": "MK--H"}, "ref", 4)
     assert m.residues["other"] == (0, "-")
-    assert m.gap_fraction == 0.5
+    assert m.without_data == 1 and m.read_in == 1
+    assert m.fraction_without_data == 0.5
 
 
 def test_mapping_rejects_a_position_past_the_end():
@@ -467,7 +473,8 @@ def test_conservation_counts_gaps_apart_from_residues():
     from wsdgat.clades import conservation
     aln = {"A": "GA-", "B": "GA-", "C": "VA-", "D": "-AX"}
     c = conservation(aln, list("ABCD"), 0)
-    assert c.majority == ("G", 2 / 3) and c.gap_fraction == 0.25
+    assert c.majority == ("G", 2 / 3)
+    assert c.without_data == 1 and c.fraction_without_data == 0.25
     assert conservation(aln, list("ABCD"), 1).majority == ("A", 1.0)
 
 
@@ -483,10 +490,12 @@ def test_support_is_read_from_the_clade_it_was_computed_on():
 
 # ------------------------------------------------- the residue table ---
 def test_the_residue_table_says_what_the_column_it_read_looks_like(tmp_path):
-    """The deliverable is read at specific alignment columns, so every row has
-    to carry the column's occupancy, gap fraction and composition. A residue
-    read off a column that is mostly gaps is not evidence, and the table must
-    say so on its face rather than in a footnote."""
+    """The deliverable is read at specific alignment columns, so every row
+    carries what the column looks like and a scope: `leida` where the
+    alignment has a residue for that sequence, `sin_dato` where it has a gap.
+    `sin_dato` is missing data, never an absence and never a reason to
+    discard; the counts are reported separately so the two cannot be
+    confused."""
     from wsdgat.cli import main
     from wsdgat.provenance import Provenance, write_table
     ref = random_seq(420)
@@ -500,17 +509,24 @@ def test_the_residue_table_says_what_the_column_it_read_looks_like(tmp_path):
                  "-o", str(out)]) == 0
     lines = out.read_text().splitlines()
     head = lines[0].split("\t")
-    for col in ("provenance_tag", "column_occupancy", "gap_fraction",
-                "majority_residue", "alignment_column"):
+    for col in ("provenance_tag", "scope", "sequences_read",
+                "sequences_without_data", "fraction_read",
+                "majority_residue_among_read", "alignment_column"):
         assert col in head
+    assert "gap" not in " ".join(head), "a gap is not what this column counts"
     rows = [dict(zip(head, l.split("\t"))) for l in lines[1:]]
     env1 = [r for r in rows if r["sequence"] == "ENV1"]
     assert env1 and all(r["provenance_tag"] == "[uniprot|MAG|deep_sea]" for r in env1)
-    # two of the three sequences have a residue anywhere, the third is all gaps
-    assert all(r["column_occupancy"] == "2" for r in rows)
-    assert all(r["gap_fraction"] == "0.333" for r in rows)
+    # two of the three sequences are read; the third the alignment is silent about
+    assert all(r["sequences_read"] == "2" for r in rows)
+    assert all(r["sequences_without_data"] == "1" for r in rows)
+    assert all(r["fraction_read"] == "0.667" for r in rows)
+    assert all(r["scope"] == "leida" for r in env1)
     env2 = [r for r in rows if r["sequence"] == "ENV2"]
-    assert env2 and all(r["residue"] == "-" and r["position"] == "" for r in env2)
+    assert env2 and all(r["scope"] == "sin_dato" for r in env2)
+    assert all(r["residue"] == "" and r["position"] == "" for r in env2)
+    # The composition is of what was read; the silence is counted apart.
+    assert all("-" not in r["composition_among_read"] for r in rows)
 
 
 # ------------------------------------------------ mapping robustness ---
@@ -587,39 +603,32 @@ def test_the_stability_report_names_the_positions_it_cannot_vouch_for(tmp_path):
     assert any("stable" in r for r in rows[1:])
 
 
-def test_occupancy_is_the_primary_filter_and_outranks_the_trimming():
-    """A column that holds a residue in a small minority of the family is not
-    transferable to the family, whatever trimAl does with it — trimAl deletes
-    such a column *because* it is empty, so the deletion is the symptom. The
-    verdict has to name the cause."""
-    from wsdgat.mapping import Condition, compare_conditions
-    ref = "MKA" + "D" * 7
-    aln = {"REF": ref, **{f"ENV{i}": ref[:2] + "-" * 8 for i in range(8)}}
-    # Column 2 holds a residue in 1 of 9 sequences; column 0 in all 9.
-    kept = Condition({k: v[:2] for k, v in aln.items()}, [0, 1])
-    empty = compare_conditions(aln, {"gt": kept}, "REF", 3, label="A3",
-                               min_occupancy=0.5)
-    assert empty.occupied == 1 and empty.n_sequences == 9
-    assert empty.occupancy_ok is False and not empty.usable
-    assert "not transferable" in empty.verdict and "11.1%" in empty.verdict
-    # The trimming also deleted it, and that is not what the verdict leads with.
-    assert empty.removed_by == ["gt"]
-    assert not empty.verdict.startswith("not usable")
-    full = compare_conditions(aln, {"gt": kept}, "REF", 1, label="M1",
-                              min_occupancy=0.5)
-    assert full.occupancy == 1.0 and full.usable and full.verdict == "stable"
-
-
-def test_without_an_occupancy_cut_nothing_is_rejected_on_occupancy():
-    """No occupancy threshold has been agreed, and one must not be invented:
-    the occupancies are reported and ranked so that a cut can be argued from
-    the distribution."""
+def test_a_position_the_alignment_is_mostly_silent_about_is_not_rejected():
+    """Missing data is not a criterion. A position the alignment says nothing
+    about in most sequences answers for few of them at level 1, and that is
+    reported — but it is a mark that those sequences need level 2, not a
+    reason to drop the position."""
     from wsdgat.mapping import compare_conditions
     ref = "MKA"
     aln = {"REF": ref, **{f"ENV{i}": "MK-" for i in range(9)}}
     s = compare_conditions(aln, {}, "REF", 3, label="A3")
-    assert s.occupancy == 0.1
-    assert s.occupancy_ok is None and s.usable and s.verdict == "stable"
+    assert s.read_in == 1 and s.without_data == 9 and s.fraction_read == 0.1
+    assert s.usable and s.verdict == "stable"
+    assert "not transferable" not in s.verdict
+
+
+def test_silence_and_a_deleted_column_are_counted_as_one_thing_not_two():
+    """trimAl deletes a column for being mostly gaps, which is the same
+    silence the scope columns already report. The verdict says what trimAl
+    did and nothing about transferability."""
+    from wsdgat.mapping import Condition, compare_conditions
+    ref = "MKA" + "D" * 7
+    aln = {"REF": ref, **{f"ENV{i}": ref[:2] + "-" * 8 for i in range(8)}}
+    kept = Condition({k: v[:2] for k, v in aln.items()}, [0, 1])
+    s = compare_conditions(aln, {"gt": kept}, "REF", 3, label="A3")
+    assert s.read_in == 1 and s.without_data == 8
+    assert s.removed_by == ["gt"] and not s.usable
+    assert s.verdict.startswith("not usable: the column holding it is removed")
 
 
 def test_a_condition_that_could_not_be_computed_is_recorded_as_such(tmp_path):
@@ -739,7 +748,7 @@ NOT_A_PARAMETER = {
     "source_db", "genome_type", "organism", "taxid", "lineage", "strain",
     "assembly", "biome", "source_url", "retrieved", "motif", "stop_reason",
     "length", "children", "parent", "members", "leaves", "characterized",
-    "residues", "n", "occupied", "n_sequences",
+    "residues", "n", "read_in", "n_sequences",
 }
 
 

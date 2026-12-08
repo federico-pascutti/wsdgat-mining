@@ -157,7 +157,8 @@ FastTree -quiet -nopr -lg 07_trimmed.fasta > 08_tree.nwk
 
 # 9. The main deliverable: what every sequence has at every position the
 #    literature reports as catalytic or as specificity-setting, with the
-#    column's occupancy, gap fraction and composition beside it. Read on the
+#    count of sequences the alignment is silent about and the composition
+#    beside it, and a scope of leida or sin_dato per row. Read on the
 #    untrimmed alignment, so no position can have been trimmed away.
 log "9/11 the residue table"
 wsdgat map-residues 06_aln.fasta --provenance 02_provenance.tsv \
@@ -165,11 +166,11 @@ wsdgat map-residues 06_aln.fasta --provenance 02_provenance.tsv \
 
 # 10. Does that table depend on how the alignment was trimmed? This is the
 #     robustness test that matters here, and it needs no trees.
-log "10/11 occupancy of each literature position, then its stability across trimmings"
-# Occupancy is the primary filter and no cut is passed: --min-occupancy is
-# deliberately not set, because no occupancy threshold has been agreed. The
-# command ranks the 19 positions by occupancy so that a cut can be argued
-# from the distribution instead of chosen before seeing it.
+log "10/11 how much of the family each literature position answers for, and its stability"
+# Nothing is rejected on how much of the family a position answers for: a
+# gap is not an absence, so a position the alignment is mostly silent about
+# is one that needs level 2 (a structure), not one that fails. The command
+# ranks the 19 positions by how much they answer for and says no more.
 wsdgat position-stability 06_aln.fasta \
   --condition "gt${GAP_THRESHOLD}=07_trimmed.fasta,07_trimmed.cols.txt" \
   --condition gappyout=07_trimmed_gappyout.fasta,07_trimmed_gappyout.cols.txt \
@@ -198,15 +199,15 @@ printf '  alignment       : %s columns -> %s after trimming\n' \
   "$(aln_cols 06_aln.fasta)" "$(aln_cols 07_trimmed.fasta)"
 printf '  tree            : %s leaves\n' "$(grep -o ',' 08_tree.nwk | wc -l | awk '{print $1 + 1}')"
 printf '  residue table   : %s rows\n' "$(($(wc -l < 09_key_residues.tsv) - 1))"
-# Read by column name, not by position: the table gained the occupancy
-# columns in front of the verdict and an index would have silently moved.
+# Read by column name, not by position: the table gained the scope columns
+# in front of the verdict and an index would have silently moved.
 col() { awk -F'\t' -v n="$2" 'NR==1 { for (i=1;i<=NF;i++) if ($i==n) c=i; next }
                               c && $c=="True"' "$1" | wc -l; }
-printf '  positions       : %s of %s usable; occupancy %s to %s\n' \
+printf '  positions       : %s of %s stable; %s to %s of the family read\n' \
   "$(col 13_position_stability.tsv usable)" \
   "$(($(wc -l < 13_position_stability.tsv) - 1))" \
-  "$(awk -F'\t' 'NR==2 { printf "%.1f%%", $9 * 100 }' 13_position_stability.tsv)" \
-  "$(awk -F'\t' 'END { printf "%.1f%%", $9 * 100 }' 13_position_stability.tsv)"
+  "$(awk -F'\t' 'NR==2 { printf "%.1f%%", $10 * 100 }' 13_position_stability.tsv)" \
+  "$(awk -F'\t' 'END { printf "%.1f%%", $10 * 100 }' 13_position_stability.tsv)"
 printf '  conditions      : %s\n' \
   "$(awk -F'\t' 'NR>1 { printf "%s=%s ", $1, ($2=="True" ? "computed" : "NOT computed") }' \
       13_position_stability.meta.tsv)"

@@ -204,8 +204,14 @@ class Conservation:
     n: int
 
     @property
-    def gap_fraction(self) -> float:
-        return self.residues.get("-", 0) / self.n if self.n else 0.0
+    def without_data(self) -> int:
+        """Leaves the alignment is silent about here. Not leaves without a
+        residue at this site: a gap is not an absence (see mapping.py)."""
+        return self.residues.get("-", 0)
+
+    @property
+    def fraction_without_data(self) -> float:
+        return self.without_data / self.n if self.n else 0.0
 
     @property
     def majority(self) -> tuple[str, float]:

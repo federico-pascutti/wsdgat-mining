@@ -84,10 +84,25 @@ class MappedPosition:
         return dict(sorted(counts.items(), key=lambda kv: -kv[1]))
 
     @property
-    def gap_fraction(self) -> float:
+    def without_data(self) -> int:
+        """Sequences the alignment is silent about at this column.
+
+        A gap is not an absence: it says only that no residue of that
+        sequence is aligned colinearly here, not that the site is empty in
+        the fold. Another amino acid may well occupy the same physical
+        place, which is a question for a structure and not for a column.
+        """
+        return sum(1 for p, _ in self.residues.values() if p == 0)
+
+    @property
+    def fraction_without_data(self) -> float:
         if not self.residues:
             return 1.0
-        return sum(p == 0 for p, _ in self.residues.values()) / len(self.residues)
+        return self.without_data / len(self.residues)
+
+    @property
+    def read_in(self) -> int:
+        return len(self.residues) - self.without_data
 
 
 def map_position(alignment: dict[str, str], reference: str,
@@ -154,15 +169,21 @@ class PositionStability:
     tree is robust but that the column a literature position lands in does not
     depend on how the alignment was trimmed.
 
-    **Occupancy is the primary filter, and it comes first.** A position whose
-    column is mostly gaps is not transferable to the family whatever trimAl
-    does with it: there is no residue to read in most sequences, so the
-    comparison the whole table exists for cannot be made. The trimming
-    verdict is downstream of that, and in the run of 2026-12-08 it was
-    literally the same two positions: trimAl deletes a column *because* it is
-    empty, so the deletion is the symptom and the occupancy is the cause.
-    Reporting the trimming first would read as if the choice of trimming
-    mattered, which it does not.
+    **A gap is not an absence.** Where the alignment has a gap it says
+    nothing: not that a residue is there, not that none is. It says only
+    that no residue of that sequence is aligned colinearly to this column.
+    A binding pocket is defined by spatial proximity, and the residues
+    lining it come from parts of the sequence far apart, so another amino
+    acid can perfectly well occupy the same physical place. Treating a gap
+    as an empty site is treating missing data as a measured zero, which is
+    the error `nd` in the curated tables exists to prevent.
+
+    So this class counts and never judges: `read_in` is the number of
+    sequences the alignment does give a residue for, `without_data` the
+    number it is silent about. Silence is a question for level 2 (a
+    structure superposed on the Ma1 crystal, see docs/roadmap.md), not a
+    reason to drop a position. A position is ranked by how much of the
+    family it answers for, and nothing is rejected on that number.
 
     Two outcomes are different and are reported differently. A column that
     every condition keeps, with the same residues in it, is a position that
@@ -184,26 +205,21 @@ class PositionStability:
     changed: dict[str, int]           # condition -> sequences whose residue differs
     compared: dict[str, int]
     notes: dict[str, str]
-    occupied: int = 0                 # sequences with a residue in the column
+    read_in: int = 0                  # sequences the alignment gives a residue for
     n_sequences: int = 0
-    #: The occupancy a position has to reach to be called transferable. None
-    #: means no cut has been agreed: the occupancies are reported and ranked,
-    #: and nothing is rejected on them. A number here is a scientific
-    #: decision and belongs in data/parameters.csv before it is used.
-    min_occupancy: float | None = None
 
     @property
-    def occupancy(self) -> float:
+    def without_data(self) -> int:
+        """Sequences the alignment is silent about. Not sequences without a
+        residue there: see the class docstring."""
+        return self.n_sequences - self.read_in
+
+    @property
+    def fraction_read(self) -> float:
+        """How much of the family this position answers for at level 1."""
         if not self.n_sequences:
             return 0.0
-        return self.occupied / self.n_sequences
-
-    @property
-    def occupancy_ok(self) -> bool | None:
-        """True, False, or None when no cut has been set."""
-        if self.min_occupancy is None:
-            return None
-        return self.occupancy >= self.min_occupancy
+        return self.read_in / self.n_sequences
 
     @property
     def removed_by(self) -> list[str]:
@@ -215,16 +231,15 @@ class PositionStability:
 
     @property
     def usable(self) -> bool:
-        return (self.occupancy_ok is not False
-                and not self.removed_by and not self.changed_by)
+        """Whether the position is read at the same column under every
+        trimming. How much of the family it answers for is reported beside
+        it and is deliberately not part of this: a position the alignment is
+        mostly silent about is a position that needs level 2, not a
+        position that fails."""
+        return not self.removed_by and not self.changed_by
 
     @property
     def verdict(self) -> str:
-        # Occupancy first: it is the reason, the trimming is the symptom.
-        if self.occupancy_ok is False:
-            return (f"not transferable: a residue in only {self.occupied} of "
-                    f"{self.n_sequences} sequences ({self.occupancy:.1%}), under "
-                    f"the occupancy cut of {self.min_occupancy:.1%}")
         if self.removed_by:
             return ("not usable: the column holding it is removed by "
                     + ", ".join(self.removed_by))
@@ -237,8 +252,7 @@ class PositionStability:
 def compare_conditions(baseline: dict[str, str],
                        conditions: dict[str, Condition | dict[str, str]],
                        reference: str, position: int, *, enzyme_id: str = "",
-                       label: str = "",
-                       min_occupancy: float | None = None) -> PositionStability:
+                       label: str = "") -> PositionStability:
     """Read one reference position in the baseline and in each condition.
 
     `baseline` is the untrimmed alignment. Each condition is a `Condition`
@@ -288,10 +302,9 @@ def compare_conditions(baseline: dict[str, str],
             (aln[s][col].upper() if aln[s][col] not in GAPS else "-")
             != base.residues[s][1] for s in shared)
         compared[name] = len(shared)
-    occupied = sum(1 for p, _ in base.residues.values() if p)
+    read_in = sum(1 for p, _ in base.residues.values() if p)
     return PositionStability(enzyme_id, label or str(position), reference, position,
                              {"untrimmed": base.column, **cols},
                              {"untrimmed": base.reference_residue, **ref_aa},
                              changed, compared, notes,
-                             occupied=occupied, n_sequences=len(base.residues),
-                             min_occupancy=min_occupancy)
+                             read_in=read_in, n_sequences=len(base.residues))

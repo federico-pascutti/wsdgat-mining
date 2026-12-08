@@ -198,10 +198,17 @@ def cmd_map_residues(args) -> int:
     to be catalytic or to change substrate specificity.
 
     This table, not the tree, is what a specificity prediction is built on, so
-    it carries per column what is needed to judge it: how many sequences have
-    a residue there at all, the gap fraction, the majority residue and its
-    share, and the whole composition. A position read off a column that is
-    half gaps is not evidence, and the table has to say so on its face.
+    it carries per column what is needed to judge it: how many sequences the
+    alignment gives a residue for, how many it is silent about, the majority
+    residue and its share, and the whole composition.
+
+    Every row carries a `scope`: `leida` when the alignment has a residue
+    for that sequence, `sin_dato` when it has a gap. **`sin_dato` is not an
+    absence and is never a reason to discard anything.** A gap says only
+    that no residue of that sequence is aligned colinearly to this column;
+    the site may well be occupied by another amino acid coming from
+    somewhere else in the chain, which is a question for a structure
+    (level 2 in docs/roadmap.md) and not for a column.
     """
     aln = read_alignment(args.alignment)
     data = curated.load(args.data_dir)
@@ -227,9 +234,13 @@ def cmd_map_residues(args) -> int:
             rows.append([p["enzyme_id"], p["reference"], p["label"], p["region"],
                          p["source_id"], m.column + 1, sid,
                          prov[sid].tag() if sid in prov else "",
-                         pos_in_seq or "", aa, total, f"{m.gap_fraction:.3f}",
+                         pos_in_seq or "", aa if pos_in_seq else "",
+                         "leida" if pos_in_seq else "sin_dato",
+                         m.read_in, m.without_data,
+                         f"{1 - m.fraction_without_data:.3f}",
                          top, f"{top_n / total:.3f}" if total else "",
-                         ";".join(f"{a}:{n}" for a, n in counts.items())])
+                         ";".join(f"{a}:{n}" for a, n in counts.items()
+                                  if a != "-")])
 
     if not rows:
         print("error: no reference sequence from the curated set is in the alignment",
@@ -239,8 +250,10 @@ def cmd_map_residues(args) -> int:
         w = csv.writer(fh, delimiter="\t")
         w.writerow(["enzyme_id", "reference_accession", "reference_position", "region",
                     "source_id", "alignment_column", "sequence", "provenance_tag",
-                    "position", "residue", "column_occupancy", "gap_fraction",
-                    "majority_residue", "majority_fraction", "column_composition"])
+                    "position", "residue", "scope", "sequences_read",
+                    "sequences_without_data", "fraction_read",
+                    "majority_residue_among_read", "majority_fraction_among_read",
+                    "composition_among_read"])
         w.writerows(rows)
     print(f"    {len(positions)} positions x {len(aln)} sequences = {len(rows)} rows "
           f"-> {args.output}")
@@ -265,12 +278,14 @@ def cmd_position_stability(args) -> int:
     A position that is not stable across the conditions is not usable. Which
     condition gives the nicer answer is not a criterion.
 
-    Occupancy is reported first and ranked, because it is the primary filter:
-    a column that holds a residue in a small minority of the family is not
-    transferable to the family, whatever trimAl does with it, and trimAl
-    deletes such a column *because* it is empty. No occupancy cut is applied
-    unless --min-occupancy is given; the distribution is printed so that the
-    cut can be argued from it rather than chosen before seeing it.
+    How much of the family each position answers for is reported first and
+    ranked, because it bounds what level 1 can say at all: a position the
+    alignment is silent about in most sequences answers for few of them. It
+    is **not** a filter and nothing is rejected on it. A gap is not an
+    absence — the site may be occupied by another residue from elsewhere in
+    the chain — so silence marks a position as needing level 2 (a predicted
+    structure superposed on the Ma1 crystal, docs/roadmap.md), not as a
+    position that fails.
     """
     base = read_alignment(args.alignment)
     conditions: dict[str, Condition] = {}
@@ -303,18 +318,18 @@ def cmd_position_stability(args) -> int:
 
     names = ["untrimmed"] + list(conditions)
     results = [compare_conditions(base, conditions, p["reference"], p["position"],
-                                  enzyme_id=p["enzyme_id"], label=p["label"],
-                                  min_occupancy=args.min_occupancy)
+                                  enzyme_id=p["enzyme_id"], label=p["label"])
                for p in positions]
-    # Ordered by occupancy, worst last: the ranking is the finding.
-    results.sort(key=lambda s: (-s.occupancy, s.enzyme_id, s.label))
+    # Ordered by how much of the family the position answers for, least last.
+    results.sort(key=lambda s: (-s.fraction_read, s.enzyme_id, s.label))
     role = {(p["enzyme_id"], p["label"]): p["region"] for p in positions}
     paper = {(p["enzyme_id"], p["label"]): p["source_id"] for p in positions}
     with open(args.output, "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
         w.writerow(["enzyme_id", "position", "reference", "region", "source_id",
-                    "occupancy_rank", "sequences_with_a_residue", "sequences",
-                    "occupancy", "occupancy_ok", "usable", "verdict"]
+                    "rank_by_fraction_read", "sequences_read",
+                    "sequences_without_data", "sequences", "fraction_read",
+                    "sequences_needing_level_2", "usable", "verdict"]
                    + [f"column_{n}" for n in names]
                    + [f"reference_residue_{n}" for n in names]
                    + [f"sequences_changed_{n}" for n in conditions]
@@ -323,9 +338,8 @@ def cmd_position_stability(args) -> int:
         for rank, s in enumerate(results, 1):
             key = (s.enzyme_id, s.label)
             w.writerow([s.enzyme_id, s.label, s.reference, role.get(key, ""),
-                        paper.get(key, ""), rank, s.occupied, s.n_sequences,
-                        f"{s.occupancy:.4f}",
-                        "" if s.occupancy_ok is None else s.occupancy_ok,
+                        paper.get(key, ""), rank, s.read_in, s.without_data,
+                        s.n_sequences, f"{s.fraction_read:.4f}", s.without_data,
                         s.usable, s.verdict]
                        + [("" if s.columns[n] is None else s.columns[n] + 1)
                           for n in names]
@@ -346,33 +360,31 @@ def cmd_position_stability(args) -> int:
         for name, computed, source, note in status:
             w.writerow([name, computed, source, note])
 
-    print(f"    occupancy of {len(results)} literature positions, worst last "
-          f"-> {args.output}")
+    print(f"    how much of the family each of the {len(results)} literature "
+          f"positions answers for, least last -> {args.output}")
+    print(f"      {'':5} {'':5} {'leida':>7} {'sin_dato':>9}")
     for rank, s in enumerate(results, 1):
         print(f"      {rank:2d}. {s.enzyme_id.split('_')[0]:>5} {s.label:<5} "
-              f"{s.occupied:6d}/{s.n_sequences} = {s.occupancy:6.1%}  "
+              f"{s.read_in:7d} {s.without_data:9d} = {s.fraction_read:6.1%} read  "
               f"{role.get((s.enzyme_id, s.label), ''):<22} "
               f"{paper.get((s.enzyme_id, s.label), '')}")
-    if args.min_occupancy is None:
-        print("    no occupancy cut applied: none is agreed, so nothing is "
-              "rejected on occupancy. The ranking above is what a cut has to "
-              "be argued from (data/parameters.csv: min_occupancy)")
-    else:
-        low = [s for s in results if s.occupancy_ok is False]
-        print(f"    {len(low)} of {len(results)} positions under the occupancy cut "
-              f"of {args.min_occupancy:.1%}")
+    print("    sin_dato is a gap: the alignment says nothing there, neither that a "
+          "residue is present nor that the site is empty. Nothing is rejected on "
+          "it; those sequences are the ones that need level 2 (docs/roadmap.md)")
     trimmed_out = [s for s in results if s.removed_by or s.changed_by]
     print(f"    {len(results) - len(trimmed_out)} of {len(results)} positions read "
           f"identically under {', '.join(conditions) or 'no trimming condition'}")
     for s in trimmed_out:
         rank = results.index(s) + 1
         print(f"      {s.enzyme_id} {s.label}: {s.verdict} "
-              f"(occupancy rank {rank} of {len(results)}, {s.occupancy:.1%})")
+              f"(rank {rank} of {len(results)} by fraction read, "
+              f"{s.fraction_read:.1%})")
     if trimmed_out:
         ranks = [results.index(s) + 1 for s in trimmed_out]
         if max(ranks) - min(ranks) == len(ranks) - 1 and max(ranks) == len(results):
-            print("    those are the lowest-occupancy positions of the set: the "
-                  "trimming is the symptom, the empty column is the cause")
+            print("    those are the positions the alignment is most silent about: "
+                  "trimAl drops a column for being mostly gaps, which is the same "
+                  "silence counted again, not a second finding")
     for name, computed, _, note in status:
         if not computed:
             print(f"    condition {name} was NOT computed: {note}")
@@ -429,7 +441,7 @@ def cmd_clades(args) -> int:
                 cons_rows.append([enzyme_id, lv.level, lv.n_leaves, p["enzyme_id"],
                                   p["label"], p["region"], p["source_id"],
                                   p["reference"], p["column"] + 1, aa, f"{frac:.3f}",
-                                  f"{c.gap_fraction:.3f}", c.text()])
+                                  c.n - c.without_data, c.without_data, c.text()])
 
     if not walked:
         print("error: no characterized enzyme is a leaf of this tree", file=sys.stderr)
@@ -446,8 +458,8 @@ def cmd_clades(args) -> int:
             w = csv.writer(fh, delimiter="\t")
             w.writerow(["enzyme_id", "level", "n_leaves", "position_enzyme", "position",
                         "region", "source_id", "reference", "alignment_column",
-                        "majority_residue", "majority_fraction", "gap_fraction",
-                        "composition"])
+                        "majority_residue_among_read", "majority_fraction_among_read",
+                        "leaves_read", "leaves_without_data", "composition"])
             w.writerows(cons_rows)
         print(f"    {len(positions)} pocket positions x {len(levels_rows)} levels "
               f"-> {args.conservation}")
@@ -702,13 +714,6 @@ def main(argv=None) -> int:
                          "computed, with why and after how long; it is recorded "
                          "in the .meta.tsv so a reader cannot mistake a failed "
                          "condition for one that was never requested")
-    # No default: no occupancy cut has been agreed. The command reports and
-    # ranks the occupancies so that one can be argued from them. A number
-    # here is a scientific decision; see data/parameters.csv (min_occupancy).
-    ps.add_argument("--min-occupancy", type=float, default=None,
-                    help="occupancy a position must reach to count as "
-                         "transferable to the family; omitted, nothing is "
-                         "rejected on occupancy and the ranking is only reported")
     ps.add_argument("--data-dir", default=None)
     ps.add_argument("-o", "--output", default="position_stability.tsv")
     ps.set_defaults(func=cmd_position_stability)
