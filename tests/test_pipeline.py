@@ -1064,3 +1064,168 @@ def test_the_6chj_control_measures_each_position_and_not_only_the_rmsd():
     assert "sin las 13" in src
     readme = (root / "README.md").read_text()
     assert "template_mode" in readme and "none" in readme
+
+
+def test_a_structural_candidate_is_never_a_measurement():
+    """The rule that must not be allowed to blur: a position this pipeline
+    proposes by looking at a structure has NO measured effect. It is a
+    hypothesis for stage 4, not evidence, and in six months nobody reading
+    the table should be able to mistake one for the other."""
+    from wsdgat import pocket
+
+    measured = {"position": "A144", "evidence": pocket.MEASURED,
+                "effect": "cuantificado",
+                "effect_detail": "A144F = 6.5 fold", "source_id": "petronikolou2018"}
+    assert pocket.validate_candidates([measured]) == []
+
+    honest = {"position": "V350", "evidence": pocket.STRUCTURAL_CANDIDATE,
+              "effect": "ninguno", "effect_detail": "", "source_id": ""}
+    assert pocket.validate_candidates([honest]) == []
+
+    # Each of these is the failure the rule exists to catch.
+    quantified = dict(honest, effect="cuantificado")
+    problems = pocket.validate_candidates([quantified])
+    assert problems and "invents a measurement" in problems[0], problems
+
+    mutated = dict(honest, effect="solo_posicion_mutada")
+    assert pocket.validate_candidates([mutated]), "a mutant nobody made"
+
+    detailed = dict(honest, effect_detail="shifts the profile")
+    assert any("no measurement to detail" in p
+               for p in pocket.validate_candidates([detailed]))
+
+    cited = dict(honest, source_id="mancipe2022")
+    assert any("this pipeline proposed it" in p
+               for p in pocket.validate_candidates([cited]))
+
+    nonsense = dict(honest, evidence="probablemente")
+    assert pocket.validate_candidates([nonsense])
+
+
+def test_the_published_summary_says_every_row_was_measured():
+    """key_positions.tsv holds only measured positions today. It carries the
+    evidence column anyway, so that a structural candidate joining this
+    family of tables cannot arrive unlabelled."""
+    import csv
+    from pathlib import Path
+
+    from wsdgat import pocket
+
+    path = Path(__file__).resolve().parents[1] / "data" / "derived" / "key_positions.tsv"
+    rows = list(csv.DictReader(path.open(), delimiter="\t"))
+    assert rows and "evidence" in rows[0], sorted(rows[0])
+    assert all(r["evidence"] == pocket.MEASURED for r in rows)
+    assert pocket.validate_candidates(rows) == []
+
+
+def test_a_gap_is_not_a_state_in_the_column_variability():
+    """The same rule as everywhere else, in the place it would be easiest to
+    break: a gap must not become a twenty-first residue in the majority, the
+    distinct count or the entropy, and an X is read but unidentified."""
+    import textwrap
+
+    from wsdgat.variability import variability
+
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as d:
+        aln = Path(d) / "a.fasta"
+        aln.write_text(textwrap.dedent("""\
+            >s1
+            AC-X
+            >s2
+            AD-X
+            >s3
+            A--L
+            """))
+        cols = variability(aln)
+        first, second, third, fourth = cols
+
+        # Column 1: three A, no gap.
+        assert (first.read, first.without_data) == (3, 0)
+        assert first.majority == "A" and first.n_distinct == 1
+        assert first.entropy == 0.0
+
+        # Column 2: C, D and a gap. The gap is not a third residue.
+        assert (second.read, second.without_data) == (2, 1)
+        assert second.n_distinct == 2, second.composition
+        assert abs(second.entropy - 1.0) < 1e-9, second.entropy
+        assert second.majority_fraction == 0.5
+        assert abs(second.occupancy - 2 / 3) < 1e-9
+
+        # Column 3: all gaps. Nothing is read, and the column is not called
+        # invariant-with-a-majority-of-gap.
+        assert (third.read, third.without_data) == (0, 3)
+        assert third.majority == "" and third.n_distinct == 0
+        assert third.occupancy == 0.0
+
+        # Column 4: two X and an L. X is read but unidentified, so it counts
+        # towards occupancy and not towards the composition.
+        assert (fourth.read, fourth.ambiguous, fourth.without_data) == (1, 2, 0)
+        assert fourth.occupancy == 1.0
+        assert fourth.composition == {"L": 1}
+
+
+def test_clades_must_be_a_partition_or_a_sequence_votes_twice():
+    """Related sequences are not independent observations, which is the whole
+    reason for the per-clade count. Overlapping clades would let one sequence
+    vote several times and make that count meaningless."""
+    import tempfile
+    import textwrap
+    from pathlib import Path
+
+    import pytest
+
+    from wsdgat.variability import variability
+
+    with tempfile.TemporaryDirectory() as d:
+        aln = Path(d) / "a.fasta"
+        aln.write_text(textwrap.dedent("""\
+            >s1
+            AA
+            >s2
+            AV
+            """))
+        with pytest.raises(ValueError, match="partition"):
+            variability(aln, {"c1": ["s1", "s2"], "c2": ["s2"]})
+        with pytest.raises(ValueError, match="not in"):
+            variability(aln, {"c1": ["s1", "ghost"]})
+
+
+def test_a_column_fixed_within_clades_is_told_apart_from_one_that_varies():
+    """The distinction the crude count cannot make. Both columns below have
+    the same crude composition; one is fixed inside each clade and differs
+    between them, the other varies everywhere."""
+    import tempfile
+    import textwrap
+    from pathlib import Path
+
+    from wsdgat.variability import variability
+
+    with tempfile.TemporaryDirectory() as d:
+        aln = Path(d) / "a.fasta"
+        # Column 1: clade A is all L, clade B is all V -> between clades only.
+        # Column 2: both clades hold one L and one V -> varies everywhere.
+        aln.write_text(textwrap.dedent("""\
+            >a1
+            LL
+            >a2
+            LV
+            >b1
+            VL
+            >b2
+            VV
+            """))
+        groups = {"A": ["a1", "a2"], "B": ["b1", "b2"]}
+        between, everywhere = variability(aln, groups)
+
+        assert between.composition == everywhere.composition  # same crude view
+        assert between.entropy == everywhere.entropy
+
+        assert between.n_clade_majorities == 2
+        assert between.groups_fixed == between.groups_informative == 2
+        assert between.varies_between_clades_only is True
+
+        assert everywhere.groups_fixed == 0
+        assert everywhere.varies_between_clades_only is False

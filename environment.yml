@@ -11,6 +11,9 @@ dependencies:
   - iqtree         # ML tree with branch support, for a published figure
   - seqkit         # FASTA handling at the command line
   - hmmer          # only needed for sequences that are not in UniProt
+  - fpocket        # cavity detection on 6CHJ; it holds no ligand to read a
+                   # pocket off, so the cavity has to be detected. Part 2 of
+                   # the pocket map, and it waits on the 6CHJ control
   - setuptools>=68  # build backend for pip install -e .
   - pytest
   - pip

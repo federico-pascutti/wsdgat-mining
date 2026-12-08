@@ -22,6 +22,7 @@ from .mapping import (Condition, compare_conditions, map_position,
                       read_alignment, read_column_map, residue_to_column)
 from . import motif as motif_module
 from .motif import KEPT_CHARACTERIZED, find_motif, motif_class, screen
+from . import pocket
 from .provenance import read_table, write_table
 
 
@@ -691,6 +692,10 @@ def cmd_key_positions(args) -> int:
             "reference_accession": r["reference_accession"],
             "source_id": r["source_id"],
             "role": "motivo" if motif else "bolsillo",
+            # Every row of this table was measured by somebody. A position
+            # proposed from a structure is never quantified and never lands
+            # here with an effect; see wsdgat.pocket.
+            "evidence": pocket.MEASURED,
             "governs": _governs(enzyme_id, int(label[1:]), r["region"]),
             "region": r["region"],
             "effect": effect,
@@ -727,6 +732,107 @@ def cmd_key_positions(args) -> int:
         print("    fewer than five: that is the ceiling on what stage 2 can say "
               "today, and it is a limit of the literature, not of this pipeline "
               "(see docs/roadmap.md)")
+    return 0
+
+
+def cmd_column_variability(args) -> int:
+    """How much every alignment column varies, crudely and by clade.
+
+    Half of the pocket map. The literature positions are a sample two
+    laboratories chose; this says which columns vary at all. Which of them
+    line the cavity is a structural question and is not answered here.
+    """
+    from .variability import read_partition, variability
+
+    groups = None
+    if args.partition:
+        groups = read_partition(args.partition)
+        print(f"    {len(groups)} clades over "
+              f"{sum(len(v) for v in groups.values())} sequences, from "
+              f"{args.partition}")
+        print(f"    keyed on the smallest sub-clade holding each sequence, so "
+              f"the clades are disjoint: a sequence votes once")
+    try:
+        cols = variability(args.alignment, groups)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    # Which columns the literature positions land in, so the two halves of
+    # the map can be joined without anybody re-deriving the mapping.
+    literature: dict[int, list[str]] = {}
+    if args.residues:
+        with open(args.residues, newline="") as fh:
+            for row in csv.DictReader(fh, delimiter="\t"):
+                col = int(row["alignment_column"])
+                tag = f"{row['enzyme_id']}:{row['reference_position']}"
+                if tag not in literature.setdefault(col, []):
+                    literature[col].append(tag)
+
+    fields = ["column", "literature_position", "read", "ambiguous",
+              "without_data", "occupancy", "majority", "majority_fraction",
+              "n_distinct", "entropy_bits", "composition",
+              "clades_evaluated", "clades_informative", "clades_singleton",
+              "clades_fixed", "fraction_clades_fixed", "n_clade_majorities",
+              "clade_entropy_bits", "clade_majorities",
+              "varies_between_clades_only"]
+    with open(args.output, "w", newline="") as fh:
+        w = csv.DictWriter(fh, delimiter="\t", fieldnames=fields)
+        w.writeheader()
+        for c in cols:
+            w.writerow({
+                "column": c.column,
+                "literature_position": ";".join(literature.get(c.column, [])),
+                "read": c.read, "ambiguous": c.ambiguous,
+                "without_data": c.without_data,
+                "occupancy": f"{c.occupancy:.4f}",
+                "majority": c.majority,
+                "majority_fraction": f"{c.majority_fraction:.4f}",
+                "n_distinct": c.n_distinct,
+                "entropy_bits": f"{c.entropy:.4f}",
+                "composition": ";".join(f"{a}:{n}" for a, n
+                                        in c.composition.most_common()),
+                "clades_evaluated": c.groups_evaluated,
+                "clades_informative": c.groups_informative,
+                "clades_singleton": c.groups_singleton,
+                "clades_fixed": c.groups_fixed,
+                "fraction_clades_fixed": f"{c.fraction_clades_fixed:.4f}",
+                "n_clade_majorities": c.n_clade_majorities,
+                "clade_entropy_bits": f"{c.clade_entropy:.4f}",
+                "clade_majorities": ";".join(f"{a}:{n}" for a, n
+                                             in c.group_majorities.most_common()),
+                "varies_between_clades_only":
+                    "si" if c.varies_between_clades_only else "no",
+            })
+    occupied = [c for c in cols if c.read or c.ambiguous]
+    print(f"    {len(cols)} columns, {len(occupied)} with a residue in at "
+          f"least one sequence -> {args.output}")
+    print(f"    a gap never enters the majority, the distinct count or the "
+          f"entropy: it is counted apart as without_data")
+
+    # The distribution, because a threshold on entropy would be a number
+    # with no derivation and none is chosen here.
+    print("\n    crude entropy over the columns with a residue:")
+    for lo, hi in ((0.0, 0.01), (0.01, 0.25), (0.25, 0.5), (0.5, 1.0),
+                   (1.0, 1.5), (1.5, 2.0), (2.0, 2.5), (2.5, 10.0)):
+        n = sum(1 for c in occupied if lo <= c.entropy < hi)
+        label = "exactly 0 (invariant)" if hi == 0.01 else f"{lo:.2f}-{hi:.2f}"
+        print(f"      {label:>22}  {n:>6}")
+    between = [c for c in occupied if c.varies_between_clades_only]
+    print(f"\n    {len(between)} columns are fixed inside every clade that "
+          f"could vary and yet differ between clades.")
+    print(f"    That is the case the crude count cannot see, and it is why "
+          f"both numbers are reported.")
+    if literature:
+        lit = [c for c in cols if c.column in literature]
+        print(f"\n    the {len(lit)} columns the literature positions sit in:")
+        print(f"      {'col':>6} {'position':<22} {'occup':>6} {'H':>5} "
+              f"{'n':>3} {'clades':>7} {'maj.':>5} {'Hclade':>7}")
+        for c in sorted(lit, key=lambda c: -c.entropy):
+            print(f"      {c.column:>6} {';'.join(literature[c.column]):<22} "
+                  f"{c.occupancy:>6.3f} {c.entropy:>5.2f} {c.n_distinct:>3} "
+                  f"{c.groups_evaluated:>7} {c.n_clade_majorities:>5} "
+                  f"{c.clade_entropy:>7.2f}")
     return 0
 
 
@@ -1081,6 +1187,18 @@ def main(argv=None) -> int:
     mc.add_argument("--data-dir", default=None)
     mc.add_argument("-o", "--output", default="motif_census.tsv")
     mc.set_defaults(func=cmd_motif_census)
+
+    cv = sub.add_parser("column-variability",
+                        help="how much every alignment column varies, crude "
+                             "and by clade; one half of the pocket map")
+    cv.add_argument("alignment", help="the untrimmed alignment")
+    cv.add_argument("--partition", default=None,
+                    help="extrapolation table, read as a partition into clades "
+                         "so related sequences do not count as independent")
+    cv.add_argument("--residues", default=None,
+                    help="residue table, to label the literature columns")
+    cv.add_argument("-o", "--output", default="column_variability.tsv")
+    cv.set_defaults(func=cmd_column_variability)
 
     c = sub.add_parser("clades", help="nested clades around each characterized enzyme")
     c.add_argument("tree", help="Newick tree over the representatives")

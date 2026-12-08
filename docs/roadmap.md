@@ -20,7 +20,7 @@ La consulta a UniProt **no está acotada** por ningún filtro de subconjunto: ve
 
 **El orden importa.** Primero se buscan los dominios, después se colapsa. InterPro ya corrió PF03007 contra todo UniProtKB, así que el conjunto base no cuesta cómputo. Correr HMMER tiene sentido solo sobre lo que *no* está en UniProt: MAGs y catálogos de metagenomas, que es donde puede aparecer algo de ambientes extremos.
 
-**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 82 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
+**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 87 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
 
 **Los parámetros.** Cada número del que depende el pipeline tiene una fila en `data/parameters.csv` con su procedencia. Hoy tres están marcados `SIN_JUSTIFICAR` —el techo de longitud, el límite de legibilidad de las figuras y el presupuesto de cómputo de trimAl— y eso se lee como lo que es: no son umbrales validados. Otros cuatro quedaron reclasificados `sin_consecuencia`, que no es una versión suave de lo mismo: dicen que el número no puede cambiar ningún valor reportado, y la fila tiene que explicar por qué. `GAP_THRESHOLD` es uno de ellos, porque solo afecta al árbol y la tabla de residuos se lee sin recortar. Uno más, `k`, quedó `no_en_uso`: es el prefiltro del fallback en Python puro, y el pipeline exige mmseqs2. El piso de longitud sí está derivado: 263 es el largo del HMM de PF03007 (modelo WS_DGAT_cat), así que una proteína más corta no puede llevar el dominio catalítico completo. El techo de 700 vive en un solo lugar (`motif.MAX_LENGTH`, el default de `wsdgat screen --max-length`) y no tiene derivación y el criterio que lo reemplazaría es la arquitectura de dominios, que UniProt ya anota y que no necesita ningún número.
 
@@ -105,6 +105,44 @@ Röttig & Steinbüchel 2013 reportan el motivo modificado en 3 de 15 homólogos 
 **Lo que falta.** Digitalizar los perfiles completos de sustrato que están como figuras en barney2012, roettig2016 y mancipe2022; las constantes cinéticas; y el efecto cuantitativo de cada mutante.
 
 **Límite.** Las etiquetas no son comparables entre papers. Un ✓ obtenido por expresión heteróloga en *E. coli* y uno obtenido con proteína purificada no significan lo mismo. La columna `assay_system` registra cuál es cuál, y cualquier análisis que los mezcle sin tenerlo en cuenta está asumiendo algo que el dato no sostiene.
+
+## El mapa del bolsillo — las posiciones publicadas son una muestra, no el conjunto
+
+Las 24 posiciones de la literatura son las que eligieron dos laboratorios. El conjunto de las que tapizan el bolsillo lo define la estructura, no la bibliografía. El mapa se arma en tres partes, y las dos mitades son independientes: **qué columnas varían en la familia** (secuencia, barato, hecho) y **qué columnas tapizan la cavidad** (estructura, caro, espera el control).
+
+### Parte 1 — variabilidad por columna, hecha el 2026-12-08
+
+`wsdgat column-variability` recorre las 15.769 columnas del alineamiento y da, por columna: residuo mayoritario y su fracción, número de residuos distintos, entropía en bits, ocupación, y lo mismo contado **por clado**. Las dos cuentas van siempre juntas porque **secuencias emparentadas no son observaciones independientes**: una columna que cambia entre clados lejanos pero está fija dentro de cada uno no es lo mismo que una que cambia en todas partes, y la cuenta cruda no las distingue — está dominada por los clados que más se secuenciaron.
+
+Los clados son los 268 que salen de `12_extrapolation.tsv`, tomando para cada secuencia **el sub-clado más chico** que la contiene junto a una enzima caracterizada. Así son disjuntos por construcción —una secuencia tiene exactamente un mínimo— y cada secuencia vota una sola vez. La función **verifica la partición y falla** si una secuencia aparece en dos clados, porque entonces votaría dos veces y la cuenta por clado no significaría nada. Un clado de una sola secuencia no puede mostrar variación interna, así que se cuenta aparte (`clades_singleton`) y no entra en la fracción de clados fijos.
+
+Las reglas de siempre, en el lugar donde era más fácil romperlas: **un gap no es un estado**, no es un residuo número veintiuno y no entra en el mayoritario, ni en el conteo de distintos, ni en la entropía; y **una X tampoco es un residuo**, dice que hay un residuo pero no cuál, así que cuenta para la ocupación y no para la composición. Hay un test por cada una.
+
+**Lo que dio, y dos resultados son trampas que conviene conocer antes de la Parte 3:**
+
+- **No hay prácticamente ninguna columna conservada fuera del motivo.** Las 6.052 columnas con entropía exactamente 0 son un artefacto de columnas casi vacías: la mediana de secuencias leídas entre ellas es **1**, solo 754 se leen en 2 o más, 63 en 5 o más, **una sola** en 50 o más y **ninguna** en 500 o más. Entre las columnas que el alineamiento contesta para al menos la mitad de la familia, **ninguna es invariante**.
+- **Las 452 columnas que varían solo entre clados son el mismo artefacto.** Ocupación mediana 0,000, mediana de 4 secuencias leídas, y **ninguna** con ocupación ≥ 50 %. Es silencio contado otra vez, no un hallazgo. La distinción entre las dos cuentas sigue siendo la correcta de hacer; en este alineamiento no produce una clase interesante.
+- **El alineamiento es abrumadoramente disperso**: de 15.769 columnas, solo **426** se leen en al menos la mitad de la familia y **239** en al menos el 90 %, para proteínas de unos 450 aa. El resto son inserciones de pocas secuencias.
+- **Y el resultado que acota la Parte 3: "varía en la familia" no discrimina nada.** Entre esas 426 columnas bien ocupadas la entropía mediana es **2,83 bits** y **352 de 426 muestran los veinte aminoácidos**. Las 16 posiciones de bolsillo de la literatura que caen ahí rankean **44 a 356 de 426** por entropía, con mediana 174: están en el medio del pelotón, y **355 columnas son más variables que la menos variable de ellas**. Un criterio de variabilidad se quedaría con casi toda la proteína, y **un ranking por variabilidad no reencontraría las posiciones de la literatura**. En la Parte 3 el trabajo lo hace la cavidad; la variabilidad es una anotación, no el filtro.
+- **Control positivo del método, y pasa:** las tres columnas del motivo HHxxxDG son las **tres menos variables** de las 426 (ranks 416, 420 y 425; entropías 0,23, 0,49 y 0,63 bits contra 2,13-3,53 de las de bolsillo). El método señala como conservado exactamente lo que está conservado.
+
+El deliverable chico es `data/derived/column_variability_literature.tsv`, las 21 columnas donde caen las 24 posiciones de la literatura (21 y no 24 porque A360 de Ma1 y G355 de AtfA comparten columna, y lo mismo los pares del motivo). La tabla completa de 15.769 filas queda en `results/17_column_variability.tsv`, que es material de trabajo. **Ningún umbral de entropía ni de ocupación existe en el código**: los cortes de 50 % y 90 % de arriba son estratos para leer la distribución, no filtros, y no hay fila para ellos en `data/parameters.csv` porque no deciden nada.
+
+### Parte 2 — el entorno del bolsillo desde la estructura (espera el control del 6CHJ)
+
+**6CHJ no tiene ligando ni análogo.** Verificado el 2026-12-08: los únicos heteroátomos son **6 iones cloruro y 39 aguas**, y un cloruro es un aditivo de cristalización, no un análogo de sustrato. Así que el criterio de "residuos a 4-5 Å del ligando" **no es aplicable**, y la cavidad hay que **detectarla**. fpocket está agregado a `environment.yml` para eso y no se corrió todavía.
+
+Cuando se corra: **no se elige un corte único.** Se reporta la lista de residuos que tapizan la cavidad a **4, 5 y 6 Å** y cuánto cambia entre las tres. Si cambia poco, el corte no sostiene nada y no hace falta justificarlo; si cambia mucho, el corte es un parámetro con consecuencia y va a `data/parameters.csv` con su derivación.
+
+**Los lazos que 6CHJ no resuelve van marcados como no determinables, nunca omitidos:** 169-189, 217-224 y 296-307, 42 residuos de 455, y el último pegado a F292. Donde el cristal calla no se puede afirmar si el residuo tapiza la cavidad ni si no, que es la misma regla que `sin_dato` en el alineamiento aplicada a la estructura. Omitirlos los convertiría en "no tapiza", que es un dato faltante presentado como medido.
+
+**Esta parte no empieza hasta que pase el control de `scripts/control_6chj/`.** Una cavidad leída de una estructura que nadie verificó no tiene respaldo, y si la predicción no reproduce el bolsillo de Ma1 nada de lo que salga de acá significa algo.
+
+### Parte 3 — el cruce, y el esquema que no se negocia
+
+La lista de candidatas a determinante de selectividad es **tapiza el bolsillo Y varía en la familia**, ordenada, con: posición en Ma1, distancia a la cavidad, variabilidad cruda, variabilidad por clado, ocupación, y si ya tiene efecto medido. Las que ya lo tienen son el control de que el método encuentra lo que debe: **si las 24 de la literatura no aparecen en la lista, el criterio está mal.**
+
+**Y el esquema, que es lo que hace que la tabla siga siendo legible en seis meses:** una posición propuesta desde la estructura **no tiene efecto medido**. Lleva `effect = ninguno` y `evidence = candidata_estructural_nunca_medida`, contra `evidence = medida_en_laboratorio` de las que alguien midió. `wsdgat.pocket.validate_candidates` **rechaza** una candidata estructural que traiga `cuantificado`, que traiga `solo_posicion_mutada` (nadie la mutó), que traiga un `effect_detail` (no hay medición que detallar) o que cite un `source_id` (ningún paper la reporta: la propuso este pipeline). Hay un test por cada uno de esos cuatro casos. **Es generación de hipótesis para la etapa 4, no evidencia**, y `key_positions.tsv` ya lleva la columna `evidence` aunque hoy todas sus filas sean medidas, para que una candidata estructural no pueda llegar sin etiqueta.
 
 ## Etapa C — Comparación estructural (no empezada)
 

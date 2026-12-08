@@ -16,3 +16,10 @@ one row per sequence that is not canonical, with its organism and provenance
 tag) is **not** committed, because it is sequence-level data.
 
 Run of 2026-12-08: 12,883 representatives, 24 literature positions.
+
+| `column_variability_literature.tsv` | The 21 alignment columns the 24 literature positions sit in (21, not 24: Ma1 A360 and AtfA G355 share a column, and so do the motif pairs), with how much each varies in the family counted two ways — crude over the 12,883, and over the 268 disjoint clades, so that related sequences do not count as independent observations. Sorted by crude entropy. | `wsdgat column-variability results/06_aln.fasta --partition results/12_extrapolation.tsv --residues results/09_key_residues.tsv -o results/17_column_variability.tsv` and keep the rows with a `literature_position` |
+
+The full 15,769-row table stays in `results/` as working material. There is no
+entropy threshold and no occupancy threshold anywhere in the code: the 50 % and
+90 % figures quoted in `docs/roadmap.md` are strata for reading a distribution,
+not filters, which is why neither has a row in `data/parameters.csv`.
