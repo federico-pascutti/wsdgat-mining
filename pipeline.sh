@@ -21,8 +21,11 @@ COVERAGE="${COVERAGE:-0.80}"     # guards short paralogs against absorption
 # Derived: the PF03007 HMM is 263 positions long (Pfam model WS_DGAT_cat), so
 # a shorter protein cannot carry a complete catalytic domain.
 MIN_LEN="${MIN_LEN:-263}"
-# No derivation; recorded as unjustified in data/parameters.csv.
-MAX_LEN="${MAX_LEN:-700}"
+# There is deliberately no MAX_LEN here. The length ceiling lives in exactly
+# one place, motif.MAX_LENGTH, which is the default of `wsdgat screen
+# --max-length`; step 3 passes no ceiling so there is no second copy to drift
+# from it. See data/parameters.csv (max_length) and the test
+# test_there_is_only_one_length_ceiling.
 # Passed to trimal -gt for the alignment the tree is built on. Step 7 also
 # trims the same alignment with -automated1 and -gappyout, and step 10 reports
 # whether any literature position is read differently under the three. Nothing
@@ -62,8 +65,7 @@ wsdgat provenance-from-uniprot 01_raw.tsv --fasta 02_raw.fasta -o 02_provenance.
 #    dropped, whatever it fails. Nothing is dropped silently:
 #    03_screened.screen.tsv says what went and why.
 log "3/11 screening on length and ambiguity; recording the motif"
-wsdgat screen 02_raw.fasta -o 03_screened.fasta \
-  --min-length "$MIN_LEN" --max-length "$MAX_LEN"
+wsdgat screen 02_raw.fasta -o 03_screened.fasta --min-length "$MIN_LEN"
 
 # 4. Public databases are dominated by repeatedly sequenced organisms. Collapse
 #    near-identical copies; the coverage flag keeps a short paralog such as
@@ -105,20 +107,38 @@ trimal -in 06_aln.fasta -out 07_trimmed.fasta -gt "$GAP_THRESHOLD" \
 trimal -in 06_aln.fasta -out 07_trimmed_gappyout.fasta -gappyout \
   -colnumbering > 07_trimmed_gappyout.cols.txt
 # -automated1 needs trimAl's similarity statistic, which is an all-against-all
-# comparison; on an alignment of this size it does not finish in any time this
-# pipeline can wait for. It is attempted under a timeout and, when it does not
-# finish, the condition is reported as not computed. That is a limitation of
-# the run: the two conditions that do finish are what step 10 compares.
+# comparison; on an alignment of this size it did not finish in 31 minutes.
+# It is attempted under a timeout, and if it does not finish the pipeline
+# STOPS. Dropping a condition quietly would weaken the robustness test of step
+# 10 without saying so in its output: the table would simply have one fewer
+# column, which nobody reading it can tell from a test that was never asked
+# for. Running with two conditions is allowed, but it has to be asked for:
+# SKIP_AUTOMATED1=1. Then the omission is a decision on the record, not a
+# timeout nobody saw.
 TRIMAL_TIMEOUT="${TRIMAL_TIMEOUT:-1800}"
-if timeout "$TRIMAL_TIMEOUT" trimal -in 06_aln.fasta \
-     -out 07_trimmed_automated1.fasta -automated1 \
-     -colnumbering > 07_trimmed_automated1.cols.txt; then
+SKIP_AUTOMATED1="${SKIP_AUTOMATED1:-}"
+AUTOMATED1=""
+rm -f 07_trimmed_automated1.fasta 07_trimmed_automated1.cols.txt
+if [ -n "$SKIP_AUTOMATED1" ]; then
+  printf '    SKIP_AUTOMATED1 is set: -automated1 is not run, and step 10 compares two conditions\n'
+elif timeout "$TRIMAL_TIMEOUT" trimal -in 06_aln.fasta \
+       -out 07_trimmed_automated1.fasta -automated1 \
+       -colnumbering > 07_trimmed_automated1.cols.txt; then
   AUTOMATED1="--condition automated1=07_trimmed_automated1.fasta,07_trimmed_automated1.cols.txt"
 else
-  AUTOMATED1=""
+  status=$?
+  # A partial file is worse than none: trimal writes as it goes, and a
+  # truncated alignment would be read as a trimming condition.
   rm -f 07_trimmed_automated1.fasta 07_trimmed_automated1.cols.txt
-  printf '    -automated1 did not finish inside %ss; that condition is not computed\n' \
-    "$TRIMAL_TIMEOUT"
+  if [ "$status" -eq 124 ]; then
+    echo "trimal -automated1 did not finish inside ${TRIMAL_TIMEOUT}s." >&2
+    echo "Stopping rather than testing one condition fewer without saying so." >&2
+    echo "Either raise TRIMAL_TIMEOUT, or run with SKIP_AUTOMATED1=1 to drop" >&2
+    echo "that condition deliberately." >&2
+  else
+    echo "trimal -automated1 failed with status $status." >&2
+  fi
+  exit 1
 fi
 
 # 8. Approximate maximum likelihood over the -gt alignment. The tree is used for three things and no more: picking diverse
@@ -171,4 +191,8 @@ printf '  residue table   : %s rows\n' "$(($(wc -l < 09_key_residues.tsv) - 1))"
 printf '  stable positions: %s of %s\n' \
   "$(awk -F'\t' 'NR>1 && $4=="True"' 13_position_stability.tsv | wc -l)" \
   "$(($(wc -l < 13_position_stability.tsv) - 1))"
-printf '  clade figures   : %s drawn\n' "$(ls figures/*.svg 2>/dev/null | wc -l)"
+# Placeholders for clades too large to draw are SVGs too, and they are not
+# figures of a clade; counting them as drawn would overstate what exists.
+printf '  clade figures   : %s drawn, %s placeholders for clades too large\n' \
+  "$(ls figures/*.svg 2>/dev/null | grep -vc '_not_drawn\.svg$' || true)" \
+  "$(ls figures/*_not_drawn.svg 2>/dev/null | wc -l)"

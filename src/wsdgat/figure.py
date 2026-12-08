@@ -42,6 +42,9 @@ TOP = 140         # px of title and of the rotated annotation header
 FONT = 11
 
 
+NOT_DRAWN = "NOT DRAWN"
+
+
 def _esc(text: str) -> str:
     return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             .replace('"', "&quot;"))
@@ -170,3 +173,38 @@ def clade_svg(node: Node, title: str, *, labels: dict[str, str] | None = None,
 
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
+
+
+def not_drawn_svg(title: str, subtitle: str, n_leaves: int, limit: int) -> str:
+    """A placeholder for a clade too large to draw, which says so on its face.
+
+    The alternative considered was drawing the clade anyway with only the
+    first `limit` leaves. That was rejected: a subtree drawn from part of its
+    leaves is a different topology, and a figure that misreports a shape is
+    worse than a figure that is missing. So nothing is truncated — what is
+    produced is a card in the clade's place, carrying its size and where its
+    numbers are. Browsing figures/ therefore cannot leave the impression that
+    the drawn clades are all of them.
+    """
+    width, height = 520, 150
+    return "\n".join([
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
+        f'height="{height}" viewBox="0 0 {width} {height}" '
+        f'font-family="DejaVu Sans Mono, monospace" font-size="{FONT}">',
+        f'<rect width="{width}" height="{height}" fill="white" '
+        f'stroke="#a00" stroke-dasharray="6 4"/>',
+        f'<text x="{LEFT}" y="24" font-size="13" font-weight="bold">'
+        f'{_esc(title)}</text>',
+        f'<text x="{LEFT}" y="42" fill="#555">{_esc(subtitle)}</text>',
+        f'<text x="{LEFT}" y="70" fill="#a00" font-weight="bold">{NOT_DRAWN}: '
+        f'{n_leaves} leaves, over the legibility limit of {limit}.</text>',
+        f'<text x="{LEFT}" y="90" fill="#333">No part of this clade is shown. '
+        f'It is not a truncated figure;</text>',
+        f'<text x="{LEFT}" y="106" fill="#333">drawing some of its leaves '
+        f'would draw a different topology.</text>',
+        f'<text x="{LEFT}" y="128" fill="#333">The clade is analysed like any '
+        f'other: see 10_clade_levels.tsv,</text>',
+        f'<text x="{LEFT}" y="144" fill="#333">11_clade_conservation.tsv and '
+        f'09_key_residues.tsv.</text>',
+        "</svg>",
+    ]) + "\n"

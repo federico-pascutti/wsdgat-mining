@@ -17,7 +17,7 @@ from .clades import (conservation, leaf_index, median, nested_clades, read_tree,
                      support_values)
 from .cluster import Cluster, prefer_representatives, summarize
 from .fetch import parse_uniprot_tsv, read_fasta, write_fasta
-from .figure import clade_svg
+from .figure import clade_svg, not_drawn_svg
 from .mapping import (Condition, compare_conditions, map_position,
                       read_alignment, read_column_map, residue_to_column)
 from . import motif as motif_module
@@ -438,8 +438,19 @@ def cmd_clades(args) -> int:
                 # clades get drawn and nothing else: every clade is in
                 # 10_clade_levels.tsv whatever its size, and the ones not drawn
                 # are listed by name. See data/parameters.csv.
+                met = ", ".join(lv.met)
+                sub = (f"level {lv.level}, {lv.n_leaves} leaves, "
+                       f"{lv.n_characterized} characterized"
+                       + (f"; meets {met}" if met else ""))
+                stem = f"{enzyme_id}_L{lv.level}_{lv.n_leaves}"
                 if lv.n_leaves > args.figure_max_leaves:
                     too_big.append(f"{enzyme_id}_L{lv.level} ({lv.n_leaves} leaves)")
+                    # A placeholder goes in its place, labelled on its face.
+                    # Nothing is truncated: see figure.not_drawn_svg for why
+                    # drawing part of a clade is not an option.
+                    (d / f"{stem}_not_drawn.svg").write_text(
+                        not_drawn_svg(f"{enzyme_id} ({acc})", sub, lv.n_leaves,
+                                      args.figure_max_leaves))
                     continue
                 labels, ann = {}, {}
                 for name in lv.leaves:
@@ -449,24 +460,22 @@ def cmd_clades(args) -> int:
                     seq = aln.get(name, "")
                     ann[name] = {by_col[c]: (seq[c] if c < len(seq) else "")
                                  for c in cols}
-                met = ", ".join(lv.met)
-                sub = (f"level {lv.level}, {lv.n_leaves} leaves, "
-                       f"{lv.n_characterized} characterized"
-                       + (f"; meets {met}" if met else ""))
                 svg = clade_svg(lv.node, f"{enzyme_id} ({acc})", labels=labels,
                                 annotations=ann, positions=col_labels,
                                 highlight=acc, subtitle=sub)
-                (d / f"{enzyme_id}_L{lv.level}_{lv.n_leaves}.svg").write_text(svg)
+                (d / f"{stem}.svg").write_text(svg)
                 n += 1
         print(f"    {n} clade figures -> {d}/ (informative only, no support drawn)")
         if too_big:
             (d / "not_drawn.txt").write_text(
                 "Clades larger than the legibility limit of "
                 f"{args.figure_max_leaves} leaves. They are analysed in the TSVs "
-                "like any other; only the drawing was skipped.\n"
+                "like any other; only the drawing was skipped. Each one has a "
+                "*_not_drawn.svg in this directory saying so on its face: no "
+                "figure here is a truncated clade.\n"
                 + "\n".join(too_big) + "\n")
-            print(f"    {len(too_big)} clades too large to draw legibly, listed in "
-                  f"{d}/not_drawn.txt")
+            print(f"    {len(too_big)} clades too large to draw legibly: a "
+                  f"*_not_drawn.svg placeholder each, listed in {d}/not_drawn.txt")
 
     # Which sequences have a characterized enzyme anywhere near them. A
     # sequence inside no sub-clade has none, and any prediction about it is

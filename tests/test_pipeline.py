@@ -612,6 +612,40 @@ def test_a_clade_figure_is_drawn_at_whatever_size_the_clade_has():
     assert svg.startswith("<svg") and ">A<" in svg and ">B<" in svg
 
 
+def test_a_clade_too_large_to_draw_gets_a_figure_that_says_so(tmp_path):
+    """Skipping the drawing silently would let `figures/` read as the whole
+    set of sub-clades. The placeholder is not a truncated clade and says
+    that on its face, because part of a clade drawn as a tree is a different
+    topology."""
+    from wsdgat.cli import main
+    from wsdgat.figure import NOT_DRAWN
+    ref = random_seq(420)
+    aln = tmp_path / "aln.fasta"
+    names = ["Q8GGG1", "A1TX06"] + [f"ENV{i}" for i in range(6)]
+    aln.write_text("".join(f">{a}\n{ref}\n" for a in names))
+    tree = tmp_path / "t.nwk"
+    tree.write_text("((Q8GGG1:0.1,(ENV0:0.1,(ENV1:0.1,(ENV2:0.1,(ENV3:0.1,"
+                    "(ENV4:0.1,ENV5:0.1):0.1):0.1):0.1):0.1):0.1):0.2,"
+                    "A1TX06:0.3);")
+    figs = tmp_path / "figs"
+    assert main(["clades", str(tree), "--alignment", str(aln),
+                 "-o", str(tmp_path / "levels.tsv"), "--figure-dir", str(figs),
+                 "--figure-max-leaves", "3"]) == 0
+    placeholders = sorted(p.name for p in figs.glob("*_not_drawn.svg"))
+    assert placeholders, sorted(p.name for p in figs.glob("*"))
+    text = (figs / placeholders[0]).read_text()
+    assert NOT_DRAWN in text and "over the legibility limit of 3" in text
+    assert "not a truncated figure" in text
+    # Every clade that was skipped is both listed and placed.
+    listed = [l for l in (figs / "not_drawn.txt").read_text().splitlines()[1:] if l]
+    assert len(listed) == len(placeholders)
+    # And no drawn figure holds more leaves than the limit.
+    for p in figs.glob("*.svg"):
+        if p.name.endswith("_not_drawn.svg"):
+            continue
+        assert int(p.stem.rsplit("_", 1)[1]) <= 3
+
+
 # ---------------------------------------------------- extrapolation mark ---
 def test_a_sequence_in_no_subclade_is_counted_as_extrapolation(tmp_path, capsys):
     """A candidate with no characterized enzyme in its clade is the one case
@@ -706,18 +740,40 @@ def test_every_parameter_of_the_code_is_in_the_parameters_table():
     assert not missing, f"not in data/parameters.csv: {missing}"
 
 
-def test_the_parameters_table_only_uses_the_five_provenance_values():
-    allowed = {"usuario", "literatura", "default_de_la_herramienta",
-               "derivado_de_los_datos", "SIN_JUSTIFICAR"}
+#: The vocabulary of data/parameters.csv. The last two say that a number is
+#: not a scientific choice at all: `sin_consecuencia` for one that cannot
+#: change a value the project reports (a label width, an HTTP timeout), and
+#: `no_en_uso` for one on a code path no run takes. They are not a softer
+#: SIN_JUSTIFICAR: a row that claims either has to say in `referencia` why no
+#: result depends on it, and the test below enforces that.
+PROVENANCE = {"usuario", "literatura", "default_de_la_herramienta",
+              "derivado_de_los_datos", "sin_consecuencia", "no_en_uso",
+              "SIN_JUSTIFICAR"}
+
+
+def test_the_parameters_table_only_uses_the_known_provenance_values():
     rows = curated.load_parameters()
-    assert rows and all(r["procedencia"] in allowed for r in rows), \
-        sorted({r["procedencia"] for r in rows} - allowed)
+    assert rows and all(r["procedencia"] in PROVENANCE for r in rows), \
+        sorted({r["procedencia"] for r in rows} - PROVENANCE)
+
+
+def test_there_is_only_one_length_ceiling():
+    """MAX_LEN in pipeline.sh and motif.MAX_LENGTH were two copies of 700,
+    and two copies of a number drift. The ceiling lives in motif.py, which is
+    the default of `wsdgat screen --max-length`, so the pipeline passes none."""
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "pipeline.sh").read_text()
+    code = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+    assert "MAX_LEN=" not in code, "pipeline.sh defines a second length ceiling"
+    assert "--max-length" not in code, "pipeline.sh overrides motif.MAX_LENGTH"
+    names = [r["nombre"] for r in curated.load_parameters()]
+    ceilings = [n for n in names if n.lower() in {"max_len", "max_length"}]
+    assert ceilings == ["max_length"], f"two rows for one ceiling: {ceilings}"
 
 
 def test_every_parameter_carries_a_reference_or_is_marked_unjustified():
     """A provenance of literatura or default_de_la_herramienta with no
     reference is an assertion, not a citation."""
     for r in curated.load_parameters():
-        if r["procedencia"] in {"literatura", "default_de_la_herramienta",
-                                "derivado_de_los_datos"}:
+        if r["procedencia"] in PROVENANCE - {"SIN_JUSTIFICAR", "usuario"}:
             assert r["referencia"].strip(), f"{r['nombre']} cites nothing"
