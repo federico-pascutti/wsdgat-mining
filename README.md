@@ -32,10 +32,10 @@ pip install -e ".[dev]"
 ./pipeline.sh results/
 ```
 
-`pipeline.sh` is the whole of stage A: download, screen, cluster, align, trim, tree, then nested clades around each characterized enzyme with per-clade branch support. Standard tools do the sequence work — curl, mmseqs2, mafft, trimal, FastTree — and Python only does the parts no tool does. Each step reports what it dropped and why:
+`pipeline.sh` is the whole of stage A: download, screen, cluster, align, trim three ways, tree, the residue table, its stability test, then informative sub-clades around each characterized enzyme. Standard tools do the sequence work — curl, mmseqs2, mafft, trimal, FastTree — and Python only does the parts no tool does. Each step reports what it dropped and why:
 
 ```
-3/10 screening on length, ambiguity and the catalytic motif
+3/11 screening on length, ambiguity and the catalytic motif
     16 of 18 kept -> 03_screened.fasta
            1  ambiguous residues 12.2% above 2.0%
            1  shorter than 250 aa
@@ -45,13 +45,13 @@ pip install -e ".[dev]"
            2  none
     3 characterized enzymes present, all kept
               their motif: 2 HH, 1 none
-4/10 clustering at 0.99 identity
+4/11 clustering at 0.99 identity
     16 sequences -> 8 clusters
     largest cluster: 9 members (YP_957462)
     1 representatives swapped to keep a characterized enzyme
 ```
 
-Thresholds are environment variables: `IDENTITY`, `COVERAGE`, `MIN_LEN`, `MAX_LEN`, `GAP_THRESHOLD`, `THREADS`, and `IQTREE_BUDGET` for the per-clade bootstrap runs.
+Thresholds are environment variables: `IDENTITY`, `COVERAGE`, `MIN_LEN`, `MAX_LEN`, `GAP_THRESHOLD` and `THREADS`. Every one of them has a row in [`data/parameters.csv`](data/parameters.csv) saying where the number came from.
 
 ### The Python commands
 
@@ -60,9 +60,10 @@ wsdgat validate-data                 # check the curated tables
 wsdgat provenance-from-uniprot ...   # split a UniProt dump into FASTA + provenance
 wsdgat screen ...                    # length and ambiguity, with the motif reported
 wsdgat join-clusters ...             # carry provenance through mmseqs2 clustering
-wsdgat map-residues ...              # what each sequence has at the known key positions
-wsdgat clades ...                    # nested clades around each characterized enzyme
-wsdgat clade-support ...             # per-clade IQ-TREE branch support
+wsdgat map-residues ...              # the residue table: what every sequence has at the key positions
+wsdgat position-stability ...        # does a key position move when the trimming changes?
+wsdgat clades ...                    # informative sub-clades, figures, extrapolation mark
+wsdgat clade-support ...             # branch support, for a single clade that gets published
 ```
 
 ### The screening step
@@ -75,11 +76,23 @@ A characterized enzyme is never dropped, whatever criterion it fails; it is kept
 
 The length window spans the characterized family (Tgs3 at 271 aa to PhWS1 at 521 aa). Widen it when hunting for divergent members.
 
+### The residue table, which is the deliverable
+
+What a candidate *is* comes from the alignment, not from the phylogeny. Petronikolou 2018 is the reason: A144F alone shifts the product profile 6.5-fold, so a phylogenetic distance averages over 450 positions a signal that lives in a handful of them.
+
+`wsdgat map-residues` writes one row per sequence per literature position — G25 and A144 of Petronikolou 2018, the thirteen pocket mutants of Mancipe 2022, A360 of Barney 2013, the motif positions — with the residue observed and, beside it, what the column it was read from looks like: how many sequences have a residue there at all, the gap fraction, the majority residue and its share, and the whole composition. A residue read off a column that is half gaps is not evidence, and the table says so on its face. Each row also carries the sequence's provenance tag.
+
+`wsdgat position-stability` is the robustness test, and it replaces a topology test: nothing downstream depends on the tree and everything depends on these columns. The same alignment is trimmed three ways — `-gt`, `-automated1`, `-gappyout` — and each position is read again in each. trimAl only deletes columns, so a position breaks in exactly one way: if the column holding the reference residue is one of the deleted ones, the position lands on the next residue along and every value read at it is wrong while still looking like a residue. **A position that is not stable across the conditions is reported as not usable.** The condition that gives the nicer answer is not a criterion.
+
+trimAl is asked which columns it kept (`-colnumbering`) rather than being reverse-engineered: re-deriving a trimmed position by counting residues is the error the test exists to catch, and it fabricates failures. In the run of 2026-12-08, 17 of the 19 literature positions read identically under `-gt 0.5` and `-gappyout`; the two that do not, L356 and L363 of Ma1 (Mancipe 2022), sit in columns both conditions delete as too gappy, so no choice between conditions rescues them. `-automated1` needs trimAl's similarity statistic, an all-against-all comparison over 12,883 sequences; it was stopped after 31 minutes with no output and is reported as not computed rather than replaced.
+
 ### The tree, and what it is not
 
-The tree over all representatives supports **coarse placement only**: that a candidate falls in the same region as a given characterized enzyme. No sisterhood and no branch support are claimed from it.
+The tree is used for three things: picking diverse candidates, drawing who resembles whom, and marking a candidate with no characterized enzyme anywhere near it. **No sisterhood, no branch support and nothing about function is claimed from it.**
 
-`wsdgat clades` walks up from each characterized leaf — level 1 is the smallest clade containing it, with no minimum size — and stops when a clade absorbs a second characterized enzyme. That level is the phylogenetic radius at which two enzymes of known function meet, reported with the leaf count and the conservation at the pocket positions of `mutations.csv`. Branch support is then computed per clade with IQ-TREE and ultrafast bootstrap, smallest clades first; whatever the budget does not reach is reported as not run, and no clade is trimmed to fit.
+`wsdgat clades` walks up from each characterized leaf — level 1 is the smallest clade containing it, with no minimum size — and stops when a clade absorbs a second characterized enzyme. That level is the phylogenetic radius at which two enzymes of known function meet. One SVG is drawn per sub-clade, with each leaf's provenance tag and its residues at the positions above, so a clade can be read next to its pocket. These figures are informative: **no IQ-TREE and no bootstrap is run on them**, and the support FastTree writes on internal nodes is deliberately not drawn. If one of them is ever published, support is computed for that clade then, and belongs to it alone.
+
+Every sequence is also marked with whether it falls inside any sub-clade. The ones that do not have no characterized enzyme near them, and any prediction about them is extrapolation; the count is reported.
 
 ### The clustering step
 
@@ -94,16 +107,17 @@ Papers number mutations against whichever protein they studied: A360 of Ma1 is t
 
 ## Status
 
-Every number the pipeline depends on is listed in [`data/parameters.csv`](data/parameters.csv) with its provenance, including the eight still marked `SIN_JUSTIFICAR`. A test fails if a default in the code is missing from that table.
+Every number the pipeline depends on is listed in [`data/parameters.csv`](data/parameters.csv) with its provenance, including those still marked `SIN_JUSTIFICAR`. A test fails if a default in the code is missing from that table.
 
 | Part | State |
 |---|---|
 | Curated dataset of characterized enzymes | 24 proteins (22 with a UniProt accession), 21 papers, 17 quantitative measurements, 25 mutants |
-| Screening, clustering, provenance, motif recording | Implemented and tested (59 tests) |
+| Screening, clustering, provenance, motif recording | Implemented and tested (68 tests) |
 | Alignment, trimming, phylogeny | Run end to end over the full UniProt PF03007 set |
 | Residue mapping across enzymes | Implemented and tested |
 | The download step | Executed: 14,930 PF03007 entries from UniProtKB |
-| Nested clades and per-clade branch support | Implemented and tested; IQ-TREE coverage is limited by the compute budget of each run |
+| The residue table and its stability test | Implemented and tested; the test is what the table is validated with |
+| Informative sub-clades and figures | Implemented and tested; no bootstrap is run on them by design |
 | Structural comparison | Not started |
 
 ```bash
@@ -113,7 +127,8 @@ pytest
 ## Limitations
 
 - Candidates are identified by domain match, not by demonstrated activity. A PF03007 protein is a *candidate*, nothing more, and the catalytic motif is recorded rather than required.
-- The global tree supports coarse placement only. Branch support exists for the clades IQ-TREE was run on, and nowhere else.
+- The global tree supports coarse placement only, and no branch support is claimed anywhere. The sub-clade figures have none by design.
+- The residue table says what residue a sequence carries at a position someone measured in another protein. It does not say what that sequence does.
 - Specificity cannot currently be predicted from sequence. The reference set is too small and the labels come from incompatible assays; see [`data/characterized/README.md`](data/characterized/README.md).
 - Environmental metadata only exists for the fraction of sequences that come from resources that record it. Most of UniProt does not.
 

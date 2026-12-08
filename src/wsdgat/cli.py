@@ -13,11 +13,13 @@ from collections import Counter
 from pathlib import Path
 
 from . import __version__, curated
-from .clades import (conservation, median, nested_clades, read_tree,
+from .clades import (conservation, leaf_index, median, nested_clades, read_tree,
                      support_values)
 from .cluster import Cluster, prefer_representatives, summarize
 from .fetch import parse_uniprot_tsv, read_fasta, write_fasta
-from .mapping import map_position, read_alignment, residue_to_column
+from .figure import clade_svg
+from .mapping import (Condition, compare_conditions, map_position,
+                      read_alignment, read_column_map, residue_to_column)
 from . import motif as motif_module
 from .motif import KEPT_CHARACTERIZED, motif_class, screen
 from .provenance import read_table, write_table
@@ -156,34 +158,78 @@ def cmd_join_clusters(args) -> int:
     return 0
 
 
-def cmd_map_residues(args) -> int:
-    """Report what every aligned sequence has at the positions already known
-    to be catalytic or to change substrate specificity."""
-    aln = read_alignment(args.alignment)
-    data = curated.load(args.data_dir)
-    wanted = [(r["enzyme_id"], r["position"], r["wt_aa"], r["region"], r["source_id"])
-              for r in data.mutations]
-    acc_by_enzyme = {r["enzyme_id"]: sorted(data.accessions(r["enzyme_id"]))
-                     for r in data.enzymes}
+def _literature_positions(data, aln: dict[str, str]):
+    """Every position the literature reports as catalytic or specificity-setting.
 
-    rows, missing = [], set()
-    for enzyme_id, pos, wt, region, source in dict.fromkeys(wanted):
-        ref = next((a for a in acc_by_enzyme.get(enzyme_id, []) if a in aln), None)
+    One row per (enzyme, position) as the paper numbers it: G25 and A144 of
+    petronikolou2018, the thirteen pocket mutants of mancipe2022, A360 of
+    barney2013, and the motif positions. Each is mapped to a column through
+    the enzyme it was numbered against, because that is the only thing that
+    makes numbers from different papers comparable.
+
+    Returns (positions, unmapped, enzymes_absent).
+    """
+    positions, unmapped, absent = [], [], set()
+    seen = set()
+    for r in data.mutations:
+        label = r["wt_aa"] + r["position"]
+        key = (r["enzyme_id"], label)
+        if key in seen:
+            continue
+        seen.add(key)
+        ref = next((a for a in sorted(data.accessions(r["enzyme_id"])) if a in aln), None)
         if ref is None:
-            missing.add(enzyme_id)
+            absent.add(r["enzyme_id"])
             continue
         try:
-            m = map_position(aln, ref, int(pos))
-        except ValueError as exc:
-            print(f"    {enzyme_id} {wt}{pos}: {exc}", file=sys.stderr)
+            col = residue_to_column(aln[ref], int(r["position"]))
+        except (ValueError, IndexError) as exc:
+            unmapped.append((*key, str(exc)))
             continue
-        if m.reference_residue != wt:
-            print(f"    warning: {ref} has {m.reference_residue} at {pos}, "
-                  f"the curated table says {wt}", file=sys.stderr)
-        for sid, (p, aa) in sorted(m.residues.items()):
-            rows.append([enzyme_id, ref, f"{wt}{pos}", region, source, m.column,
-                         sid, p or "", aa, f"{m.gap_fraction:.3f}",
-                         ";".join(f"{a}:{n}" for a, n in m.conservation.items())])
+        positions.append({"enzyme_id": r["enzyme_id"], "label": label,
+                          "wt_aa": r["wt_aa"], "position": int(r["position"]),
+                          "region": r["region"], "source_id": r["source_id"],
+                          "reference": ref, "column": col})
+    return positions, unmapped, absent
+
+
+def cmd_map_residues(args) -> int:
+    """Report what every aligned sequence has at the positions already known
+    to be catalytic or to change substrate specificity.
+
+    This table, not the tree, is what a specificity prediction is built on, so
+    it carries per column what is needed to judge it: how many sequences have
+    a residue there at all, the gap fraction, the majority residue and its
+    share, and the whole composition. A position read off a column that is
+    half gaps is not evidence, and the table has to say so on its face.
+    """
+    aln = read_alignment(args.alignment)
+    data = curated.load(args.data_dir)
+    prov = ({r.accession: r for r in read_table(args.provenance)}
+            if args.provenance else {})
+    positions, unmapped, missing = _literature_positions(data, aln)
+    for enzyme_id, label, exc in unmapped:
+        print(f"    {enzyme_id} {label}: {exc}", file=sys.stderr)
+
+    rows = []
+    for p in positions:
+        m = map_position(aln, p["reference"], p["position"])
+        if m.reference_residue != p["wt_aa"]:
+            print(f"    warning: {p['reference']} has {m.reference_residue} at "
+                  f"{p['position']}, the curated table says {p['wt_aa']}",
+                  file=sys.stderr)
+        counts = m.conservation
+        non_gap = {a: n for a, n in counts.items() if a != "-"}
+        total = sum(non_gap.values())
+        top, top_n = (max(non_gap.items(), key=lambda kv: kv[1]) if non_gap
+                      else ("-", 0))
+        for sid, (pos_in_seq, aa) in sorted(m.residues.items()):
+            rows.append([p["enzyme_id"], p["reference"], p["label"], p["region"],
+                         p["source_id"], m.column + 1, sid,
+                         prov[sid].tag() if sid in prov else "",
+                         pos_in_seq or "", aa, total, f"{m.gap_fraction:.3f}",
+                         top, f"{top_n / total:.3f}" if total else "",
+                         ";".join(f"{a}:{n}" for a, n in counts.items())])
 
     if not rows:
         print("error: no reference sequence from the curated set is in the alignment",
@@ -191,15 +237,78 @@ def cmd_map_residues(args) -> int:
         return 1
     with open(args.output, "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
-        w.writerow(["enzyme_id", "reference_accession", "reference_mutation", "region",
-                    "source_id", "alignment_column", "sequence", "position", "residue",
-                    "gap_fraction", "column_composition"])
+        w.writerow(["enzyme_id", "reference_accession", "reference_position", "region",
+                    "source_id", "alignment_column", "sequence", "provenance_tag",
+                    "position", "residue", "column_occupancy", "gap_fraction",
+                    "majority_residue", "majority_fraction", "column_composition"])
         w.writerows(rows)
-    mapped = len({r[2] for r in rows})
-    print(f"    {mapped} positions mapped across {len(aln)} sequences -> {args.output}")
+    print(f"    {len(positions)} positions x {len(aln)} sequences = {len(rows)} rows "
+          f"-> {args.output}")
+    if not prov:
+        print("    no provenance table given, so the tag column is empty")
     if missing:
         print(f"    {len(missing)} enzymes absent from the alignment: "
               f"{', '.join(sorted(missing))}")
+    return 0
+
+
+def cmd_position_stability(args) -> int:
+    """Is each literature position read at the same place under every trimming?
+
+    This is the robustness test the residue table needs, and it replaces a
+    topology test: nothing downstream depends on the tree, and everything
+    depends on these columns. trimAl only deletes columns, so a position
+    survives unchanged unless the column holding the reference residue is one
+    of the deleted ones — in which case the position silently maps onto a
+    different residue and every value read at it is wrong.
+
+    A position that is not stable across the conditions is not usable. Which
+    condition gives the nicer answer is not a criterion.
+    """
+    base = read_alignment(args.alignment)
+    conditions: dict[str, Condition] = {}
+    for spec in args.condition:
+        name, _, paths = spec.partition("=")
+        aln_path, _, cols_path = paths.partition(",")
+        if not aln_path:
+            print(f"error: --condition wants name=alignment[,columns], got {spec!r}",
+                  file=sys.stderr)
+            return 1
+        conditions[name] = Condition(read_alignment(aln_path),
+                                     read_column_map(cols_path) if cols_path else None)
+    data = curated.load(args.data_dir)
+    positions, _, _ = _literature_positions(data, base)
+    if not positions:
+        print("error: no literature position could be mapped in this alignment",
+              file=sys.stderr)
+        return 1
+
+    names = ["untrimmed"] + list(conditions)
+    results = [compare_conditions(base, conditions, p["reference"], p["position"],
+                                  enzyme_id=p["enzyme_id"], label=p["label"])
+               for p in positions]
+    with open(args.output, "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(["enzyme_id", "position", "reference", "usable", "verdict"]
+                   + [f"column_{n}" for n in names]
+                   + [f"reference_residue_{n}" for n in names]
+                   + [f"sequences_changed_{n}" for n in conditions]
+                   + [f"sequences_compared_{n}" for n in conditions]
+                   + [f"note_{n}" for n in conditions])
+        for s in results:
+            w.writerow([s.enzyme_id, s.label, s.reference, s.usable, s.verdict]
+                       + [("" if s.columns[n] is None else s.columns[n] + 1)
+                          for n in names]
+                       + [s.reference_residue[n] for n in names]
+                       + [s.changed[n] for n in conditions]
+                       + [s.compared[n] for n in conditions]
+                       + [s.notes.get(n, "") for n in conditions])
+    usable = [s for s in results if s.usable]
+    print(f"    {len(usable)} of {len(results)} positions stable across "
+          f"{', '.join(conditions)} -> {args.output}")
+    for s in results:
+        if not s.usable:
+            print(f"      {s.enzyme_id} {s.label}: {s.verdict}")
     return 0
 
 
@@ -221,28 +330,12 @@ def cmd_clades(args) -> int:
     aln = read_alignment(args.alignment) if args.alignment else {}
     clade_aln = read_alignment(args.clade_alignment) if args.clade_alignment else aln
 
-    # Pocket positions reported in the literature: every curated mutant outside
-    # the catalytic motif, each mapped through the alignment from the enzyme it
-    # was numbered against (G25 and A144 of petronikolou2018, the thirteen of
-    # mancipe2022, A360 of barney2013, G355 of AtfA).
-    positions, unmapped = [], []
-    for r in data.mutations:
-        if "motif" in r["region"]:
-            continue
-        key = (r["enzyme_id"], r["wt_aa"] + r["position"])
-        if key in {(p[0], p[1]) for p in positions}:
-            continue
-        ref = next((a for a in sorted(data.accessions(r["enzyme_id"])) if a in aln), None)
-        if ref is None:
-            unmapped.append(key)
-            continue
-        try:
-            col = residue_to_column(aln[ref], int(r["position"]))
-        except (ValueError, IndexError) as exc:
-            unmapped.append((*key, str(exc)))
-            continue
-        positions.append((r["enzyme_id"], r["wt_aa"] + r["position"], r["region"],
-                          r["source_id"], ref, col))
+    # The literature positions, mapped through the enzyme each was numbered
+    # against: G25 and A144 of petronikolou2018, the thirteen of mancipe2022,
+    # A360 of barney2013, and the motif positions.
+    positions, unmapped, _ = _literature_positions(data, aln)
+    prov = ({r.accession: r for r in read_table(args.provenance)}
+            if args.provenance else {})
 
     leaves_of = {}
     for r in data.enzymes:
@@ -262,11 +355,12 @@ def cmd_clades(args) -> int:
             levels_rows.append([enzyme_id, acc, lv.level, lv.n_leaves,
                                 lv.n_characterized, ";".join(lv.met),
                                 ";".join(sorted(lv.characterized)), lv.stop_reason])
-            for p_enzyme, p_label, region, source, ref, col in positions:
-                c = conservation(aln, lv.leaves, col)
+            for p in positions:
+                c = conservation(aln, lv.leaves, p["column"])
                 aa, frac = c.majority
-                cons_rows.append([enzyme_id, lv.level, lv.n_leaves, p_enzyme, p_label,
-                                  region, source, ref, col + 1, aa, f"{frac:.3f}",
+                cons_rows.append([enzyme_id, lv.level, lv.n_leaves, p["enzyme_id"],
+                                  p["label"], p["region"], p["source_id"],
+                                  p["reference"], p["column"] + 1, aa, f"{frac:.3f}",
                                   f"{c.gap_fraction:.3f}", c.text()])
 
     if not walked:
@@ -313,7 +407,119 @@ def cmd_clades(args) -> int:
                     continue
                 write_fasta(sub, d / f"{enzyme_id}_L{lv.level}_{len(sub)}.fasta")
                 n += 1
-        print(f"    {n} clade alignments -> {d}/ (for per-clade branch support)")
+        print(f"    {n} clade alignments -> {d}/ (under 4 leaves has no internal "
+              f"branch, so it is not written)")
+
+    # One figure per sub-clade, with no minimum size. They are informative:
+    # branch support is not drawn and nothing about function or sisterhood is
+    # claimed from them. The residues beside each leaf come from the
+    # alignment, which is where the prediction lives.
+    if args.figure_dir:
+        d = Path(args.figure_dir)
+        d.mkdir(parents=True, exist_ok=True)
+        # One annotation column per alignment column, labelled with the first
+        # enzyme that numbers it: two papers numbering the same column against
+        # different proteins are one column, not two.
+        by_col: dict[int, str] = {}
+        for p in positions:
+            # Short enzyme name: the header is rotated, and a full enzyme_id
+            # would run off the top of the page.
+            by_col.setdefault(p["column"],
+                              f"{p['enzyme_id'].split('_')[0]} {p['label']}")
+        cols = sorted(by_col)
+        col_labels = [by_col[c] for c in cols]
+        n, too_big = 0, []
+        for enzyme_id, acc, levels in walked:
+            for lv in levels:
+                if lv.node is None:
+                    continue
+                # A clade of thousands of leaves cannot be drawn legibly, and a
+                # 200,000-pixel image is not a figure. The limit decides which
+                # clades get drawn and nothing else: every clade is in
+                # 10_clade_levels.tsv whatever its size, and the ones not drawn
+                # are listed by name. See data/parameters.csv.
+                if lv.n_leaves > args.figure_max_leaves:
+                    too_big.append(f"{enzyme_id}_L{lv.level} ({lv.n_leaves} leaves)")
+                    continue
+                labels, ann = {}, {}
+                for name in lv.leaves:
+                    rec = prov.get(name)
+                    labels[name] = (f"{name} {rec.organism} {rec.tag()}" if rec
+                                    else name)
+                    seq = aln.get(name, "")
+                    ann[name] = {by_col[c]: (seq[c] if c < len(seq) else "")
+                                 for c in cols}
+                met = ", ".join(lv.met)
+                sub = (f"level {lv.level}, {lv.n_leaves} leaves, "
+                       f"{lv.n_characterized} characterized"
+                       + (f"; meets {met}" if met else ""))
+                svg = clade_svg(lv.node, f"{enzyme_id} ({acc})", labels=labels,
+                                annotations=ann, positions=col_labels,
+                                highlight=acc, subtitle=sub)
+                (d / f"{enzyme_id}_L{lv.level}_{lv.n_leaves}.svg").write_text(svg)
+                n += 1
+        print(f"    {n} clade figures -> {d}/ (informative only, no support drawn)")
+        if too_big:
+            (d / "not_drawn.txt").write_text(
+                "Clades larger than the legibility limit of "
+                f"{args.figure_max_leaves} leaves. They are analysed in the TSVs "
+                "like any other; only the drawing was skipped.\n"
+                + "\n".join(too_big) + "\n")
+            print(f"    {len(too_big)} clades too large to draw legibly, listed in "
+                  f"{d}/not_drawn.txt")
+
+    # Which sequences have a characterized enzyme anywhere near them. A
+    # sequence inside no sub-clade has none, and any prediction about it is
+    # extrapolation; the count is the honest size of that problem.
+    if args.extrapolation:
+        # A sequence counts as inside when it falls in any level of any walk,
+        # which is the most generous reading: the outermost level is the one
+        # where two characterized enzymes already meet. For each walk the
+        # smallest level that holds the sequence is recorded, so the radius is
+        # visible and not just the yes/no.
+        inside: dict[str, list[str]] = {}
+        nearest: dict[str, tuple[int, str]] = {}
+        for enzyme_id, acc, levels in walked:
+            placed: set[str] = set()
+            for lv in levels:
+                for name in lv.leaves:
+                    if name in placed:
+                        continue
+                    placed.add(name)
+                    inside.setdefault(name, []).append(f"{enzyme_id}:L{lv.level}")
+                    if name not in nearest or lv.n_leaves < nearest[name][0]:
+                        nearest[name] = (lv.n_leaves, f"{enzyme_id}:L{lv.level}")
+        all_leaves = sorted(set(leaf_index(root)))
+        with open(args.extrapolation, "w", newline="") as fh:
+            w = csv.writer(fh, delimiter="\t")
+            w.writerow(["sequence", "in_subclade", "n_subclades",
+                        "nearest_clade_leaves", "nearest_subclade", "subclades"])
+            for name in all_leaves:
+                hits = sorted(inside.get(name, []))
+                near = nearest.get(name, (0, ""))
+                w.writerow([name, bool(hits), len(hits), near[0] or "", near[1],
+                            ";".join(hits)])
+        outside = len(all_leaves) - len(inside)
+        print(f"    {len(inside)} of {len(all_leaves)} sequences fall inside a "
+              f"sub-clade -> {args.extrapolation}")
+        print(f"    {outside} have no characterized enzyme in their clade: any "
+              f"prediction about them is extrapolation")
+        # A yes/no is worth little when one enzyme's walk reaches the whole
+        # tree, because then every sequence is "inside". What carries the
+        # information is how small the smallest clade holding a sequence is:
+        # being inside a clade of 3 leaves with a characterized enzyme and
+        # being inside one of 12,000 are not the same statement. Binned by
+        # order of magnitude, which is a way of reporting a distribution and
+        # not a threshold.
+        bins = [(1, 10), (11, 100), (101, 1000), (1001, 10000), (10001, 10 ** 9)]
+        sizes = [n for n, _ in nearest.values()]
+        print("    smallest clade that holds each sequence together with a "
+              "characterized enzyme:")
+        for lo, hi in bins:
+            k = sum(lo <= s <= hi for s in sizes)
+            if k:
+                top = "or more" if hi > 10 ** 8 else f"to {hi}"
+                print(f"    {k:>8}  in a clade of {lo} {top} leaves")
     return 0
 
 
@@ -400,8 +606,22 @@ def main(argv=None) -> int:
                        help="what each sequence has at the known key positions")
     m.add_argument("alignment")
     m.add_argument("--data-dir", default=None)
+    m.add_argument("--provenance", default=None,
+                   help="provenance table, to carry each sequence's origin tag")
     m.add_argument("-o", "--output", default="key_residues.tsv")
     m.set_defaults(func=cmd_map_residues)
+
+    ps = sub.add_parser("position-stability",
+                        help="is each literature position read at the same place "
+                             "under every trimming condition?")
+    ps.add_argument("alignment", help="the untrimmed alignment")
+    ps.add_argument("--condition", action="append", default=[],
+                    metavar="NAME=ALIGNMENT[,COLUMNS]",
+                    help="a trimmed alignment to compare against, and the file "
+                         "`trimal -colnumbering` wrote for it; repeatable")
+    ps.add_argument("--data-dir", default=None)
+    ps.add_argument("-o", "--output", default="position_stability.tsv")
+    ps.set_defaults(func=cmd_position_stability)
 
     c = sub.add_parser("clades", help="nested clades around each characterized enzyme")
     c.add_argument("tree", help="Newick tree over the representatives")
@@ -414,7 +634,17 @@ def main(argv=None) -> int:
     c.add_argument("--conservation", default=None,
                    help="write pocket-position conservation per level here")
     c.add_argument("--clade-dir", default=None,
-                   help="write one alignment per level here, for IQ-TREE")
+                   help="write one alignment per level here, if a clade is ever "
+                        "published and needs its own support run")
+    c.add_argument("--figure-dir", default=None,
+                   help="write one SVG per sub-clade here, annotated with the "
+                        "literature positions")
+    c.add_argument("--provenance", default=None,
+                   help="provenance table, for the tag on each leaf")
+    c.add_argument("--figure-max-leaves", type=int, default=59,
+                   help="clades larger than this are not drawn, only listed")
+    c.add_argument("--extrapolation", default=None,
+                   help="write per sequence whether it falls in any sub-clade")
     c.add_argument("--max-levels", type=int, default=None,
                    help="compute budget; recorded as a limitation, not a criterion")
     c.set_defaults(func=cmd_clades)

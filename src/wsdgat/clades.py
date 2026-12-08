@@ -137,6 +137,9 @@ class Level:
     leaves: list[str]
     characterized: dict[str, str]   # enzyme_id -> accession, inside this clade
     stop_reason: str = ""           # set on the last level only
+    #: The subtree itself, for drawing it. Not compared and not printed: the
+    #: nodes carry parent links, so a repr would walk the whole tree.
+    node: "Node | None" = field(default=None, repr=False, compare=False)
 
     @property
     def n_leaves(self) -> int:
@@ -176,7 +179,7 @@ def nested_clades(root: Node, leaf: str, enzyme_of: dict[str, str], *,
         for n in names:
             if n in enzyme_of:
                 found.setdefault(enzyme_of[n], n)
-        lv = Level(eid, leaf, level, names, found)
+        lv = Level(eid, leaf, level, names, found, node=node)
         out.append(lv)
         if lv.met:
             lv.stop_reason = STOP_MET

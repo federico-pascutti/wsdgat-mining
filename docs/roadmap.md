@@ -10,15 +10,29 @@ Este documento existe para separar lo que el pipeline puede afirmar de lo que no
 
 **El orden importa.** Primero se buscan los dominios, después se colapsa. InterPro ya corrió PF03007 contra todo UniProtKB, así que el conjunto base no cuesta cómputo. Correr HMMER tiene sentido solo sobre lo que *no* está en UniProt: MAGs y catálogos de metagenomas, que es donde puede aparecer algo de ambientes extremos.
 
-**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 59 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
+**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 68 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
 
 **Los parámetros.** Cada número del que depende el pipeline tiene una fila en `data/parameters.csv` con su procedencia. Hoy ocho están marcados `SIN_JUSTIFICAR`, y eso se lee como lo que es: no son umbrales validados. El piso de longitud sí está derivado: 263 es el largo del HMM de PF03007 (modelo WS_DGAT_cat), así que una proteína más corta no puede llevar el dominio catalítico completo. El techo de 700 no tiene derivación y el criterio que lo reemplazaría es la arquitectura de dominios, que UniProt ya anota y que no necesita ningún número.
 
 **Límite.** Una proteína PF03007 con el motivo intacto es una candidata. No es una WS/DGAT demostrada.
 
-**Qué se puede afirmar del árbol global.** Solo ubicación gruesa: que una candidata cae en la misma región que una enzima caracterizada. **No se afirma hermandad ni soporte de ramas**, porque FastTree sobre miles de homólogos no da esa resolución. El soporte sale de correr IQ-TREE sobre un clado, se reporta por clado junto con cuántas hojas cubre, y un clado que no se corrió no tiene soporte.
+**Qué se puede afirmar del árbol global.** El árbol se usa para tres cosas y ninguna más: elegir candidatas diversas, graficar quién se parece a quién, y marcar cuándo una candidata no tiene ninguna caracterizada cerca. **No se afirma hermandad, ni soporte de ramas, ni nada sobre función.** FastTree sobre miles de homólogos no da esa resolución.
 
-**Los sub-clados.** Se definen subiendo desde la hoja de cada caracterizada hacia la raíz, sin umbral de tamaño, y se para cuando el clado absorbe a otra caracterizada. Ese nivel es el dato más informativo del análisis: el radio filogenético al que se cruzan dos enzimas de función conocida. Parar por presupuesto de cómputo es una limitación de la corrida, no un criterio biológico, y se escribe como tal.
+**Los sub-clados son solo informativos.** Se definen subiendo desde la hoja de cada caracterizada, sin umbral de tamaño, y se para cuando el clado absorbe a otra caracterizada. Ese nivel es el radio filogenético al que se cruzan dos enzimas de función conocida. Se dibuja una figura por sub-clado, con el tag de procedencia y los residuos observados en cada hoja. **No se corre IQ-TREE ni bootstrap sobre ellos**: no son figuras publicadas. Si alguno se publica, se le calcula soporte en ese momento y solo a ese clado. Un clado demasiado grande para dibujarse legible se analiza igual en las tablas; lo único que se saltea es el dibujo, y queda listado por nombre.
+
+**Marca de extrapolación.** Para cada secuencia del conjunto se registra si cae dentro de algún sub-clado. Las que no caen en ninguno no tienen ninguna caracterizada cerca, y cualquier predicción sobre ellas es extrapolación. El número se reporta; no se deja para inferir.
+
+## Etapa 2 — Qué es cada candidata: la tabla de residuos
+
+**La etapa 2 se apoya en la tabla de residuos y en su prueba de estabilidad, no en el árbol.** La razón es petronikolou2018: una sola mutación, A144F, corre el perfil de producto 6,5 veces. Una distancia filogenética promedia sobre 450 posiciones una señal que vive en unas pocas, así que la filogenia no puede ser el soporte de una afirmación sobre especificidad.
+
+**Qué produce.** `wsdgat map-residues` escribe, para cada secuencia del conjunto y cada posición reportada en la literatura como catalítica o determinante de especificidad (G25 y A144 de petronikolou2018, las trece de mancipe2022, A360 de barney2013, las del motivo): accession, tag de procedencia, posición de referencia y su numeración en el paper, columna del alineamiento, residuo observado, ocupación de la columna, fracción de gaps, residuo mayoritario con su fracción y la composición completa. Se lee sobre el alineamiento sin recortar, para que ninguna posición pueda haber desaparecido antes de mirarla.
+
+**Con qué se valida.** Con `wsdgat position-stability`, que reemplaza a una prueba de topología: el mismo alineamiento se recorta con `-gt`, `-automated1` y `-gappyout`, y para cada posición de referencia se reporta si la columna mapeada cambia y si cambia el residuo observado en alguna secuencia. trimAl solo borra columnas, así que una posición se rompe de una sola forma: si la columna que lleva su residuo de referencia es una de las borradas, la posición cae sobre otro residuo y todo lo que se lea ahí está mal, pero sigue pareciendo un residuo. **Una posición que no es estable entre condiciones no es usable, y se dice.** No se elige la condición que da el resultado más lindo.
+
+**Lo que dio la prueba (corrida del 2026-12-08).** 17 de las 19 posiciones de la literatura se leen idénticas bajo `-gt 0.5` y `-gappyout`. Las dos que no, L356 y L363 de Ma1 (mancipe2022), están en columnas que las dos condiciones borran por gappy: no son usables, y ninguna elección entre condiciones las rescata. `-automated1` no se pudo computar: necesita el estadístico de similitud de trimAl, que es una comparación todos contra todos sobre 12.883 secuencias, y se cortó a los 31 minutos sin haber producido salida. Eso es una limitación de la corrida y queda reportado como condición no computada, no reemplazado por otra. Un detalle de método que importa: a trimAl se le pregunta qué columnas conservó (`-colnumbering`); volver a derivar la posición contando residuos en la secuencia recortada es justamente el error que esta prueba existe para detectar, y en esta corrida habría convertido 14 posiciones estables en fallas falsas.
+
+**Límite.** La tabla dice qué residuo tiene cada secuencia en una posición que alguien midió en otra proteína. No dice qué hace esa secuencia. El efecto medido es del andamiaje donde se midió (ver la regla de mutagénesis en CLAUDE.md).
 
 ## Etapa B — El conjunto de referencia (parcial)
 

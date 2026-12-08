@@ -481,12 +481,169 @@ def test_support_is_read_from_the_clade_it_was_computed_on():
     assert median([72.0, 100.0]) == 86.0 and median([]) is None
 
 
+# ------------------------------------------------- the residue table ---
+def test_the_residue_table_says_what_the_column_it_read_looks_like(tmp_path):
+    """The deliverable is read at specific alignment columns, so every row has
+    to carry the column's occupancy, gap fraction and composition. A residue
+    read off a column that is mostly gaps is not evidence, and the table must
+    say so on its face rather than in a footnote."""
+    from wsdgat.cli import main
+    from wsdgat.provenance import Provenance, write_table
+    ref = random_seq(420)
+    aln = tmp_path / "aln.fasta"
+    aln.write_text(f">Q8GGG1\n{ref}\n>ENV1\n{ref}\n>ENV2\n{'-' * 420}\n")
+    prov = tmp_path / "prov.tsv"
+    write_table([Provenance("ENV1", "uniprot", genome_type="MAG", biome="deep sea")],
+                prov)
+    out = tmp_path / "res.tsv"
+    assert main(["map-residues", str(aln), "--provenance", str(prov),
+                 "-o", str(out)]) == 0
+    lines = out.read_text().splitlines()
+    head = lines[0].split("\t")
+    for col in ("provenance_tag", "column_occupancy", "gap_fraction",
+                "majority_residue", "alignment_column"):
+        assert col in head
+    rows = [dict(zip(head, l.split("\t"))) for l in lines[1:]]
+    env1 = [r for r in rows if r["sequence"] == "ENV1"]
+    assert env1 and all(r["provenance_tag"] == "[uniprot|MAG|deep_sea]" for r in env1)
+    # two of the three sequences have a residue anywhere, the third is all gaps
+    assert all(r["column_occupancy"] == "2" for r in rows)
+    assert all(r["gap_fraction"] == "0.333" for r in rows)
+    env2 = [r for r in rows if r["sequence"] == "ENV2"]
+    assert env2 and all(r["residue"] == "-" and r["position"] == "" for r in env2)
+
+
+# ------------------------------------------------ mapping robustness ---
+def test_a_position_whose_column_survives_the_trimming_is_stable():
+    """trimAl only deletes columns. If the column holding the reference
+    residue is kept, every sequence reads the same residue in it, and that is
+    what makes the residue table independent of GAP_THRESHOLD."""
+    from wsdgat.mapping import Condition, compare_conditions
+    base = {"R": "MKGA-H", "B": "MKVA-H", "C": "M-GAQH"}
+    trimmed = {"R": "MKGAH", "B": "MKVAH", "C": "M-GAH"}   # column 4 gone
+    cond = Condition(trimmed, kept=[0, 1, 2, 3, 5])
+    s = compare_conditions(base, {"gappyout": cond}, "R", 3, label="G3")
+    assert s.usable and s.verdict == "stable"
+    assert s.changed["gappyout"] == 0 and s.compared["gappyout"] == 3
+    assert s.columns["untrimmed"] == 2 and s.columns["gappyout"] == 2
+
+
+def test_a_position_whose_column_the_trimming_deletes_is_not_usable():
+    """Said as what it is: the column was thrown away, not that the mapping
+    drifted. A conclusion drawn from a column trimAl judged too gappy to keep
+    has to carry that on the record."""
+    from wsdgat.mapping import Condition, compare_conditions
+    base = {"R": "MKGAQH", "B": "MKVAQH", "C": "M-GAQH"}
+    trimmed = {"R": "MKAQH", "B": "MKAQH", "C": "M-AQH"}   # the G column is gone
+    cond = Condition(trimmed, kept=[0, 1, 3, 4, 5])
+    s = compare_conditions(base, {"automated1": cond}, "R", 3, label="G3")
+    assert not s.usable and s.removed_by == ["automated1"]
+    assert "removed by automated1" in s.verdict
+    assert s.columns["automated1"] is None
+
+
+def test_without_a_column_map_the_position_is_re_derived_and_said_to_be():
+    """The mistake the whole test exists to catch: counting residues in a
+    trimmed sequence. Any earlier residue of the reference that sat in a
+    deleted column shifts the count, so the position lands on the next residue
+    along and still looks like a residue. Asking trimAl which columns it kept
+    is the fix; doing without it is recorded as re-counted."""
+    from wsdgat.mapping import RECOUNTED, compare_conditions
+    base = {"R": "MKGAQH", "B": "MKVAQH"}
+    trimmed = {"R": "MGAQH", "B": "MVAQH"}        # the K column is gone
+    s = compare_conditions(base, {"gt0.5": trimmed}, "R", 3, label="G3")
+    assert s.notes["gt0.5"] == RECOUNTED
+    assert not s.usable and s.changed_by == ["gt0.5"]      # G3 now reads A
+    assert "residues read at it change" in s.verdict
+
+
+def test_the_column_map_is_read_from_what_trimal_prints(tmp_path):
+    from wsdgat.mapping import read_column_map
+    good = tmp_path / "cols.txt"
+    good.write_text("trimAl v1.4\n#ColumnsMap\t13, 20, 31, 40\n")
+    assert read_column_map(good) == [13, 20, 31, 40]
+    empty = tmp_path / "nothing.txt"
+    empty.write_text("trimAl v1.4\n")
+    with pytest.raises(ValueError, match="no #ColumnsMap"):
+        read_column_map(empty)
+
+
+def test_the_stability_report_names_the_positions_it_cannot_vouch_for(tmp_path):
+    from wsdgat.cli import main
+    ref = random_seq(420)
+    aln = tmp_path / "aln.fasta"
+    aln.write_text(f">Q8GGG1\n{ref}\n>ENV1\n{ref}\n")
+    cut = tmp_path / "cut.fasta"      # the first 10 columns are gone
+    cut.write_text(f">Q8GGG1\n{ref[10:]}\n>ENV1\n{ref[10:]}\n")
+    cols = tmp_path / "cut.cols.txt"
+    cols.write_text("#ColumnsMap\t" + ", ".join(str(i) for i in range(10, 420)) + "\n")
+    out = tmp_path / "stab.tsv"
+    assert main(["position-stability", str(aln), "--condition", f"cut={cut},{cols}",
+                 "-o", str(out)]) == 0
+    rows = out.read_text().splitlines()
+    assert "usable" in rows[0] and "verdict" in rows[0]
+    # M21, G25 and Q27 of Ma1 are numbered against a protein absent here; the
+    # positions that do map are AtfA's, and its G355 column survived the cut
+    assert any("stable" in r for r in rows[1:])
+
+
+# -------------------------------------------------------- clade figures ---
+def test_a_clade_figure_never_shows_branch_support():
+    """The figures are informative. Drawing the support FastTree writes on
+    every internal node would be quoting the global tree, which this project
+    claims nothing from."""
+    from wsdgat.clades import parse_newick
+    from wsdgat.figure import clade_svg
+    root = parse_newick("((A:0.1,B:0.1)100:0.2,(C:0.1,D:0.1)72:0.2)95:0.1;")
+    svg = clade_svg(root, "ma1_maquaeolei (A1TX06)",
+                    labels={"A": "A1TX06 Marinobacter [uniprot|isolate]"},
+                    annotations={"A": {"ma1 G25": "G"}, "B": {"ma1 G25": "V"}},
+                    positions=["ma1 G25"], highlight="A")
+    assert "100" not in svg and ">72<" not in svg
+    assert "no branch support" in svg
+    assert "A1TX06 Marinobacter [uniprot|isolate]" in svg
+    assert svg.count("<text") >= 6      # title lines, header, labels, residues
+
+
+def test_a_clade_figure_is_drawn_at_whatever_size_the_clade_has():
+    from wsdgat.clades import parse_newick
+    from wsdgat.figure import clade_svg
+    svg = clade_svg(parse_newick("(A:0.1,B:0.1);"), "two leaves")
+    assert svg.startswith("<svg") and ">A<" in svg and ">B<" in svg
+
+
+# ---------------------------------------------------- extrapolation mark ---
+def test_a_sequence_in_no_subclade_is_counted_as_extrapolation(tmp_path, capsys):
+    """A candidate with no characterized enzyme in its clade is the one case
+    where a prediction is extrapolation, so the count has to be reported, not
+    left to be inferred from the clade files."""
+    from wsdgat.cli import main
+    ref = random_seq(420)
+    aln = tmp_path / "aln.fasta"
+    aln.write_text("".join(f">{a}\n{ref}\n" for a in
+                           ("Q8GGG1", "A1TX06", "ENV1", "ENV2", "ENV3")))
+    tree = tmp_path / "t.nwk"
+    tree.write_text("(((Q8GGG1:0.1,ENV1:0.1):0.1,(A1TX06:0.1,ENV2:0.1):0.1):0.2,"
+                    "ENV3:0.5);")
+    out, extra = tmp_path / "levels.tsv", tmp_path / "extra.tsv"
+    assert main(["clades", str(tree), "--alignment", str(aln), "-o", str(out),
+                 "--extrapolation", str(extra),
+                 "--figure-dir", str(tmp_path / "figs")]) == 0
+    rows = [l.split("\t") for l in extra.read_text().splitlines()[1:]]
+    inside = {r[0]: r[1] for r in rows}
+    assert inside["ENV1"] == "True" and inside["ENV2"] == "True"
+    assert inside["ENV3"] == "False"
+    assert "1 have no characterized enzyme" in capsys.readouterr().out
+    assert sorted(p.name for p in (tmp_path / "figs").glob("*.svg"))
+
+
 # -------------------------------------------------------------- parameters ---
 #: Names that are not parameters of the analysis: identifiers, paths, labels
 #: and the arguments that carry data rather than settings.
 NOT_A_PARAMETER = {
     "accession", "sequence", "path", "reference", "enzyme_id", "leaf", "name",
     "label", "prefix", "suffix", "url", "params", "text", "value", "column",
+    "title", "subtitle", "highlight",
     "position", "data_dir", "metadata_tsv", "taxon", "fields", "provenance",
     "source_db", "genome_type", "organism", "taxid", "lineage", "strain",
     "assembly", "biome", "source_url", "retrieved", "motif", "stop_reason",
@@ -502,11 +659,12 @@ def _scanned_parameters():
     """
     import inspect
 
-    from wsdgat import clades, cluster, curated as curated_mod, fetch, mapping, motif
+    from wsdgat import clades, cluster, curated as curated_mod, fetch, figure
+    from wsdgat import mapping, motif
     from wsdgat import provenance as prov
 
     found = {}
-    for mod in (motif, cluster, fetch, prov, mapping, clades, curated_mod):
+    for mod in (motif, cluster, fetch, prov, mapping, clades, curated_mod, figure):
         members = list(vars(mod).items())
         for _, obj in list(members):
             if inspect.isclass(obj) and obj.__module__ == mod.__name__:
