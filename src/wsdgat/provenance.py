@@ -43,6 +43,7 @@ class Provenance:
     assembly: str = ""                  # genome / assembly accession
     biome: str = ""                     # free text or ENVO term, when the source gives one
     source_url: str = ""
+    motif: str = ""                     # the seven observed HHxxxDG positions, or ""
     retrieved: str = field(default_factory=lambda: date.today().isoformat())
 
     def __post_init__(self):

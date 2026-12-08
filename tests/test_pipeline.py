@@ -33,15 +33,24 @@ def test_canonical_motif_found_with_correct_numbering():
     assert seq[hit.catalytic_asp - 1] == "D"
 
 
-def test_relaxed_pattern_catches_variants_the_canonical_one_misses():
-    seq = "M" * 100 + "HNIFADA" + "A" * 100
+def test_relaxed_pattern_catches_the_one_variant_an_enzyme_shows():
+    """Tgs3 has the second histidine replaced by glutamine (rottig2013,
+    Table 1). That substitution, and nothing invented beyond it, is relaxed."""
+    seq = "M" * 100 + "HQIFADG" + "A" * 100
     assert find_motif(seq, relaxed=False) == []
     hit, = find_motif(seq, relaxed=True)
     assert hit.pattern == "relaxed"
 
 
+@pytest.mark.parametrize("window", ["HNIFADG", "HYIFADG", "HHIFADA", "HHIFADC"])
+def test_the_invented_relaxations_are_gone(window):
+    """N and Y at the second position and [GASC] for the glycine had no
+    enzyme behind them; a pattern must not be wider than the evidence."""
+    assert find_motif("M" * 100 + window + "A" * 100) == []
+
+
 def test_canonical_hits_are_reported_before_relaxed_ones():
-    seq = "HNIFADA" + "M" * 50 + "HHIFADG"
+    seq = "HQIFADG" + "M" * 50 + "HHIFADG"
     hits = find_motif(seq, relaxed=True)
     assert [h.pattern for h in hits] == ["canonical", "relaxed"]
 
@@ -61,7 +70,6 @@ def test_screen_accepts_a_plausible_member():
 @pytest.mark.parametrize("seq,expected", [
     (random_seq(100) + "HHIFADG", "shorter than"),
     (random_seq(800) + "HHIFADG", "longer than"),
-    (random_seq(450), "no HHxxxDG motif"),
     ("X" * 50 + random_seq(300) + "HHIFADG", "ambiguous residues"),
 ])
 def test_screen_reports_why_it_dropped_a_sequence(seq, expected):
@@ -69,12 +77,38 @@ def test_screen_reports_why_it_dropped_a_sequence(seq, expected):
     assert not r.passed and expected in r.reason
 
 
-def test_motifless_sequences_can_be_kept_deliberately():
-    assert screen("T", random_seq(450), require_motif=False).passed
+def test_the_motif_is_recorded_and_never_screened_on():
+    """PF03007 decides membership; the download is already filtered on it.
+    Tgs3 is active with a modified motif, and the motif is modified in 3 of
+    the 15 homologues of rottig2013 Table 1, so a motif filter would reject
+    enzymes with measured activity."""
+    from wsdgat.motif import motif_class, motif_text
+    assert screen("T", random_seq(450)).passed            # no motif, still in
+    assert screen("T", random_seq(450)).motif is None     # and reported as such
+    r = screen("T", random_seq(200) + "HQIFADG" + random_seq(200))
+    assert r.passed and r.motif.matched == "HQIFADG"
+    assert motif_text(random_seq(450)) == ""
+    assert motif_class("") == "none" and motif_class("HQIFADG") == "HQ"
+
+
+def test_the_motif_travels_in_the_provenance_table(tmp_path):
+    """The motif is per-sequence data, so it has to survive the step that
+    builds the table, not be recomputed by whoever needs it later."""
+    from wsdgat.cli import main
+    from wsdgat.provenance import read_table
+    seq = random_seq(200) + "HQIFADG" + random_seq(200)
+    tsv = tmp_path / "raw.tsv"
+    tsv.write_text("Entry\tOrganism\tLength\tSequence\n"
+                   f"Q8GGG1\tAcinetobacter baylyi\t407\t{seq}\n"
+                   f"A0A000TEST\tsomething else\t450\t{random_seq(450)}\n")
+    out = tmp_path / "prov.tsv"
+    assert main(["provenance-from-uniprot", str(tsv), "--fasta",
+                 str(tmp_path / "s.fasta"), "-o", str(out)]) == 0
+    got = {r.accession: r.motif for r in read_table(out)}
+    assert got == {"Q8GGG1": "HQIFADG", "A0A000TEST": ""}
 
 
 @pytest.mark.parametrize("seq,failed", [
-    (random_seq(450), "no HHxxxDG motif"),           # Tgs3 and Sco1280 lack it
     (random_seq(100) + "HHIFADG", "shorter than"),
     (random_seq(800) + "HHIFADG", "longer than"),
     ("X" * 50 + random_seq(300) + "HHIFADG", "ambiguous residues"),
@@ -88,11 +122,11 @@ def test_a_characterized_enzyme_is_never_screened_out(seq, failed):
 
 
 def test_screen_command_keeps_curated_sequences_by_any_accession(tmp_path):
-    """End to end: Tgs3 under its UniProt name has no HHxxxDG; the command
-    must recognise it from the curated table and keep it, and still drop an
-    unknown sequence that fails the same way."""
+    """End to end: a curated sequence that fails a criterion is kept, and an
+    unknown one that fails it the same way is dropped. Tgs3 is 271 aa, close
+    to the lower bound, so the window is what it is tested against."""
     from wsdgat.cli import main
-    tgs3 = "MSRPLLE" + "A" * 120 + "HQALINGVTAL" + random_seq(133)   # 271 aa, D->N
+    tgs3 = "MSRPLLE" + "A" * 120 + "HQALINGVTAL" + random_seq(33)   # 171 aa, too short
     fa = tmp_path / "in.fasta"
     fa.write_text(f">P9WKC5\n{tgs3}\n>UNKNOWN1\n{tgs3}\n")
     out = tmp_path / "out.fasta"
@@ -100,7 +134,7 @@ def test_screen_command_keeps_curated_sequences_by_any_accession(tmp_path):
     kept = [l[1:].strip() for l in out.read_text().splitlines() if l.startswith(">")]
     assert kept == ["P9WKC5"]
     report = out.with_suffix(".screen.tsv").read_text()
-    assert "characterized enzyme, kept despite: no HHxxxDG motif" in report
+    assert "characterized enzyme, kept despite: shorter than" in report
 
 
 # --------------------------------------------------------------- identity ---
@@ -349,3 +383,75 @@ def test_reading_an_unaligned_file_is_an_error(tmp_path):
     p.write_text(">a\nMKAHH\n>b\nMKA\n")
     with pytest.raises(ValueError, match="not an alignment"):
         read_alignment(p)
+
+
+# ------------------------------------------------------------------ clades ---
+# ((A,B),(C,(D,E)))  with the characterized enzymes placed by hand
+TREE = "(((A:0.1,B:0.1):0.2,(C:0.1,(D:0.1,E:0.1):0.1):0.2):0.3,F:0.4);"
+
+
+def test_newick_round_trips_the_leaves_and_the_nesting():
+    from wsdgat.clades import leaf_index, parse_newick
+    root = parse_newick(TREE)
+    assert sorted(root.leaves()) == list("ABCDEF")
+    idx = leaf_index(root)
+    assert sorted(idx["A"].parent.leaves()) == ["A", "B"]
+    assert idx["D"].parent.length == 0.1
+
+
+def test_a_level_is_reported_at_the_size_it_has():
+    """No minimum clade size: a first level of two leaves is two leaves. A
+    threshold would be a parameter chosen to make the output look bigger, and
+    it would decide the answer."""
+    from wsdgat.clades import parse_newick, nested_clades
+    levels = nested_clades(parse_newick(TREE), "D", {"D": "d_enzyme"})
+    assert [lv.n_leaves for lv in levels] == [2, 3, 5, 6]
+    assert levels[0].leaves == ["D", "E"] or sorted(levels[0].leaves) == ["D", "E"]
+
+
+def test_the_walk_stops_where_two_characterized_enzymes_meet():
+    """That level is the point of the analysis: the phylogenetic radius at
+    which two enzymes of known function cross."""
+    from wsdgat.clades import STOP_MET, parse_newick, nested_clades
+    enzyme_of = {"D": "d_enzyme", "C": "c_enzyme"}
+    levels = nested_clades(parse_newick(TREE), "D", enzyme_of)
+    assert [lv.level for lv in levels] == [1, 2]
+    assert levels[-1].met == ["c_enzyme"] and levels[-1].n_leaves == 3
+    assert levels[-1].stop_reason == STOP_MET
+    assert levels[0].met == []
+
+
+def test_two_accessions_of_one_enzyme_are_not_a_meeting():
+    """The same protein under two names must not look like two enzymes
+    crossing; that would report a radius of zero for every enzyme that has a
+    RefSeq and a UniProt accession in the tree."""
+    from wsdgat.clades import parse_newick, nested_clades
+    enzyme_of = {"D": "one_enzyme", "E": "one_enzyme"}
+    levels = nested_clades(parse_newick(TREE), "D", enzyme_of)
+    assert levels[0].met == [] and levels[0].n_characterized == 1
+    assert len(levels) == 4            # walks on to the root
+
+
+def test_a_budget_stop_is_labelled_as_a_limitation_of_the_run():
+    from wsdgat.clades import STOP_BUDGET, parse_newick, nested_clades
+    levels = nested_clades(parse_newick(TREE), "D", {"D": "d"}, max_levels=2)
+    assert len(levels) == 2 and levels[-1].stop_reason == STOP_BUDGET
+    assert "not by biology" in STOP_BUDGET
+
+
+def test_conservation_counts_gaps_apart_from_residues():
+    from wsdgat.clades import conservation
+    aln = {"A": "GA-", "B": "GA-", "C": "VA-", "D": "-AX"}
+    c = conservation(aln, list("ABCD"), 0)
+    assert c.majority == ("G", 2 / 3) and c.gap_fraction == 0.25
+    assert conservation(aln, list("ABCD"), 1).majority == ("A", 1.0)
+
+
+def test_support_is_read_from_the_clade_it_was_computed_on():
+    """IQ-TREE writes support as internal node labels. The global FastTree
+    tree has none, and a clade that was not run must not borrow one."""
+    from wsdgat.clades import median, parse_newick, support_values
+    iqtree = "((A:0.1,B:0.1)100:0.2,(C:0.1,D:0.1)72:0.2)95:0.1;"
+    assert sorted(support_values(parse_newick(iqtree))) == [72.0, 100.0]
+    assert support_values(parse_newick(TREE)) == []
+    assert median([72.0, 100.0]) == 86.0 and median([]) is None

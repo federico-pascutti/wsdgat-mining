@@ -140,6 +140,16 @@ def validate(data: CuratedData) -> list[str]:
         if m.groups() != (r["wt_aa"], r["position"], r["mut_aa"]):
             problems.append(f"mutations: {r['mutation']} disagrees with its "
                             f"wt_aa/position/mut_aa columns")
+        mag, unit = r.get("magnitude", ""), r.get("unit", "")
+        if mag:
+            try:
+                float(mag)
+            except ValueError:
+                problems.append(f"mutations: {r['mutation']} has a non-numeric "
+                                f"magnitude {mag!r}")
+            if not unit:
+                problems.append(f"mutations: {r['mutation']} gives a magnitude "
+                                f"with no unit, so the number means nothing")
 
     return problems
 

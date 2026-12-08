@@ -4,15 +4,19 @@ Este documento existe para separar lo que el pipeline puede afirmar de lo que no
 
 ## Etapa A — Descubrimiento (en curso)
 
-**Qué hace.** Junta todas las secuencias PF03007 disponibles, las filtra por el motivo catalítico HHxxxDG, colapsa la redundancia al 99 % de identidad y conserva la procedencia de cada una.
+**Qué hace.** Junta todas las secuencias PF03007 disponibles, registra el motivo catalítico de cada una sin filtrar por él (rottig2013 reporta el motivo modificado en 3 de 15 homólogos caracterizados), filtra por largo y ambigüedad, colapsa la redundancia al 99 % de identidad y conserva la procedencia de cada una.
 
 **Por qué no se acota por grupo taxonómico.** Acotar a actinobacterias, o a cualquier otro clado, es una decisión arbitraria que sesga el resultado. Lo que sí hay que acotar es la redundancia: las bases públicas están dominadas por organismos secuenciados miles de veces, y sin colapsarlos el árbol queda dominado por copias del mismo gen.
 
 **El orden importa.** Primero se buscan los dominios, después se colapsa. InterPro ya corrió PF03007 contra todo UniProtKB, así que el conjunto base no cuesta cómputo. Correr HMMER tiene sentido solo sobre lo que *no* está en UniProt: MAGs y catálogos de metagenomas, que es donde puede aparecer algo de ambientes extremos.
 
-**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 25 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
+**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 54 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
 
 **Límite.** Una proteína PF03007 con el motivo intacto es una candidata. No es una WS/DGAT demostrada.
+
+**Qué se puede afirmar del árbol global.** Solo ubicación gruesa: que una candidata cae en la misma región que una enzima caracterizada. **No se afirma hermandad ni soporte de ramas**, porque FastTree sobre miles de homólogos no da esa resolución. El soporte sale de correr IQ-TREE sobre un clado, se reporta por clado junto con cuántas hojas cubre, y un clado que no se corrió no tiene soporte.
+
+**Los sub-clados.** Se definen subiendo desde la hoja de cada caracterizada hacia la raíz, sin umbral de tamaño, y se para cuando el clado absorbe a otra caracterizada. Ese nivel es el dato más informativo del análisis: el radio filogenético al que se cruzan dos enzimas de función conocida. Parar por presupuesto de cómputo es una limitación de la corrida, no un criterio biológico, y se escribe como tal.
 
 ## Etapa B — El conjunto de referencia (parcial)
 

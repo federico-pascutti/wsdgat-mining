@@ -32,37 +32,54 @@ pip install -e ".[dev]"
 ./pipeline.sh results/
 ```
 
-`pipeline.sh` is the whole of stage A: download, screen, cluster, align, trim, tree. Standard tools do the sequence work — curl, mmseqs2, mafft, trimal, FastTree — and Python only does the parts no tool does. Each step reports what it dropped and why:
+`pipeline.sh` is the whole of stage A: download, screen, cluster, align, trim, tree, then nested clades around each characterized enzyme with per-clade branch support. Standard tools do the sequence work — curl, mmseqs2, mafft, trimal, FastTree — and Python only does the parts no tool does. Each step reports what it dropped and why:
 
 ```
-3/7 screening on length, ambiguity and the catalytic motif
-    15 of 18 kept -> 03_screened.fasta
+3/10 screening on length, ambiguity and the catalytic motif
+    16 of 18 kept -> 03_screened.fasta
            1  ambiguous residues 12.2% above 2.0%
-           1  no HHxxxDG motif
            1  shorter than 250 aa
-4/7 clustering at 0.99 identity
-    15 sequences -> 7 clusters
+    motif in the 16 kept:
+          13  HH
+           1  HQ
+           2  none
+    3 characterized enzymes present, all kept
+              their motif: 2 HH, 1 none
+4/10 clustering at 0.99 identity
+    16 sequences -> 8 clusters
     largest cluster: 9 members (YP_957462)
     1 representatives swapped to keep a characterized enzyme
 ```
 
-Thresholds are environment variables: `IDENTITY`, `COVERAGE`, `MIN_LEN`, `MAX_LEN`, `GAP_THRESHOLD`, `THREADS`.
+Thresholds are environment variables: `IDENTITY`, `COVERAGE`, `MIN_LEN`, `MAX_LEN`, `GAP_THRESHOLD`, `THREADS`, and `IQTREE_BUDGET` for the per-clade bootstrap runs.
 
 ### The Python commands
 
 ```bash
 wsdgat validate-data                 # check the curated tables
 wsdgat provenance-from-uniprot ...   # split a UniProt dump into FASTA + provenance
-wsdgat screen ...                    # length, ambiguity and HHxxxDG, with a report
+wsdgat screen ...                    # length and ambiguity, with the motif reported
 wsdgat join-clusters ...             # carry provenance through mmseqs2 clustering
 wsdgat map-residues ...              # what each sequence has at the known key positions
+wsdgat clades ...                    # nested clades around each characterized enzyme
+wsdgat clade-support ...             # per-clade IQ-TREE branch support
 ```
 
 ### The screening step
 
-A PF03007 hit is kept when it is between 250 and 700 aa, has under 2% ambiguous residues, and carries the **HHxxxDG** catalytic motif. Mutating either histidine or the aspartate abolishes activity, so most hits without the motif are fragments, pseudogenes or misannotations. Not all: Tgs3 (HQALING) and Sco1280 (DHTFQDG) have demonstrated DGAT activity without it, so a motifless hit may be a divergent active protein. A characterized enzyme is never dropped, whatever criterion it fails; it is kept and flagged in the report. Nothing is dropped silently, and `--keep-motifless` keeps the rest in, flagged.
+A PF03007 hit is kept when it is between 250 and 700 aa and has under 2% ambiguous residues. **The catalytic motif is not a criterion**: PF03007 decides membership and the download is already filtered on it. Röttig & Steinbüchel 2013 (Table 1) report the motif modified in 3 of 15 characterized homologues, Tgs3 among them — second histidine replaced by glutamine, and significant DGAT *and* WS activity. Filtering on it would throw away one in five enzymes with measured activity.
+
+Instead the seven observed positions travel as the `motif` column of the provenance table, empty when neither pattern matches, so a later analysis can group on the residues rather than on a pattern written before the family was understood. The canonical pattern is `HH[A-Z]{3}DG`; the relaxed one allows only the glutamine that Tgs3 actually has.
+
+A characterized enzyme is never dropped, whatever criterion it fails; it is kept and the report records what it failed. Nothing is dropped silently.
 
 The length window spans the characterized family (Tgs3 at 271 aa to PhWS1 at 521 aa). Widen it when hunting for divergent members.
+
+### The tree, and what it is not
+
+The tree over all representatives supports **coarse placement only**: that a candidate falls in the same region as a given characterized enzyme. No sisterhood and no branch support are claimed from it.
+
+`wsdgat clades` walks up from each characterized leaf — level 1 is the smallest clade containing it, with no minimum size — and stops when a clade absorbs a second characterized enzyme. That level is the phylogenetic radius at which two enzymes of known function meet, reported with the leaf count and the conservation at the pocket positions of `mutations.csv`. Branch support is then computed per clade with IQ-TREE and ultrafast bootstrap, smallest clades first; whatever the budget does not reach is reported as not run, and no clade is trimmed to fit.
 
 ### The clustering step
 
@@ -79,11 +96,12 @@ Papers number mutations against whichever protein they studied: A360 of Ma1 is t
 
 | Part | State |
 |---|---|
-| Curated dataset of characterized enzymes | 24 proteins, 21 papers, 17 quantitative measurements, 25 mutants |
-| Motif screening, clustering, provenance | Implemented and tested (37 tests) |
-| Alignment, trimming, phylogeny | Wired into `pipeline.sh`; MAFFT and FastTree verified end to end on synthetic data |
+| Curated dataset of characterized enzymes | 24 proteins (22 with a UniProt accession), 21 papers, 17 quantitative measurements, 25 mutants |
+| Screening, clustering, provenance, motif recording | Implemented and tested (54 tests) |
+| Alignment, trimming, phylogeny | Run end to end over the full UniProt PF03007 set |
 | Residue mapping across enzymes | Implemented and tested |
-| The download step | Written, **not yet executed against UniProt** — the machine it was built on has no outbound network |
+| The download step | Executed: 14,930 PF03007 entries from UniProtKB |
+| Nested clades and per-clade branch support | Implemented and tested; IQ-TREE coverage is limited by the compute budget of each run |
 | Structural comparison | Not started |
 
 ```bash
@@ -92,7 +110,8 @@ pytest
 
 ## Limitations
 
-- Species are identified by domain match and motif, not by demonstrated activity. A PF03007 protein with an intact motif is a *candidate*, nothing more.
+- Candidates are identified by domain match, not by demonstrated activity. A PF03007 protein is a *candidate*, nothing more, and the catalytic motif is recorded rather than required.
+- The global tree supports coarse placement only. Branch support exists for the clades IQ-TREE was run on, and nowhere else.
 - Specificity cannot currently be predicted from sequence. The reference set is too small and the labels come from incompatible assays; see [`data/characterized/README.md`](data/characterized/README.md).
 - Environmental metadata only exists for the fraction of sequences that come from resources that record it. Most of UniProt does not.
 

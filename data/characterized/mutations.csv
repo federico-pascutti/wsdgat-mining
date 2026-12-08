@@ -1,26 +1,26 @@
-enzyme_id,mutation,wt_aa,position,mut_aa,region,effect,effect_type,source_id,notes
-ma1_maquaeolei,A360I,A,360,I,alcohol-binding pocket,"Selectivity shifts to shorter fatty alcohols: wild type favours undecanol and dodecanol, the mutant favours decanol and undecanol",specificity,barney2013,"Equivalent to F331 of PapA5 (PDB 1Q9J); ~200 residues downstream of the HHxxxDG motif"
-ma1_maquaeolei,A360F,A,360,F,alcohol-binding pocket,"Shift in the selectivity profile, similar to A360I but distinct",specificity,barney2013,
-ma1_maquaeolei,A360V,A,360,V,alcohol-binding pocket,"Shift in the selectivity profile, similar to A360I but distinct",specificity,barney2013,
-atfa_abaylyi,G355I,G,355,I,alcohol-binding pocket,"Shift in the selectivity profile in the same direction as Ma1-A360I; subtle but reproducible",specificity,barney2013,Residue equivalent to A360 of Ma1
-ma2_maquaeolei,H140A,H,140,A,HHxxxDG catalytic motif,Mutagenesis of the catalytic motif,catalysis,villa2014,
-ma2_maquaeolei,H141A,H,141,A,HHxxxDG catalytic motif,Mutagenesis of the catalytic motif,catalysis,villa2014,
-ma2_maquaeolei,D145A,D,145,A,HHxxxDG catalytic motif,Mutagenesis of the catalytic motif,catalysis,villa2014,
-ma1_maquaeolei,H136N,H,136,N,HHxxxDG catalytic motif,Catalytic motif variant studied with the crystal structure,catalysis,petronikolou2018,
-ma1_maquaeolei,D140A,D,140,A,HHxxxDG catalytic motif,Catalytic motif variant studied with the crystal structure,catalysis,petronikolou2018,
-ma1_maquaeolei,A144F,A,144,F,active site,Active-site variant,unspecified,petronikolou2018,
-ma1_maquaeolei,A144V,A,144,V,active site,Active-site variant,unspecified,petronikolou2018,
-ma1_maquaeolei,G25V,G,25,V,substrate channel,Variant reported in both the structural study and the pocket survey,unspecified,petronikolou2018,Also appears in mancipe2022
-ma1_maquaeolei,M21L,M,21,L,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,Q27F,Q,27,F,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,T132F,T,132,F,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,L356A,L,356,A,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,L356F,L,356,F,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,L356V,L,356,V,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,L363F,L,363,F,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,L364F,L,364,F,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,V377L,V,377,L,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,M405F,M,405,F,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,M405W,M,405,W,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,L408F,L,408,F,substrate pocket,Pocket survey,unspecified,mancipe2022,
-ma1_maquaeolei,N411V,N,411,V,substrate pocket,Pocket survey,unspecified,mancipe2022,
+enzyme_id,mutation,wt_aa,position,mut_aa,region,effect,magnitude,unit,effect_type,source_id,notes
+ma1_maquaeolei,A360I,A,360,I,alcohol-binding pocket,"Selectivity shifts to shorter fatty alcohols: wild type favours undecanol and dodecanol, the mutant favours decanol and undecanol",,,specificity,barney2013,Equivalent to F331 of PapA5 (PDB 1Q9J); ~200 residues downstream of the HHxxxDG motif
+ma1_maquaeolei,A360F,A,360,F,alcohol-binding pocket,"Shift in the selectivity profile, similar to A360I but distinct",,,specificity,barney2013,
+ma1_maquaeolei,A360V,A,360,V,alcohol-binding pocket,"Shift in the selectivity profile, similar to A360I but distinct",,,specificity,barney2013,
+atfa_abaylyi,G355I,G,355,I,alcohol-binding pocket,Shift in the selectivity profile in the same direction as Ma1-A360I; subtle but reproducible,,,specificity,barney2013,Residue equivalent to A360 of Ma1
+ma2_maquaeolei,H140A,H,140,A,HHxxxDG catalytic motif,Activity at least 10-fold below the wild type,10,fold decrease in activity (lower bound),catalysis,villa2014,"A lower bound, not a measurement: the paper reports ""at least"""
+ma2_maquaeolei,H141A,H,141,A,HHxxxDG catalytic motif,Activity 60-fold below the wild type,60,fold decrease in activity,catalysis,villa2014,
+ma2_maquaeolei,D145A,D,145,A,HHxxxDG catalytic motif,"Activity similar to H141A; the paper gives no separate figure, so no magnitude is recorded",,,catalysis,villa2014,"Reported as comparable to H141A, not independently quantified"
+ma1_maquaeolei,H136N,H,136,N,HHxxxDG catalytic motif,Retains 1.5% of wild-type activity,1.5,% of wild-type activity,catalysis,petronikolou2018,
+ma1_maquaeolei,D140A,D,140,A,HHxxxDG catalytic motif,Retains 49.6% of wild-type activity,49.6,% of wild-type activity,catalysis,petronikolou2018,"Half of wild-type activity, so the aspartate is not strictly essential in this scaffold"
+ma1_maquaeolei,A144F,A,144,F,active site,Produces 6.5-fold more hexyl caproate; acyl-CoA preference shifts from palmitoyl-CoA to hexanoyl-CoA,6.5,fold increase in hexyl caproate,specificity,petronikolou2018,
+ma1_maquaeolei,A144V,A,144,V,active site,Active-site variant,,,unspecified,petronikolou2018,
+ma1_maquaeolei,G25V,G,25,V,substrate channel,About 90% of the wax esters made are hexyl caproate,90,% of total wax esters as hexyl caproate,specificity,petronikolou2018,"Also appears in mancipe2022. Approximate, as reported"
+ma1_maquaeolei,M21L,M,21,L,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,Q27F,Q,27,F,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,T132F,T,132,F,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,L356A,L,356,A,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,L356F,L,356,F,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,L356V,L,356,V,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,L363F,L,363,F,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,L364F,L,364,F,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,V377L,V,377,L,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,M405F,M,405,F,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,M405W,M,405,W,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,L408F,L,408,F,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"
+ma1_maquaeolei,N411V,N,411,V,substrate pocket,Pocket survey,,,unspecified,mancipe2022,"Quantitative effect not digitised: mancipe2022 reports it in figures, which has to be read by a person"

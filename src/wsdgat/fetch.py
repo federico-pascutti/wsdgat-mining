@@ -18,6 +18,7 @@ import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
+from .motif import motif_text
 from .provenance import Provenance
 
 UNIPROT_STREAM = "https://rest.uniprot.org/uniprotkb/stream"
@@ -143,6 +144,7 @@ def parse_uniprot_tsv(text: str) -> tuple[dict[str, str], dict[str, Provenance]]
             continue
         seqs[acc] = col(row, "Sequence", "sequence").replace(" ", "")
         prov[acc] = Provenance(
+            motif=motif_text(seqs[acc]),
             accession=acc,
             source_db="uniprot",
             organism=col(row, "Organism", "organism_name"),
