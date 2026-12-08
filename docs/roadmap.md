@@ -260,18 +260,26 @@ El motivo completo se corresponde, y de las 18 posiciones de bolsillo **14 se co
 
 El bug corrompe centroides de cadena lateral, que es lo que usa todo el análisis de bolsillo, así que había que rehacer y decir qué se movió. Lo primero que hay que decir es **por qué el daño quedó acotado**: **6CHJ no tiene ninguna conformación alternativa** — los 6.425 átomos de proteína tienen `label_alt_id = '.'` y ocupancia 1,00. Las alternativas eran solo de 7NXG, seis residuos: R17, S231, R235, Q239, S340, D391.
 
-| número | antes | después | ¿cambia? |
-|---|---|---|---|
-| RMSD 6CHJ A contra B | 0,52 Å | 0,52 Å | **no**, 6CHJ no tiene altlocs |
-| desvíos por sitio, A contra B | 0,04–0,70 Å | iguales | **no**, misma razón |
-| factores B que reporté | iguales | iguales | **no**, misma razón |
-| 7NXG vs 6CHJ-A: RMSD / pares | 2,34 Å / 367 | 2,34 Å / 367 | no |
-| 7NXG vs 6CHJ-A: **TM-score** | 0,8695 | **0,8824** | **sí** |
-| 7NXG vs 6CHJ-B: **RMSD / pares** | 2,61 Å / 372 | **2,55 Å / 371** | **sí** |
-| 7NXG vs 6CHJ-B: **TM-score** | 0,8761 | **0,8887** | **sí** |
-| mapeo de C4, mirístico, comparación por sitio | — | — | ya se calcularon con el lector arreglado |
+**Nada de 6CHJ se rehace, y eso quedó verificado, no supuesto:** los 6.425 átomos de proteína de 6CHJ tienen `label_alt_id = '.'` y ocupancia 1,00. Así que **el RMSD de A contra B (0,52 Å), los desvíos por sitio (0,04–0,70 Å) y los factores B quedan en pie tal como los reporté.** Se rehizo **solo 7NXG**, que es donde estaban las seis alternativas: R17, S231, R235, Q239, S340, D391.
 
-Ninguno de los seis residuos con confórmero alternativo es una posición de bolsillo ni del motivo, que es la razón de que el mapeo y las distancias al mirístico no se muevan. **Los tres números que cambian son los de la superposición global**, y cambian poco. Pero eso se sabe **después** de medirlo: el bug era del tipo que no avisa, y si uno de los seis hubiera sido una posición de bolsillo el error habría entrado en silencio en el deliverable.
+**La causa raíz, que es lo que explica todo lo demás:** el archivo tenía **396 residuos con CA cuando la proteína tiene 390**. Seis fantasmas. Y `L1`, la longitud con la que US-align normaliza el TM-score de la primera estructura, era **396 en lugar de 390**.
+
+| número de 7NXG | antes | después | |
+|---|---|---|---|
+| **L1**, largo de 7NXG | 396 | **390** | **la causa de lo demás** |
+| vs 6CHJ-**A**: RMSD / pares | 2,34 Å / 367 | 2,34 Å / 367 | igual |
+| vs 6CHJ-**A**: **TM-score (TM1)** | 0,8695 | **0,8824** | **cambia** |
+| vs 6CHJ-**B**: **RMSD / pares** | 2,61 Å / 372 | **2,55 Å / 371** | **cambia** |
+| vs 6CHJ-**B**: **TM-score (TM1)** | 0,8761 | **0,8887** | **cambia** |
+| identidad sobre lo alineado (`IDali`) | — | **0,480 / 0,469** | — |
+
+El TM-score se mueve exactamente lo que predice la corrección de longitud: 0,8695 × 396/390 = 0,8829, contra el 0,8824 medido. O sea que **el cambio es aritmético y entendido**, no un número nuevo que apareció.
+
+**Y un error de reporte mío, independiente del bug.** En la primera corrida leí mal la columna y reporté la identidad como **0,444 / 0,423**: ese es el campo `ID2`, identidad normalizada por la segunda estructura. El campo comparable con el 48 % publicado es **`IDali` = 0,480 / 0,469**, que es el que usé después. El 48,0 % que te di está bien; el 0,444 de la primera corrida estaba mal leído.
+
+**Nada más se rehace porque nada más fue calculado antes del arreglo**: el mapeo de C4, las distancias al mirístico, la comparación por sitio y las de la interfaz del dímero se calcularon todas con el lector ya corregido.
+
+Ninguno de los seis residuos con confórmero alternativo es posición de bolsillo ni del motivo, que es la razón de que solo se muevan los números globales. **Pero eso se sabe después de medirlo**: el bug era del tipo que no avisa, y si uno de los seis hubiera sido una posición de bolsillo el error habría entrado en silencio al deliverable.
 
 ### RETIRADO: el piso de cadena A contra cadena B no mide el ruido del método
 
@@ -279,7 +287,15 @@ Ninguno de los seis residuos con confórmero alternativo es una posición de bol
 
 Entonces las dos cadenas **no son dos medidas de lo mismo**. Son algo mejor: misma proteína, mismo cristal, mismos datos, mismo refinamiento, y **la única variable es esa densidad**. Es la medición más limpia disponible en el proyecto del efecto de un ligando sobre el bolsillo — lo contrario de un piso de ruido.
 
-**No pude averiguar cuál de las dos cadenas es, y no lo infiero.** `pubs.acs.org` devuelve **403** al artículo de petronikolou2018; la ficha de RCSB no menciona la densidad; una tesis que podría citarla no se pudo extraer a texto porque `pdftotext` no está instalado. Lo que el archivo sí dice: las dos cadenas difieren en residuos resueltos, **396 en A y 411 en B**, y los únicos heteroátomos son 6 cloruros y 39 aguas, ninguno modelado como el ligando sospechado. **Hasta saber cuál cadena es, cualquier comparación A contra B no se puede interpretar**, porque no se sabe cuál lado tiene el ligando.
+**Cuál cadena es NO se puede leer, y buscarlo en el texto está cerrado.** El dueño del proyecto verificó el PDF: el paper dice *"en una de las dos cadenas"* y **nunca la nombra**. Y en las coordenadas tampoco está, por definición: **densidad sin asignar significa que no se depositó ningún átomo ahí.** Así que no hay nada que leer ni en el paper ni en el archivo, y mis 403 contra ACS eran, además de un obstáculo, la pregunta equivocada.
+
+**Se encuentra por medición.** Cuando CAVER corra **sobre las dos cadenas por separado**, la pregunta concreta es si **la cavidad junto a His136 difiere entre A y B**. Si difiere, esa diferencia es consistente con la densidad que reporta el paper, **y eso alcanza**: no hace falta identificar el ligando ni bajar mapas. Queda escrito **antes** de correr, como el resto de los controles de esta sección, así que no se puede elegir la interpretación después de ver el resultado.
+
+Lo que el archivo da como contexto, y que no identifica la cadena: las dos difieren en residuos resueltos, **396 en A y 411 en B**, y los únicos heteroátomos son 6 cloruros y 39 aguas, ninguno modelado como el ligando sospechado.
+
+(PDBe sirve los coeficientes del mapa si alguna vez se quiere mirar la densidad directamente. **Es una línea de trabajo aparte y no está abierta.**)
+
+**Hasta que esa medición se haga, una comparación A contra B no se puede interpretar**, porque no se sabe cuál lado tiene el ligando.
 
 **Y de acá en adelante, todo lo que se reporte de "6CHJ" dice de qué cadena salió.** `structural_matrix.tsv` tiene 44 filas y no 22 por eso: una por posición y por cadena, nunca promediadas.
 
@@ -375,7 +391,25 @@ El material suplementario de vollheyde2022 interesa por la **Tabla S2**: las 25 
 
 **No la pude bajar.** `pubs.acs.org` devuelve **403** a un cliente automático, tanto para la página del artículo como para el PDF suplementario directo. No es un enlace roto ni un paywall del suplemento —que es gratis—: es protección contra automatización. No insistí ni busqué una vía alternativa para saltearla. Queda como un paso que necesita una persona con un navegador.
 
-**Estado: CAVER no está instalado y conseguirlo necesita una persona.** No está en bioconda ni en conda-forge (verificado el 2026-12-08). `caver.cz` responde 200 pero no publica un enlace de descarga que un cliente automático pueda seguir; CAVER 3.0.x se distribuye detrás de un formulario. No estimé el peso porque no pude leer la página de descarga, y no voy a inventarlo.
+#### Estado de CAVER: existe de línea de comandos, en la versión exacta, y NO necesita PyMOL
+
+Corregido el 2026-12-08. Lo que escribí antes —que no estaba en conda, que la página no publicaba enlace seguible y que hacía falta un formulario— **era falso y salió de buscar mal**: busqué `href` sobre la página de descarga y los enlaces están en otra forma. Están publicados, son directos y no hay formulario:
+
+| qué | dónde | peso |
+|---|---|---|
+| **CAVER 3.0.3, línea de comandos** | `caver.cz/fil/download/caver30/303/caver_3.0.3.zip` | **33,10 MB** |
+| CAVER 3.0.2, línea de comandos | `.../caver30/302/caver_3.0.2.zip` | 31,76 MB |
+| plugin de PyMOL 3.0.3 | `github.com/loschmidt/caver-pymol-plugin` | fuente, sin longitud declarada |
+| openjdk 8, porque CAVER es Java | conda-forge | 88 MB |
+| pymol-open-source, en env aparte | conda-forge | 236 MB, 109 paquetes |
+
+Ninguno se acerca a los 5 GB; hay 92 GB libres.
+
+**El hallazgo que simplifica todo: la versión de línea de comandos ES la 3.0.3**, la misma que usó vollheyde2022 con el plugin, y el plugin envuelve el mismo `caver.jar`. Así que **CAVER no necesita PyMOL**, y el pipeline usa la de línea de comandos, que es lo que corresponde: un plugin de GUI no se corre desde `pipeline.sh`.
+
+**Instalado y verificado el 2026-12-08**: openjdk 8 (`1.8.0_514`) en el env `wsdgat`, y el paquete de CAVER 3.0.3 descargado y extraído — trae `caver/caver.jar` más sus jars de `lib/`, 1.160 entradas, ninguna ruta peligrosa. **PyMOL sigue haciendo falta, pero para otra cosa**: correr `super`/`align` sobre las mismas cadenas y compararse de verdad contra el 1,9 Å publicado.
+
+**Y una advertencia sobre la procedencia de los ocho parámetros, antes de cargarlos como `literatura`.** El config de ejemplo que trae CAVER ya contiene `probe_radius 0.9` y `number_of_approximating_balls 12`, que son dos de los ocho valores "publicados". Si son **defaults de CAVER**, su procedencia es `default_de_la_herramienta` y no `literatura`, y atribuirle a vollheyde2022 una decisión que no tomó sería inventar provenencia. Hay que verificarlo contra el manual, no deducirlo de que aparezcan en un ejemplo. Las claves que sí corresponden a lo publicado son `probe_radius`, `clustering_threshold`, `number_of_approximating_balls` y `starting_point_atom`; **`shell_depth`, `shell_radius` y el filtro de `input_atoms` no están en el config de ejemplo**, así que hay que confirmar cómo se escriben antes de correr.
 
 Cuando se corra: **no se elige un corte único.** Se reporta la lista de residuos que tapizan la cavidad a **4, 5 y 6 Å** y cuánto cambia entre las tres. Si cambia poco, el corte no sostiene nada y no hace falta justificarlo; si cambia mucho, el corte es un parámetro con consecuencia y va a `data/parameters.csv` con su derivación.
 

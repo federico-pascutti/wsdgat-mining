@@ -14,6 +14,10 @@ dependencies:
   - usalign        # structural superposition of two different proteins, for
                    # scripts/control_6chj: the correspondence must not come
                    # from a sequence alignment, since that is what is tested
+  - openjdk=8      # CAVER 3.0.3 is a Java tool; the command-line package is
+                   # NOT in conda, it is caver.cz/fil/download/caver30/303/
+                   # caver_3.0.3.zip (33 MB), the same version vollheyde2022
+                   # used through the PyMOL plugin, so no plugin is needed
   - fpocket        # cavity detection on 6CHJ; it holds no ligand to read a
                    # pocket off, so the cavity has to be detected. Part 2 of
                    # the pocket map, and it waits on the 6CHJ control
