@@ -771,7 +771,9 @@ def cmd_column_variability(args) -> int:
 
     fields = ["column", "literature_position", "read", "ambiguous",
               "without_data", "occupancy", "majority", "majority_fraction",
-              "n_distinct", "entropy_bits", "composition",
+              "n_distinct", "entropy_bits", "volume_entropy_bits",
+              "character_entropy_bits", "volume_mean_a3", "volume_sd_a3",
+              "volume_range_a3", "composition",
               "clades_evaluated", "clades_informative", "clades_singleton",
               "clades_fixed", "fraction_clades_fixed", "n_clade_majorities",
               "clade_entropy_bits", "clade_majorities",
@@ -790,6 +792,11 @@ def cmd_column_variability(args) -> int:
                 "majority_fraction": f"{c.majority_fraction:.4f}",
                 "n_distinct": c.n_distinct,
                 "entropy_bits": f"{c.entropy:.4f}",
+                "volume_entropy_bits": f"{c.volume_entropy:.4f}",
+                "character_entropy_bits": f"{c.character_entropy:.4f}",
+                "volume_mean_a3": f"{c.volume_mean:.1f}",
+                "volume_sd_a3": f"{c.volume_sd:.1f}",
+                "volume_range_a3": f"{c.volume_range:.1f}",
                 "composition": ";".join(f"{a}:{n}" for a, n
                                         in c.composition.most_common()),
                 "clades_evaluated": c.groups_evaluated,
@@ -826,13 +833,16 @@ def cmd_column_variability(args) -> int:
     if literature:
         lit = [c for c in cols if c.column in literature]
         print(f"\n    the {len(lit)} columns the literature positions sit in:")
-        print(f"      {'col':>6} {'position':<22} {'occup':>6} {'H':>5} "
-              f"{'n':>3} {'clades':>7} {'maj.':>5} {'Hclade':>7}")
+        print(f"      {'col':>6} {'position':<22} {'occup':>6} {'Hid':>5} "
+              f"{'Hvol':>5} {'Hcar':>5} {'sdVol':>6} {'Hclade':>7}")
         for c in sorted(lit, key=lambda c: -c.entropy):
             print(f"      {c.column:>6} {';'.join(literature[c.column]):<22} "
-                  f"{c.occupancy:>6.3f} {c.entropy:>5.2f} {c.n_distinct:>3} "
-                  f"{c.groups_evaluated:>7} {c.n_clade_majorities:>5} "
-                  f"{c.clade_entropy:>7.2f}")
+                  f"{c.occupancy:>6.3f} {c.entropy:>5.2f} "
+                  f"{c.volume_entropy:>5.2f} {c.character_entropy:>5.2f} "
+                  f"{c.volume_sd:>6.1f} {c.clade_entropy:>7.2f}")
+        print(f"      Hid = entropia de identidad; Hvol y Hcar sobre clases de "
+              f"volumen y caracter;\n      sdVol = dispersion de volumen en A^3, "
+              f"que no necesita ninguna frontera de clase")
     return 0
 
 

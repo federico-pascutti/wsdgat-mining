@@ -47,6 +47,47 @@ AMINO_ACIDS = frozenset("ACDEFGHIKLMNPQRSTVWY")
 ENTROPY_BASE = 2
 
 
+#: Residue volumes in cubic angstrom, from Zamyatnin 1972 (Prog Biophys Mol
+#: Biol 24:107-123), the values most often quoted for amino-acid volume.
+VOLUME = {
+    "G": 60.1, "A": 88.6, "S": 89.0, "C": 108.5, "D": 111.1, "P": 112.7,
+    "N": 114.1, "T": 116.1, "E": 138.4, "V": 140.0, "Q": 143.8, "H": 153.2,
+    "M": 162.9, "I": 166.7, "L": 166.7, "K": 168.6, "R": 173.4, "F": 189.9,
+    "Y": 193.6, "W": 227.8,
+}
+
+#: Volume classes, with the boundaries at the five widest gaps in the sorted
+#: list of the twenty volumes above: 60.1|88.6, 116.1|138.4, 173.4|189.9 and
+#: 193.6|227.8. Derived from the values, not chosen: the gaps are where the
+#: twenty numbers actually separate. The spread reported as `volume_sd`
+#: needs no boundary at all and is the measure to prefer; these classes
+#: exist because an entropy needs discrete states.
+VOLUME_CLASS = {
+    "G": "diminuto",
+    **{a: "chico" for a in "ASCDPNT"},
+    **{a: "medio" for a in "EVQHMILKR"},
+    **{a: "grande" for a in "FY"},
+    "W": "enorme",
+}
+
+#: Side-chain character. A convention, in the spirit of Taylor 1986 (J Theor
+#: Biol 119:205-218), and a partition because an entropy needs one: every
+#: residue is in exactly one class. Four assignments are genuinely arguable
+#: and are named here so that nobody has to guess what was done: **Y** is
+#: aromatic and also polar, and is filed as aromatic; **H** is aromatic and
+#: ionisable, and is filed as charged; **G** has no side chain to speak of
+#: and is filed as hydrophobic along with the other non-polar residues;
+#: **C** is filed as polar. Any of those four could defensibly go elsewhere,
+#: which is a reason to read this entropy beside the identity one and not
+#: instead of it.
+CHARACTER_CLASS = {
+    **{a: "hidrofobico" for a in "AVLIMPG"},
+    **{a: "polar" for a in "STNQC"},
+    **{a: "cargado" for a in "DEKRH"},
+    **{a: "aromatico" for a in "FWY"},
+}
+
+
 @dataclass
 class ColumnVariability:
     """One alignment column, counted two ways."""
@@ -103,6 +144,67 @@ class ColumnVariability:
             p = n / self.read
             h -= p * math.log(p, ENTROPY_BASE)
         return h
+
+    def _grouped_entropy(self, mapping: dict[str, str]) -> float:
+        """Entropy in bits after collapsing the residues into classes.
+
+        A pocket cares about the volume and the character of what lines it,
+        not about which of the twenty it is. Our own evidence: AtfA and Ps1
+        differ at four alcohol positions (M/F, I/L, V/I, L/F) and the
+        C12/C16 ratio does not move -- high identity entropy, almost no
+        change of volume.
+        """
+        if not self.read:
+            return 0.0
+        grouped: Counter = Counter()
+        for aa, n in self.composition.items():
+            grouped[mapping[aa]] += n
+        h = 0.0
+        for n in grouped.values():
+            p = n / self.read
+            h -= p * math.log(p, ENTROPY_BASE)
+        return h
+
+    @property
+    def volume_entropy(self) -> float:
+        """Entropy over the five volume classes."""
+        return self._grouped_entropy(VOLUME_CLASS)
+
+    @property
+    def character_entropy(self) -> float:
+        """Entropy over hydrophobic, polar, charged and aromatic."""
+        return self._grouped_entropy(CHARACTER_CLASS)
+
+    @property
+    def volume_mean(self) -> float:
+        """Mean residue volume among the identified residues, in A^3."""
+        if not self.read:
+            return 0.0
+        return sum(VOLUME[a] * n for a, n in self.composition.items()) / self.read
+
+    @property
+    def volume_sd(self) -> float:
+        """Spread of residue volume, in A^3.
+
+        The measure to prefer over `volume_entropy`: it needs no class
+        boundary, so there is no cut to justify. A column where every
+        substitution is of similar size has a small spread however many
+        different residues it shows.
+        """
+        if self.read < 2:
+            return 0.0
+        mu = self.volume_mean
+        var = sum(n * (VOLUME[a] - mu) ** 2
+                  for a, n in self.composition.items()) / self.read
+        return math.sqrt(var)
+
+    @property
+    def volume_range(self) -> float:
+        """Largest minus smallest volume observed, in A^3."""
+        if not self.composition:
+            return 0.0
+        vols = [VOLUME[a] for a in self.composition]
+        return max(vols) - min(vols)
 
     @property
     def n_clade_majorities(self) -> int:

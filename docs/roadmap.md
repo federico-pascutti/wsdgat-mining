@@ -123,8 +123,69 @@ Las reglas de siempre, en el lugar donde era más fácil romperlas: **un gap no 
 - **No hay prácticamente ninguna columna conservada fuera del motivo.** Las 6.052 columnas con entropía exactamente 0 son un artefacto de columnas casi vacías: la mediana de secuencias leídas entre ellas es **1**, solo 754 se leen en 2 o más, 63 en 5 o más, **una sola** en 50 o más y **ninguna** en 500 o más. Entre las columnas que el alineamiento contesta para al menos la mitad de la familia, **ninguna es invariante**.
 - **Las 452 columnas que varían solo entre clados son el mismo artefacto.** Ocupación mediana 0,000, mediana de 4 secuencias leídas, y **ninguna** con ocupación ≥ 50 %. Es silencio contado otra vez, no un hallazgo. La distinción entre las dos cuentas sigue siendo la correcta de hacer; en este alineamiento no produce una clase interesante.
 - **El alineamiento es abrumadoramente disperso**: de 15.769 columnas, solo **426** se leen en al menos la mitad de la familia y **239** en al menos el 90 %, para proteínas de unos 450 aa. El resto son inserciones de pocas secuencias.
-- **Y el resultado que acota la Parte 3: "varía en la familia" no discrimina nada.** Entre esas 426 columnas bien ocupadas la entropía mediana es **2,83 bits** y **352 de 426 muestran los veinte aminoácidos**. Las 16 posiciones de bolsillo de la literatura que caen ahí rankean **44 a 356 de 426** por entropía, con mediana 174: están en el medio del pelotón, y **355 columnas son más variables que la menos variable de ellas**. Un criterio de variabilidad se quedaría con casi toda la proteína, y **un ranking por variabilidad no reencontraría las posiciones de la literatura**. En la Parte 3 el trabajo lo hace la cavidad; la variabilidad es una anotación, no el filtro.
-- **Control positivo del método, y pasa:** las tres columnas del motivo HHxxxDG son las **tres menos variables** de las 426 (ranks 416, 420 y 425; entropías 0,23, 0,49 y 0,63 bits contra 2,13-3,53 de las de bolsillo). El método señala como conservado exactamente lo que está conservado.
+#### Los dos controles, y cuál de los dos importa
+
+Hay dos, dan resultados opuestos, y presentarlos juntos sin decir cuál pesa fue un error de la primera versión de esta sección.
+
+**Control A — ¿encuentra lo conservado? Pasa, y no estaba en duda.** Las tres columnas del motivo HHxxxDG son las **tres menos variables** de las 426 bien ocupadas (ranks 416, 420 y 425; entropías 0,23, 0,49 y 0,63 bits contra 2,13-3,53 de las de bolsillo). O sea que el método señala como conservado exactamente lo que está conservado. **Pero eso no era lo que había que probar**: que el motivo esté conservado se sabía antes de escribir una línea de código, y PF03007 se define alrededor de él, así que la descarga viene preseleccionada para que lo esté. Es una verificación de que la cuenta no está rota, nada más.
+
+**Control B — ¿el ranking reencuentra las posiciones de bolsillo de la literatura? FALLA, y es el que importa.** Es el control que define el uso que le vamos a dar: la Parte 3 quiere una lista de candidatas, y si el criterio no recupera las posiciones que ya se sabe que determinan selectividad, no hay razón para creer lo que proponga sobre las que no. Entre las 426 columnas bien ocupadas la entropía mediana es **2,83 bits** y **352 de 426 muestran los veinte aminoácidos**; las 16 posiciones de bolsillo de la literatura que caen ahí rankean **44 a 356 de 426**, con mediana 174. Están en el medio del pelotón, y **355 columnas son más variables que la menos variable de ellas**.
+
+**Consecuencia, y es la que manda sobre la Parte 3:** un criterio de variabilidad de identidad se quedaría con casi toda la proteína y **no reencontraría las posiciones de la literatura**. En el cruce el trabajo lo hace la cavidad; la variabilidad de identidad es una anotación, no un filtro. Lo único que podría rescatarla como filtro es que la variabilidad **fisicoquímica** rankee distinto, que es la pregunta de la sección siguiente.
+
+#### ¿Y si todo esto fuera un artefacto del alineamiento? La prueba, planteada antes del resultado
+
+**La objeción es buena y hay que descartarla antes de aceptar nada de arriba.** 426 columnas bien ocupadas de 15.769 para proteínas de ~450 aa es un alineamiento con ~97 % de huecos, y 352 de 426 columnas mostrando los veinte aminoácidos no se parece a biología, se parece a error de alineamiento. El paso 6 del pipeline usa **`mafft --auto`**, y con 12.883 secuencias `--auto` elige un algoritmo progresivo rápido y poco preciso (FFT-NS-2). Columnas mal alineadas apilan residuos no homólogos y **suben la entropía en todas partes**, lo que produciría exactamente el resultado observado: un fondo uniformemente variable en el que nada se destaca.
+
+**La prueba, y está diseñada para poder fallar:** se toma un subconjunto que cubra la diversidad —**hasta dos secuencias por sub-clado, elegidas por orden alfabético de accession, más las 22 caracterizadas: 483 secuencias**, sin muestreo aleatorio para que sea reproducible desde las tablas—, se alinea **dos veces**, con `--auto` y con **MAFFT L-INS-i** (`--maxiterate 1000 --localpair`), y se recalcula la variabilidad en los dos.
+
+**Las mismas 483 secuencias en los dos casos.** Comparar el alineamiento grande con `--auto` contra un L-INS-i de 483 confundiría el método de alineamiento con el tamaño de la muestra; alineando el mismo subconjunto de las dos formas, lo único que cambia es el método.
+
+**Y la lectura, fijada de antemano:** si en L-INS-i las posiciones de la literatura **se separan del fondo**, el resultado de hoy era del alineamiento y el Control B falla por una razón técnica que se arregla alineando mejor. Si **siguen en el medio del pelotón**, la conclusión se sostiene y es un hallazgo sobre la familia y no sobre MAFFT.
+
+**Primer resultado, las 483 con el mismo `--auto`:** el ancho baja de 15.769 a **2.305 columnas** y las bien ocupadas pasan del 2,7 % al 19,0 % del ancho, lo que confirma que la dispersión extrema del alineamiento grande viene de inserciones de pocas secuencias entre 12.883. Y una corrección a la objeción: **"352 de 426 columnas con los veinte aminoácidos" era efecto del tamaño de la muestra, no error de alineamiento.** Con las mismas 483 secuencias y el mismo algoritmo son **13 de 437 columnas (3 %)**. Con 12.883 secuencias se ven los veinte en casi cualquier columna variable simplemente porque se muestreó 12.883 veces; **`n_distinct` no es comparable entre alineamientos de distinto tamaño** y hay que leer la entropía, que sí pondera frecuencias.
+
+**Resultado de L-INS-i, corrido el 2026-12-08: el Control B sigue fallando, así que la conclusión se sostiene y es un hallazgo sobre la familia y no sobre MAFFT.** L-INS-i tardó **1.037 s** contra 58 s de `--auto` (688 MB contra 527 MB de RSS) y produjo un alineamiento claramente más compacto: **1.856 columnas contra 2.305**, con el 24,5 % del ancho bien ocupado contra el 19,0 %. Alineó mejor, y las posiciones de la literatura no se movieron del medio del pelotón.
+
+Percentil de la mediana de las posiciones de bolsillo, en los tres alineamientos:
+
+| métrica | 12.883, `--auto` | 483, `--auto` | 483, **L-INS-i** |
+|---|---|---|---|
+| identidad | 40,8 % | 51,7 % | **52,6 %** |
+| volumen | 23,5 % | 18,5 % | **29,3 %** |
+| carácter | 59,9 % | 72,1 % | **66,5 %** |
+| dispersión de volumen | 30,5 % | 27,2 % | **24,9 %** |
+
+**Y el detalle que cierra el mecanismo que la objeción proponía:** si el alineamiento rápido estuviera apilando residuos no homólogos y subiendo la entropía en todas partes, un alineamiento mejor debería **bajar** la entropía de fondo. Sobre las mismas 483 secuencias la mediana del fondo **subió**, de 2,83 bits con `--auto` a **2,95 con L-INS-i**. No hay inflación de entropía que corregir: esta familia es así de variable en las columnas que el alineamiento contesta para la mayoría de sus miembros.
+
+Queda en pie, eso sí, que el alineamiento del pipeline es `--auto` sobre 12.883 secuencias y que L-INS-i no escala a ese tamaño: 1.037 s para 483 secuencias, y el costo del alineamiento de pares crece con el cuadrado del número de secuencias. Que el resultado no dependa del algoritmo **en una muestra de 483 que cubre la diversidad** es la evidencia que se puede tener hoy, y es la que hay. No es una demostración de que no dependa de él en las 12.883.
+
+#### La variabilidad fisicoquímica, que es la pregunta que puede rescatar el filtro
+
+A un bolsillo le importan el volumen y el carácter de la cadena lateral, no cuál de los veinte es. La evidencia es propia: **AtfA y Ps1 difieren en cuatro posiciones de alcohol —M/F, I/L, V/I, L/F— y la razón C12/C16 no se mueve.** Entropía de identidad alta, cambio de volumen casi nulo. Una métrica de identidad cuenta esas cuatro como variación plena; una de volumen no.
+
+Así que cada columna lleva ahora, al lado de la entropía de identidad: **entropía sobre cinco clases de volumen**, **entropía sobre cuatro clases de carácter** (hidrofóbico, polar, cargado, aromático), y **la dispersión de volumen en Å³**, que es la medida a preferir porque **no necesita ninguna frontera de clase** y por lo tanto no hay corte que justificar. Los volúmenes son los de Zamyatnin 1972; las fronteras de clase están en los cinco huecos más anchos de la lista ordenada de los veinte valores, o sea donde esos números se separan de verdad y no en cifras redondas elegidas a mano; las cuatro clases de carácter las fijó el dueño del proyecto y la asignación sigue a Taylor 1986, con los cuatro casos discutibles nombrados en el docstring (Y como aromático aunque también es polar, H como cargado, G como hidrofóbico, C como polar). Las cuatro constantes tienen fila en `data/parameters.csv`.
+
+Comprobación de que las métricas hacen lo que se espera: una columna M/F/I/L —el caso de AtfA contra Ps1— da entropía de identidad **2,00** bits y de volumen **0,81**, con dispersión de **10,7 Å³**; una columna G/W/D/K da la misma identidad **2,00** y volumen **2,00**, con dispersión de **62,7 Å³**. La métrica de identidad no las distingue y las fisicoquímicas sí.
+
+**¿Rankean distinto las posiciones de la literatura? Sí, y el volumen es la mejor de las cuatro. Pero no rescata el filtro.** Percentil de la mediana de las 16 posiciones de bolsillo que caen entre las 426 columnas bien ocupadas, por cada métrica:
+
+| métrica | mediana del fondo | ranks del bolsillo | percentil de la mediana |
+|---|---|---|---|
+| identidad | 2,83 bits | 44-356 | **40,8 %** |
+| **volumen** | 1,15 bits | **6-283** | **23,5 %** |
+| dispersión de volumen | 28,9 Å³ | 14-316 | 30,5 % |
+| carácter | 1,16 bits | 56-377 | **59,9 %** |
+
+Tres cosas que salen de ahí:
+
+1. **El volumen mejora, del percentil 41 al 23,5.** Es la señal que la métrica de identidad estaba diluyendo, y confirma tu razonamiento sobre AtfA y Ps1. Pero **sigue habiendo 100 de 426 columnas más variables en volumen que la posición de bolsillo mediana**: mejora el ranking, no separa las clases.
+2. **Por carácter las posiciones de bolsillo son MENOS variables que el fondo** (percentil 59,9, al otro lado de la mediana). Es interpretable y tiene sentido físico: un bolsillo hidrofóbico se mantiene hidrofóbico, lo que varía es el tamaño de lo que lo tapiza. La firma observada no es "variable", es **varía en volumen y se conserva en carácter**.
+3. **Y esa firma tampoco funciona como criterio.** Cruzando "entropía de volumen por encima de la mediana del bolsillo" con "entropía de carácter por debajo de la mediana del fondo" quedan 16 columnas de 426, y **capturan solo 3 de las 16 conocidas**. Las distribuciones se solapan demasiado: las medianas difieren (volumen 1,37 contra 1,15; carácter 1,09 contra 1,16) y los rangos se montan casi por completo.
+
+**Y una advertencia de método sobre el punto 3, porque es el error en el que este tipo de análisis se cae:** ese cruce se eligió **después** de ver dónde caen las 16 y usando su propia mediana como corte. Es ajuste al conjunto de control y **no se puede reportar como poder predictivo**; vale como descripción de la firma y nada más. No hay un score combinado en el código, y no lo va a haber mientras el conjunto de control sean 16 posiciones de una sola proteína: ajustar dos cortes sobre 16 observaciones es el problema del clasificador que `CLAUDE.md` prohíbe, otra vez.
+
+**Conclusión: ninguna métrica de variabilidad, ni de identidad ni fisicoquímica, separa las posiciones de bolsillo del fondo en esta familia, y no es artefacto del alineamiento.** El Control B falla con las cuatro métricas, en los tres alineamientos y con el algoritmo preciso. La variabilidad entra en la Parte 3 como anotación y no como filtro, y quien quiera usarla como filtro tiene que explicar por qué, contra esta medición.
 
 El deliverable chico es `data/derived/column_variability_literature.tsv`, las 21 columnas donde caen las 24 posiciones de la literatura (21 y no 24 porque A360 de Ma1 y G355 de AtfA comparten columna, y lo mismo los pares del motivo). La tabla completa de 15.769 filas queda en `results/17_column_variability.tsv`, que es material de trabajo. **Ningún umbral de entropía ni de ocupación existe en el código**: los cortes de 50 % y 90 % de arriba son estratos para leer la distribución, no filtros, y no hay fila para ellos en `data/parameters.csv` porque no deciden nada.
 
@@ -134,13 +195,29 @@ El deliverable chico es `data/derived/column_variability_literature.tsv`, las 21
 
 Cuando se corra: **no se elige un corte único.** Se reporta la lista de residuos que tapizan la cavidad a **4, 5 y 6 Å** y cuánto cambia entre las tres. Si cambia poco, el corte no sostiene nada y no hace falta justificarlo; si cambia mucho, el corte es un parámetro con consecuencia y va a `data/parameters.csv` con su derivación.
 
+#### El control de fpocket, escrito ANTES de correrlo
+
+Esto queda fijado acá para que no se pueda ajustar después de ver el resultado, que es la forma en que este tipo de análisis se rompe.
+
+**6CHJ es apo**, así que fpocket va a devolver **varias** cavidades, y rankearlas no es trivial: su puntaje combina descriptores geométricos y fisicoquímicos y no sabe nada de este sustrato. Por eso:
+
+> **La cavidad que se use TIENE que contener las 18 posiciones de bolsillo de la literatura.** Si la cavidad mejor rankeada por fpocket no las contiene, **la detección está mal y no hay nada que cruzar.**
+
+Y las reglas de cómo se resuelve ese caso, decididas de antemano:
+
+1. **Si la mejor rankeada las contiene**, se usa y se reporta su ranking y su puntaje.
+2. **Si no las contiene pero otra sí**, se usa esa, y se reporta explícitamente **que no era la mejor rankeada, cuál era su puesto y cuál su puntaje**. Elegir la cavidad que contiene lo que se quería encontrar es legítimo solo si queda dicho que se hizo eso; presentarla como "la cavidad que detectó fpocket" sería ocultar el paso.
+3. **Si ninguna cavidad las contiene**, se para. No se baja el criterio, no se unen dos cavidades y no se amplía el radio hasta que entren. Se reporta que la detección falló sobre esta estructura y la Parte 3 no se hace.
+4. **Las 18 no se cuentan sobre los lazos que el cristal no resuelve.** Las 18 están todas resueltas en 6CHJ con cadena lateral completa (verificado el 2026-12-08), así que el control es exigible sobre las 18 enteras y no hay excusa de dato faltante para ninguna.
+5. **El criterio de "contiene" se fija antes**: la posición está entre los residuos que fpocket lista como tapizantes de esa cavidad, con el mismo corte de distancia con el que se reporta la lista. Se reporta a 4, 5 y 6 Å, así que el control se evalúa en los tres y se dice en cuáles pasa.
+
 **Los lazos que 6CHJ no resuelve van marcados como no determinables, nunca omitidos:** 169-189, 217-224 y 296-307, 42 residuos de 455, y el último pegado a F292. Donde el cristal calla no se puede afirmar si el residuo tapiza la cavidad ni si no, que es la misma regla que `sin_dato` en el alineamiento aplicada a la estructura. Omitirlos los convertiría en "no tapiza", que es un dato faltante presentado como medido.
 
 **Esta parte no empieza hasta que pase el control de `scripts/control_6chj/`.** Una cavidad leída de una estructura que nadie verificó no tiene respaldo, y si la predicción no reproduce el bolsillo de Ma1 nada de lo que salga de acá significa algo.
 
 ### Parte 3 — el cruce, y el esquema que no se negocia
 
-La lista de candidatas a determinante de selectividad es **tapiza el bolsillo Y varía en la familia**, ordenada, con: posición en Ma1, distancia a la cavidad, variabilidad cruda, variabilidad por clado, ocupación, y si ya tiene efecto medido. Las que ya lo tienen son el control de que el método encuentra lo que debe: **si las 24 de la literatura no aparecen en la lista, el criterio está mal.**
+La lista de candidatas a determinante de selectividad es **tapiza el bolsillo Y varía en la familia** (con la variabilidad como anotación y no como filtro, por el Control B de la Parte 1), ordenada, con: posición en Ma1, distancia a la cavidad, variabilidad cruda, variabilidad por clado, ocupación, y si ya tiene efecto medido. Las que ya lo tienen son el control de que el método encuentra lo que debe: **si las 24 de la literatura no aparecen en la lista, el criterio está mal.**
 
 **Y el esquema, que es lo que hace que la tabla siga siendo legible en seis meses:** una posición propuesta desde la estructura **no tiene efecto medido**. Lleva `effect = ninguno` y `evidence = candidata_estructural_nunca_medida`, contra `evidence = medida_en_laboratorio` de las que alguien midió. `wsdgat.pocket.validate_candidates` **rechaza** una candidata estructural que traiga `cuantificado`, que traiga `solo_posicion_mutada` (nadie la mutó), que traiga un `effect_detail` (no hay medición que detallar) o que cite un `source_id` (ningún paper la reporta: la propuso este pipeline). Hay un test por cada uno de esos cuatro casos. **Es generación de hipótesis para la etapa 4, no evidencia**, y `key_positions.tsv` ya lleva la columna `evidence` aunque hoy todas sus filas sean medidas, para que una candidata estructural no pueda llegar sin etiqueta.
 
