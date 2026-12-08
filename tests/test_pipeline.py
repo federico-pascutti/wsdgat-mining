@@ -653,6 +653,97 @@ def test_a_condition_that_could_not_be_computed_is_recorded_as_such(tmp_path):
     assert "untrimmed" in meta
 
 
+# ------------------------------------------- the one-row-per-position summary ---
+def test_the_residue_table_is_a_full_grid_and_a_short_one_is_an_error(tmp_path):
+    """Silence is a `sin_dato` row, never a missing one, so the table has
+    exactly n_positions x n_sequences rows. Anything less is a discard
+    nobody announced, which is the one failure that cannot be seen by
+    reading the file."""
+    from wsdgat.cli import main
+    ref = random_seq(420)
+    aln = tmp_path / "aln.fasta"
+    aln.write_text(f">Q8GGG1\n{ref}\n>ENV1\n{ref}\n>ENV2\n{'-' * 420}\n")
+    out = tmp_path / "res.tsv"
+    assert main(["map-residues", str(aln), "-o", str(out)]) == 0
+    lines = out.read_text().splitlines()
+    head = lines[0].split("\t")
+    rows = [dict(zip(head, l.split("\t"))) for l in lines[1:]]
+    n_positions = len({(r["enzyme_id"], r["reference_position"]) for r in rows})
+    assert len(rows) == n_positions * 3, (len(rows), n_positions)
+
+    summary = tmp_path / "key.tsv"
+    assert main(["key-positions", str(out), "-o", str(summary)]) == 0
+    assert len(summary.read_text().splitlines()) == n_positions + 1
+
+    # Drop one row and the summary must refuse to be written.
+    short = tmp_path / "short.tsv"
+    short.write_text("\n".join(lines[:-1]) + "\n")
+    assert main(["key-positions", str(short), "-o", str(tmp_path / "x.tsv")]) == 1
+    assert not (tmp_path / "x.tsv").exists()
+
+
+def test_a_quantified_effect_is_not_the_same_as_a_mutated_position(tmp_path):
+    """What stage 2 can claim depends on this difference. A144F has a number
+    with a unit; the pocket survey of mancipe2022 has a mutant and no
+    magnitude, which says the position matters in one scaffold and no more.
+    A qualitative "shifts the profile" is not a magnitude."""
+    from wsdgat import curated
+    from wsdgat.cli import _effect_of
+    data = curated.load()
+    assert _effect_of(data, "ma1_maquaeolei", 144)[0] == "cuantificado"
+    assert _effect_of(data, "ma1_maquaeolei", 25)[0] == "cuantificado"
+    # barney2013 reports a direction for A360, never a number.
+    assert _effect_of(data, "ma1_maquaeolei", 360)[0] == "solo_posicion_mutada"
+    assert _effect_of(data, "ma1_maquaeolei", 356)[0] == "solo_posicion_mutada"
+    assert _effect_of(data, "ma1_maquaeolei", 1)[0] == "ninguno"
+
+
+# ------------------------------------------------------------ motif census ---
+def test_the_motif_census_reads_columns_and_does_not_match_a_pattern(tmp_path):
+    """A pattern can only find what it was written to allow, so it cannot
+    discover a variant. The census reads the seven columns the reference's
+    motif occupies and counts whatever is there, including heptapeptides no
+    pattern in motif.py would accept."""
+    from wsdgat.cli import main
+    head = random_seq(134)
+    tail = random_seq(314)
+    seqs = {
+        "A1TX06": head + "HHSLVDG" + tail,      # Ma1, the reference
+        "ENV1": head + "HHSLVDG" + tail,        # canonical
+        "ENV2": head + "WWSLVKK" + tail,        # no pattern allows this
+        "ENV3": head + "HQALING" + tail,        # Tgs3's, which is reported
+    }
+    aln = tmp_path / "aln.fasta"
+    aln.write_text("".join(f">{k}\n{v}\n" for k, v in seqs.items()))
+    out, var = tmp_path / "census.tsv", tmp_path / "var.tsv"
+    assert main(["motif-census", str(aln), "-o", str(out),
+                 "--variants", str(var)]) == 0
+    rows = {r.split("\t")[0]: r.split("\t")
+            for r in out.read_text().splitlines()[1:]}
+    assert "WWSLVKK" in rows, sorted(rows)
+    assert rows["WWSLVKK"][1] == "WW-KK" and rows["WWSLVKK"][4] == "no"
+    assert rows["HQALING"][1] == "HQ-NG" and rows["HQALING"][4] == "si"
+    assert rows["HHSLVDG"][2] == "2"
+    names = [l.split("\t")[0] for l in var.read_text().splitlines()[1:]]
+    assert sorted(names) == ["ENV2", "ENV3"]   # the canonical two are not variants
+
+
+def test_a_gap_in_the_motif_columns_is_not_a_variant(tmp_path):
+    """The gap rule again: a sequence the alignment is silent about at the
+    motif is sin_dato, counted apart. Calling it a variant would invent an
+    unreported motif out of missing data."""
+    from wsdgat.cli import main
+    head = random_seq(134)
+    tail = random_seq(314)
+    aln = tmp_path / "aln.fasta"
+    aln.write_text(f">A1TX06\n{head}HHSLVDG{tail}\n"
+                   f">ENV1\n{head}HH---DG{tail}\n")
+    out = tmp_path / "census.tsv"
+    assert main(["motif-census", str(aln), "-o", str(out)]) == 0
+    rows = [r.split("\t")[0] for r in out.read_text().splitlines()[1:]]
+    assert rows == ["HHSLVDG"], rows
+
+
 # -------------------------------------------------------- clade figures ---
 def test_a_clade_figure_never_shows_branch_support():
     """The figures are informative. Drawing the support FastTree writes on

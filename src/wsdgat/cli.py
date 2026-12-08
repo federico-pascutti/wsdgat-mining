@@ -21,7 +21,7 @@ from .figure import clade_svg, not_drawn_svg
 from .mapping import (Condition, compare_conditions, map_position,
                       read_alignment, read_column_map, residue_to_column)
 from . import motif as motif_module
-from .motif import KEPT_CHARACTERIZED, motif_class, screen
+from .motif import KEPT_CHARACTERIZED, find_motif, motif_class, screen
 from .provenance import read_table, write_table
 
 
@@ -246,6 +246,16 @@ def cmd_map_residues(args) -> int:
         print("error: no reference sequence from the curated set is in the alignment",
               file=sys.stderr)
         return 1
+    # The table is a full grid and nothing is ever dropped from it: a sequence
+    # the alignment is silent about is a `sin_dato` row, not a missing one. So
+    # the row count is the product, and anything less is a silent discard —
+    # exactly the failure this check exists to make loud.
+    expected = len(positions) * len(aln)
+    if len(rows) != expected:
+        print(f"error: {len(rows)} rows for {len(positions)} positions x "
+              f"{len(aln)} sequences; expected {expected}. Something was "
+              f"dropped without saying so", file=sys.stderr)
+        return 1
     with open(args.output, "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
         w.writerow(["enzyme_id", "reference_accession", "reference_position", "region",
@@ -389,6 +399,278 @@ def cmd_position_stability(args) -> int:
         if not computed:
             print(f"    condition {name} was NOT computed: {note}")
     print(f"    condition status -> {meta}")
+    return 0
+
+
+def _effect_of(data, enzyme_id: str, position: int) -> tuple[str, list[str]]:
+    """How much the literature actually says about one position.
+
+    Three values, and the difference between them decides what stage 2 can
+    claim. `cuantificado`: at least one mutant at this position has a number
+    with a unit. `solo_posicion_mutada`: somebody mutated it and reported a
+    direction or nothing at all, which says the position matters in that one
+    scaffold and no more. `ninguno`: the position is named but no mutant
+    exists. A qualitative "shifts the profile" is not a magnitude.
+    """
+    muts = [r for r in data.mutations
+            if r["enzyme_id"] == enzyme_id and int(r["position"]) == position]
+    if not muts:
+        return "ninguno", []
+    quantified = [f"{r['mutation']} = {r['magnitude']} {r['unit']}".strip()
+                  for r in muts if r["magnitude"].strip() and r["unit"].strip()]
+    if quantified:
+        return "cuantificado", quantified
+    return "solo_posicion_mutada", [r["mutation"] for r in muts]
+
+
+def _motif_class(m: str) -> str:
+    """The four constrained residues of HHxxxDG, as `HH-DG`.
+
+    The three middle positions are not part of it: nothing constrains them,
+    and folding them in would turn every ordinary sequence into its own
+    variant.
+    """
+    return f"{m[0]}{m[1]}-{m[5]}{m[6]}"
+
+
+#: The motif patterns a characterized enzyme is known to carry, keyed on the
+#: four constrained positions. Anything else found in the family is a new
+#: observation, not a known one, and is reported as unreported rather than
+#: quietly folded into the canonical class.
+REPORTED_MOTIF = {
+    "HH-DG": "canonical; most characterized members (rottig2013, Table 1)",
+    "HQ-NG": "Tgs3 of M. tuberculosis (HQALING): second histidine -> glutamine "
+             "and aspartate -> asparagine, with DGAT activity anyway "
+             "(rottig2013, Table 1)",
+    "DH-DG": "Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate "
+             "(arabolaza2008)",
+    "HH-DA": "MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine "
+             "-> alanine (holtzapple2007)",
+}
+
+
+def cmd_motif_census(args) -> int:
+    """What the whole family has where the catalytic motif sits.
+
+    This is mining, not quality control. Röttig & Steinbüchel 2013 report the
+    motif modified in 3 of 15 characterized homologues, Tgs3 among them with
+    the second histidine replaced by glutamine and DGAT activity anyway. That
+    is a finding about 15 proteins. The same question asked of every PF03007
+    protein in UniProt is a different and bigger result, and it is the reason
+    the motif is recorded and never used as a filter.
+
+    The seven residues are read off the alignment at the columns the
+    reference's motif occupies, not by matching a pattern: a pattern can only
+    find what it was written to allow, so it cannot discover a variant. A
+    sequence with a gap in any of the seven columns is `sin_dato` and is
+    counted apart — the alignment says nothing there, which is not the same
+    as an unusual residue.
+    """
+    aln = read_alignment(args.alignment)
+    data = curated.load(args.data_dir)
+    prov = ({r.accession: r for r in read_table(args.provenance)}
+            if args.provenance else {})
+
+    ref = next((a for a in sorted(data.accessions(args.reference)) if a in aln), None)
+    if ref is None:
+        print(f"error: no accession of {args.reference} is in the alignment",
+              file=sys.stderr)
+        return 1
+    hits = find_motif(aln[ref].replace("-", "").replace(".", ""))
+    if not hits:
+        print(f"error: {args.reference} ({ref}) has no motif to read the columns "
+              f"from", file=sys.stderr)
+        return 1
+    hit = hits[0]
+    # 1-based residue numbers of the seven motif positions in the reference.
+    span = [hit.start + 1 + i for i in range(len(hit.matched))]
+    columns = [residue_to_column(aln[ref], n) for n in span]
+    print(f"    motif columns from {args.reference} ({ref}) {hit.matched} at "
+          f"{span[0]}-{span[-1]} -> alignment columns "
+          f"{', '.join(str(c + 1) for c in columns)}")
+
+    observed: dict[str, str] = {}
+    for sid, seq in aln.items():
+        observed[sid] = "".join(
+            seq[c] if c < len(seq) and seq[c] not in "-." else "-" for c in columns)
+
+    full = {s: m for s, m in observed.items() if "-" not in m}
+    partial = {s: m for s, m in observed.items() if "-" in m}
+    counts = Counter(full.values())
+    by_class: Counter = Counter()
+    for m, n in counts.items():
+        by_class[_motif_class(m)] += n
+
+    with open(args.output, "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(["motif", "constrained_positions", "sequences",
+                    "fraction_of_read", "reported_in_the_literature",
+                    "reference"])
+        for m, n in counts.most_common():
+            key = _motif_class(m)
+            w.writerow([m, key, n, f"{n / len(full):.5f}",
+                        "si" if key in REPORTED_MOTIF else "no",
+                        REPORTED_MOTIF.get(key, "")])
+    print(f"    {len(counts)} distinct motifs over {len(full)} sequences read "
+          f"-> {args.output}")
+    print(f"    {len(partial)} sequences have a gap in at least one of the seven "
+          f"columns: sin_dato, counted apart and not called a variant")
+    for key in sorted(by_class, key=lambda k: -by_class[k])[:args.show]:
+        n = by_class[key]
+        print(f"      {key:<6} {n:6d} = {n / len(full):6.2%}  "
+              f"{REPORTED_MOTIF.get(key, 'NOT reported in the literature')}")
+    known_n = sum(n for k, n in by_class.items() if k in REPORTED_MOTIF)
+    print(f"    {known_n} of {len(full)} sequences ({known_n / len(full):.2%}) "
+          f"carry one of the {len(REPORTED_MOTIF)} patterns a characterized "
+          f"enzyme is known to have; {len(full) - known_n} do not")
+    # Position by position, because the motif is four constraints, not one.
+    for name, expect, col in [("1, first H", "H", 0), ("2, second H", "H", 1),
+                              ("6, D", "D", 5), ("7, G", "G", 6)]:
+        c = Counter(m[col] for m in full.values())
+        other = sum(n for a, n in c.items() if a != expect)
+        rest = ", ".join(f"{a}:{n}" for a, n in c.most_common(6) if a != expect)
+        print(f"      position {name}: {c[expect]} {expect} "
+              f"({c[expect] / len(full):.2%}), {other} something else ({rest})")
+
+    # Everything that is not the canonical HH, sequence by sequence, so an
+    # unreported variant can be looked up rather than believed.
+    odd = sorted((s, m) for s, m in full.items()
+                 if _motif_class(m) != "HH-DG")
+    if args.variants:
+        with open(args.variants, "w", newline="") as fh:
+            w = csv.writer(fh, delimiter="\t")
+            w.writerow(["sequence", "motif", "constrained_positions",
+                        "reported_in_the_literature", "organism",
+                        "provenance_tag", "characterized"])
+            known = {a: e["enzyme_id"] for e in data.enzymes
+                     for a in data.accessions(e["enzyme_id"])}
+            for s, m in odd:
+                rec = prov.get(s)
+                w.writerow([s, m, _motif_class(m),
+                            "si" if _motif_class(m) in REPORTED_MOTIF else "no",
+                            rec.organism if rec else "", rec.tag() if rec else "",
+                            known.get(s, "")])
+        print(f"    {len(odd)} sequences that are not canonical HHxxxDG "
+              f"-> {args.variants}")
+    unreported = Counter(m for _, m in odd
+                         if _motif_class(m) not in REPORTED_MOTIF)
+    if unreported:
+        print(f"    {sum(unreported.values())} sequences carry a pattern the "
+              f"literature does not report, in {len(unreported)} variants:")
+        for m, n in unreported.most_common(args.show):
+            orgs = [prov[s].organism for s, mm in odd
+                    if mm == m and s in prov and prov[s].organism]
+            print(f"      {m}  {n:5d}  {', '.join(sorted(set(orgs))[:3]) or 'organism unknown'}")
+    return 0
+
+
+def cmd_key_positions(args) -> int:
+    """One row per literature position: the summary that is the finding.
+
+    `09_key_residues.tsv` is 55 MB of working material, one row per sequence
+    per position. What can be read and argued over is this: nineteen rows,
+    each saying what the position is, who measured it, how much of the
+    family the alignment answers for there, what residues were seen, and
+    whether the position survives the trimming conditions.
+
+    It also checks the big table is complete. The table is a full grid —
+    silence is a `sin_dato` row, never a missing one — so every position
+    must have exactly as many rows as there are sequences. Fewer means
+    something was dropped without saying so.
+    """
+    stable: dict[tuple[str, str], str] = {}
+    if args.stability:
+        for r in csv.DictReader(open(args.stability), delimiter="\t"):
+            stable[(r["enzyme_id"], r["position"])] = r["usable"]
+
+    seen: dict[tuple[str, str], dict] = {}
+    counts: dict[tuple[str, str], Counter] = {}
+    sequences: set[str] = set()
+    with open(args.residues) as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            key = (r["enzyme_id"], r["reference_position"])
+            seen.setdefault(key, r)
+            counts.setdefault(key, Counter())[r["scope"]] += 1
+            sequences.add(r["sequence"])
+
+    if not seen:
+        print(f"error: {args.residues} holds no rows", file=sys.stderr)
+        return 1
+    # The number of sequences is not counted from the rows: that would be
+    # circular, since a dropped row takes its sequence with it. Every row
+    # carries sequences_read + sequences_without_data, which is the size of
+    # the alignment the table was built from, so the file states what it
+    # should contain and can be checked against itself.
+    bad, totals = [], set()
+    for key, c in counts.items():
+        r = seen[key]
+        declared = int(r["sequences_read"]) + int(r["sequences_without_data"])
+        totals.add(declared)
+        if sum(c.values()) != declared:
+            bad.append(f"{key[0]} {key[1]}: {sum(c.values())} rows, but the row "
+                       f"itself declares {declared} sequences")
+        if c["leida"] != int(r["sequences_read"]):
+            bad.append(f"{key[0]} {key[1]}: {c['leida']} rows say leida, but the "
+                       f"row declares {r['sequences_read']} read")
+    if len(totals) > 1:
+        bad.append(f"the positions disagree on how many sequences there are: "
+                   f"{sorted(totals)}")
+    n_seq = max(totals) if totals else 0
+    if len(sequences) != n_seq:
+        bad.append(f"{len(sequences)} distinct sequences for {n_seq} declared")
+    if bad:
+        print("error: the residue table is not complete; something was dropped "
+              "without saying so:", file=sys.stderr)
+        for b in bad:
+            print(f"    {b}", file=sys.stderr)
+        return 1
+
+    data = curated.load(args.data_dir)
+    rows = []
+    for (enzyme_id, label), r in seen.items():
+        effect, detail = _effect_of(data, enzyme_id, int(label[1:]))
+        motif = "motif" in r["region"]
+        rows.append({
+            "position": label,
+            "reference_enzyme": enzyme_id,
+            "reference_accession": r["reference_accession"],
+            "source_id": r["source_id"],
+            "role": "motivo" if motif else "bolsillo",
+            "region": r["region"],
+            "effect": effect,
+            "effect_detail": "; ".join(detail),
+            "n_leida": counts[(enzyme_id, label)]["leida"],
+            "n_sin_dato": counts[(enzyme_id, label)]["sin_dato"],
+            "occupancy": r["fraction_read"],
+            "residues_among_read": r["composition_among_read"],
+            "stable_across_trimmings": {"True": "si", "False": "no"}.get(
+                stable.get((enzyme_id, label), ""), "sin probar"),
+        })
+    rows.sort(key=lambda d: (-float(d["occupancy"]), d["position"]))
+
+    with open(args.output, "w", newline="") as fh:
+        w = csv.DictWriter(fh, delimiter="\t", fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    print(f"    {len(rows)} positions x {n_seq} sequences in {args.residues}, "
+          f"complete -> {args.output}")
+
+    # The list stage 2 can work with today, and nothing is widened to fill it.
+    short = [d for d in rows
+             if d["role"] == "bolsillo" and d["effect"] == "cuantificado"]
+    print(f"    {len(short)} of {len(rows)} positions are both outside the motif "
+          f"and carry a quantified effect:")
+    for d in short:
+        print(f"      {d['reference_enzyme'].split('_')[0]} {d['position']}: "
+              f"{float(d['occupancy']):.1%} read, {d['region']}, "
+              f"{d['source_id']} ({d['effect_detail']})")
+    only_position = [d for d in rows if d["effect"] == "solo_posicion_mutada"]
+    print(f"    {len(only_position)} positions have a mutant but no magnitude: "
+          f"the position is known to matter in one scaffold and no more")
+    if len(short) < 5:
+        print("    fewer than five: that is the ceiling on what stage 2 can say "
+              "today, and it is a limit of the literature, not of this pipeline "
+              "(see docs/roadmap.md)")
     return 0
 
 
@@ -717,6 +999,32 @@ def main(argv=None) -> int:
     ps.add_argument("--data-dir", default=None)
     ps.add_argument("-o", "--output", default="position_stability.tsv")
     ps.set_defaults(func=cmd_position_stability)
+
+    kp = sub.add_parser("key-positions",
+                        help="one row per literature position: the summary of "
+                             "the residue table, and a completeness check on it")
+    kp.add_argument("residues", help="the residue table, 09_key_residues.tsv")
+    kp.add_argument("--stability", default=None,
+                    help="13_position_stability.tsv, for the stable column")
+    kp.add_argument("--data-dir", default=None)
+    kp.add_argument("-o", "--output", default="key_positions.tsv")
+    kp.set_defaults(func=cmd_key_positions)
+
+    mc = sub.add_parser("motif-census",
+                        help="what the whole family has where the catalytic "
+                             "motif sits; mining, not quality control")
+    mc.add_argument("alignment", help="the untrimmed alignment")
+    mc.add_argument("--reference", default="ma1_maquaeolei",
+                    help="the enzyme whose motif fixes the columns to read")
+    mc.add_argument("--provenance", default=None)
+    mc.add_argument("--variants", default=None,
+                    help="write every sequence without the canonical HH here")
+    mc.add_argument("--show", type=int, default=20,
+                    help="how many unreported variants to print; the file holds "
+                         "all of them either way")
+    mc.add_argument("--data-dir", default=None)
+    mc.add_argument("-o", "--output", default="motif_census.tsv")
+    mc.set_defaults(func=cmd_motif_census)
 
     c = sub.add_parser("clades", help="nested clades around each characterized enzyme")
     c.add_argument("tree", help="Newick tree over the representatives")

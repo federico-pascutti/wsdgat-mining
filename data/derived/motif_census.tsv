@@ -1,0 +1,940 @@
+motif	constrained_positions	sequences	fraction_of_read	reported_in_the_literature	reference
+HHSLGDG	HH-DG	1344	0.10478	si	canonical; most characterized members (rottig2013, Table 1)
+HHALGDG	HH-DG	1092	0.08513	si	canonical; most characterized members (rottig2013, Table 1)
+HHALADG	HH-DG	952	0.07422	si	canonical; most characterized members (rottig2013, Table 1)
+HHAAVDG	HH-DG	359	0.02799	si	canonical; most characterized members (rottig2013, Table 1)
+HHCIADG	HH-DG	343	0.02674	si	canonical; most characterized members (rottig2013, Table 1)
+HHAAIDG	HH-DG	307	0.02393	si	canonical; most characterized members (rottig2013, Table 1)
+HHALVDG	HH-DG	273	0.02128	si	canonical; most characterized members (rottig2013, Table 1)
+HHSIGDG	HH-DG	270	0.02105	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLVDG	HH-DG	220	0.01715	si	canonical; most characterized members (rottig2013, Table 1)
+HHALTDG	HH-DG	217	0.01692	si	canonical; most characterized members (rottig2013, Table 1)
+HHALIDG	HH-DG	213	0.01661	si	canonical; most characterized members (rottig2013, Table 1)
+SHAVTDG	SH-DG	171	0.01333	no	
+HQALVDG	HQ-DG	157	0.01224	no	
+HHVLADG	HH-DG	143	0.01115	si	canonical; most characterized members (rottig2013, Table 1)
+HHAMVDG	HH-DG	137	0.01068	si	canonical; most characterized members (rottig2013, Table 1)
+HHALLDG	HH-DG	127	0.00990	si	canonical; most characterized members (rottig2013, Table 1)
+HHAVADG	HH-DG	124	0.00967	si	canonical; most characterized members (rottig2013, Table 1)
+HHSVGDG	HH-DG	121	0.00943	si	canonical; most characterized members (rottig2013, Table 1)
+HHALMDG	HH-DG	119	0.00928	si	canonical; most characterized members (rottig2013, Table 1)
+HHCYADG	HH-DG	117	0.00912	si	canonical; most characterized members (rottig2013, Table 1)
+HQAMVDG	HQ-DG	116	0.00904	no	
+HQALVNG	HQ-NG	112	0.00873	si	Tgs3 of M. tuberculosis (HQALING): second histidine -> glutamine and aspartate -> asparagine, with DGAT activity anyway (rottig2013, Table 1)
+HHAIVDG	HH-DG	109	0.00850	si	canonical; most characterized members (rottig2013, Table 1)
+HHCMADG	HH-DG	107	0.00834	si	canonical; most characterized members (rottig2013, Table 1)
+HHCMVDG	HH-DG	105	0.00819	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLIDG	HH-DG	103	0.00803	si	canonical; most characterized members (rottig2013, Table 1)
+HHAGVDG	HH-DG	100	0.00780	si	canonical; most characterized members (rottig2013, Table 1)
+HSALVDG	HS-DG	100	0.00780	no	
+HHASVDG	HH-DG	94	0.00733	si	canonical; most characterized members (rottig2013, Table 1)
+HHAIGDG	HH-DG	86	0.00670	si	canonical; most characterized members (rottig2013, Table 1)
+HHSMGDG	HH-DG	82	0.00639	si	canonical; most characterized members (rottig2013, Table 1)
+HHAMADG	HH-DG	81	0.00631	si	canonical; most characterized members (rottig2013, Table 1)
+HHAIADG	HH-DG	80	0.00624	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLTDG	HH-DG	78	0.00608	si	canonical; most characterized members (rottig2013, Table 1)
+HHATVDG	HH-DG	76	0.00593	si	canonical; most characterized members (rottig2013, Table 1)
+HQALING	HQ-NG	72	0.00561	si	Tgs3 of M. tuberculosis (HQALING): second histidine -> glutamine and aspartate -> asparagine, with DGAT activity anyway (rottig2013, Table 1)
+HHVVADG	HH-DG	70	0.00546	si	canonical; most characterized members (rottig2013, Table 1)
+HHSMVDG	HH-DG	69	0.00538	si	canonical; most characterized members (rottig2013, Table 1)
+HHSMIDG	HH-DG	69	0.00538	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLADG	HH-DG	69	0.00538	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLMDG	HH-DG	65	0.00507	si	canonical; most characterized members (rottig2013, Table 1)
+HHTLADG	HH-DG	65	0.00507	si	canonical; most characterized members (rottig2013, Table 1)
+HHSYADG	HH-DG	61	0.00476	si	canonical; most characterized members (rottig2013, Table 1)
+HHAVVDG	HH-DG	57	0.00444	si	canonical; most characterized members (rottig2013, Table 1)
+HQSVVDG	HQ-DG	54	0.00421	no	
+HPALVDG	HP-DG	53	0.00413	no	
+HHSVVDG	HH-DG	52	0.00405	si	canonical; most characterized members (rottig2013, Table 1)
+HHCAIDG	HH-DG	50	0.00390	si	canonical; most characterized members (rottig2013, Table 1)
+HHAAIDA	HH-DA	49	0.00382	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHSLLDG	HH-DG	48	0.00374	si	canonical; most characterized members (rottig2013, Table 1)
+SHALADG	SH-DG	47	0.00366	no	
+HHCLADG	HH-DG	46	0.00359	si	canonical; most characterized members (rottig2013, Table 1)
+HHSAIDG	HH-DG	44	0.00343	si	canonical; most characterized members (rottig2013, Table 1)
+HHCIGDG	HH-DG	44	0.00343	si	canonical; most characterized members (rottig2013, Table 1)
+HHAVIDG	HH-DG	43	0.00335	si	canonical; most characterized members (rottig2013, Table 1)
+HHSVADG	HH-DG	43	0.00335	si	canonical; most characterized members (rottig2013, Table 1)
+HHCLGDG	HH-DG	41	0.00320	si	canonical; most characterized members (rottig2013, Table 1)
+HHSMADG	HH-DG	40	0.00312	si	canonical; most characterized members (rottig2013, Table 1)
+HHACIDG	HH-DG	35	0.00273	si	canonical; most characterized members (rottig2013, Table 1)
+HQILVDG	HQ-DG	35	0.00273	no	
+HHSIADG	HH-DG	35	0.00273	si	canonical; most characterized members (rottig2013, Table 1)
+HHCMIDG	HH-DG	34	0.00265	si	canonical; most characterized members (rottig2013, Table 1)
+HHATIDG	HH-DG	34	0.00265	si	canonical; most characterized members (rottig2013, Table 1)
+HHCAVDG	HH-DG	33	0.00257	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLSDG	HH-DG	32	0.00249	si	canonical; most characterized members (rottig2013, Table 1)
+HHSGVDG	HH-DG	31	0.00242	si	canonical; most characterized members (rottig2013, Table 1)
+HQVLVDG	HQ-DG	30	0.00234	no	
+HHCITDG	HH-DG	30	0.00234	si	canonical; most characterized members (rottig2013, Table 1)
+HLALVDG	HL-DG	29	0.00226	no	
+NHALGDG	NH-DG	28	0.00218	no	
+HHVLTDG	HH-DG	28	0.00218	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLCDG	HH-DG	28	0.00218	si	canonical; most characterized members (rottig2013, Table 1)
+HHAAMDG	HH-DG	27	0.00210	si	canonical; most characterized members (rottig2013, Table 1)
+HQAMIDG	HQ-DG	27	0.00210	no	
+HHSAVDG	HH-DG	27	0.00210	si	canonical; most characterized members (rottig2013, Table 1)
+HHAYVDG	HH-DG	26	0.00203	si	canonical; most characterized members (rottig2013, Table 1)
+HHSIIDG	HH-DG	26	0.00203	si	canonical; most characterized members (rottig2013, Table 1)
+HHAMIDG	HH-DG	26	0.00203	si	canonical; most characterized members (rottig2013, Table 1)
+HHAGIDG	HH-DG	25	0.00195	si	canonical; most characterized members (rottig2013, Table 1)
+HHAFQDG	HH-DG	25	0.00195	si	canonical; most characterized members (rottig2013, Table 1)
+HHAYADG	HH-DG	25	0.00195	si	canonical; most characterized members (rottig2013, Table 1)
+HHALSDG	HH-DG	25	0.00195	si	canonical; most characterized members (rottig2013, Table 1)
+HHSIVDG	HH-DG	24	0.00187	si	canonical; most characterized members (rottig2013, Table 1)
+SHALGDG	SH-DG	24	0.00187	no	
+HHAALDG	HH-DG	24	0.00187	si	canonical; most characterized members (rottig2013, Table 1)
+HHMYGDG	HH-DG	23	0.00179	si	canonical; most characterized members (rottig2013, Table 1)
+HHCVADG	HH-DG	23	0.00179	si	canonical; most characterized members (rottig2013, Table 1)
+SHAIGDG	SH-DG	23	0.00179	no	
+HHAFTDG	HH-DG	23	0.00179	si	canonical; most characterized members (rottig2013, Table 1)
+HHTVVDG	HH-DG	22	0.00172	si	canonical; most characterized members (rottig2013, Table 1)
+HQAVVDG	HQ-DG	21	0.00164	no	
+HHALCDG	HH-DG	21	0.00164	si	canonical; most characterized members (rottig2013, Table 1)
+HHAMMDG	HH-DG	21	0.00164	si	canonical; most characterized members (rottig2013, Table 1)
+HHGLADG	HH-DG	21	0.00164	si	canonical; most characterized members (rottig2013, Table 1)
+HHSITDG	HH-DG	20	0.00156	si	canonical; most characterized members (rottig2013, Table 1)
+HHACVDG	HH-DG	20	0.00156	si	canonical; most characterized members (rottig2013, Table 1)
+HHANVDG	HH-DG	19	0.00148	si	canonical; most characterized members (rottig2013, Table 1)
+HHAMGDG	HH-DG	19	0.00148	si	canonical; most characterized members (rottig2013, Table 1)
+HHVMIDG	HH-DG	19	0.00148	si	canonical; most characterized members (rottig2013, Table 1)
+HHSAGDG	HH-DG	19	0.00148	si	canonical; most characterized members (rottig2013, Table 1)
+HHGLLDG	HH-DG	18	0.00140	si	canonical; most characterized members (rottig2013, Table 1)
+HHCVVDG	HH-DG	18	0.00140	si	canonical; most characterized members (rottig2013, Table 1)
+HHALADP	HH-DP	17	0.00133	no	
+HHAAADG	HH-DG	17	0.00133	si	canonical; most characterized members (rottig2013, Table 1)
+HHTVIDG	HH-DG	16	0.00125	si	canonical; most characterized members (rottig2013, Table 1)
+HHSIGDA	HH-DA	16	0.00125	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHCYGDG	HH-DG	16	0.00125	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLQDG	HH-DG	16	0.00125	si	canonical; most characterized members (rottig2013, Table 1)
+SHAVSDG	SH-DG	14	0.00109	no	
+HHAVSDG	HH-DG	14	0.00109	si	canonical; most characterized members (rottig2013, Table 1)
+SHAITDG	SH-DG	14	0.00109	no	
+HHTLGDG	HH-DG	14	0.00109	si	canonical; most characterized members (rottig2013, Table 1)
+HHSMTDG	HH-DG	14	0.00109	si	canonical; most characterized members (rottig2013, Table 1)
+HHSISDG	HH-DG	14	0.00109	si	canonical; most characterized members (rottig2013, Table 1)
+SHAVADG	SH-DG	14	0.00109	no	
+HAALVDG	HA-DG	13	0.00101	no	
+HHCLVDG	HH-DG	13	0.00101	si	canonical; most characterized members (rottig2013, Table 1)
+HHACQDG	HH-DG	13	0.00101	si	canonical; most characterized members (rottig2013, Table 1)
+HHTMVDG	HH-DG	13	0.00101	si	canonical; most characterized members (rottig2013, Table 1)
+HHVIADG	HH-DG	13	0.00101	si	canonical; most characterized members (rottig2013, Table 1)
+HHVLGDG	HH-DG	13	0.00101	si	canonical; most characterized members (rottig2013, Table 1)
+DHVLADG	DH-DG	13	0.00101	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHAAFDG	HH-DG	13	0.00101	si	canonical; most characterized members (rottig2013, Table 1)
+HHCVGDG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+HHAVLDG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+HHSAADG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+HHAVQDG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+HHAYGDG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLFDG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+HHSMLDG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+HHAHADG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+HSSLVDG	HS-DG	12	0.00094	no	
+HHGLVDG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+HHSQIDG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+HHAIIDG	HH-DG	12	0.00094	si	canonical; most characterized members (rottig2013, Table 1)
+AHALADG	AH-DG	11	0.00086	no	
+SPALNDG	SP-DG	11	0.00086	no	
+HHSTVDG	HH-DG	11	0.00086	si	canonical; most characterized members (rottig2013, Table 1)
+HHSVTDG	HH-DG	11	0.00086	si	canonical; most characterized members (rottig2013, Table 1)
+DHSIGDG	DH-DG	11	0.00086	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+SHVLSDG	SH-DG	11	0.00086	no	
+HHCFSDG	HH-DG	11	0.00086	si	canonical; most characterized members (rottig2013, Table 1)
+HHCLTDG	HH-DG	11	0.00086	si	canonical; most characterized members (rottig2013, Table 1)
+HHLYGDG	HH-DG	11	0.00086	si	canonical; most characterized members (rottig2013, Table 1)
+SHCLIDG	SH-DG	10	0.00078	no	
+HHVVGDG	HH-DG	10	0.00078	si	canonical; most characterized members (rottig2013, Table 1)
+SHALVDG	SH-DG	10	0.00078	no	
+HHAVGDG	HH-DG	10	0.00078	si	canonical; most characterized members (rottig2013, Table 1)
+HHVLSDG	HH-DG	10	0.00078	si	canonical; most characterized members (rottig2013, Table 1)
+HHALFDG	HH-DG	10	0.00078	si	canonical; most characterized members (rottig2013, Table 1)
+HHCLIDG	HH-DG	10	0.00078	si	canonical; most characterized members (rottig2013, Table 1)
+HHAGTDG	HH-DG	10	0.00078	si	canonical; most characterized members (rottig2013, Table 1)
+NHALADG	NH-DG	10	0.00078	no	
+SHAFADG	SH-DG	9	0.00070	no	
+HHALHDG	HH-DG	9	0.00070	si	canonical; most characterized members (rottig2013, Table 1)
+HHCAMDG	HH-DG	9	0.00070	si	canonical; most characterized members (rottig2013, Table 1)
+DHTFQDG	DH-DG	9	0.00070	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHAVTDG	HH-DG	9	0.00070	si	canonical; most characterized members (rottig2013, Table 1)
+HHVIGDG	HH-DG	9	0.00070	si	canonical; most characterized members (rottig2013, Table 1)
+HHTIADG	HH-DG	9	0.00070	si	canonical; most characterized members (rottig2013, Table 1)
+HHSVIDG	HH-DG	9	0.00070	si	canonical; most characterized members (rottig2013, Table 1)
+HHMLGDG	HH-DG	9	0.00070	si	canonical; most characterized members (rottig2013, Table 1)
+HHSTIDG	HH-DG	8	0.00062	si	canonical; most characterized members (rottig2013, Table 1)
+HHSTQDG	HH-DG	8	0.00062	si	canonical; most characterized members (rottig2013, Table 1)
+HHCMLDG	HH-DG	8	0.00062	si	canonical; most characterized members (rottig2013, Table 1)
+HHAFADG	HH-DG	8	0.00062	si	canonical; most characterized members (rottig2013, Table 1)
+HRCLIDG	HR-DG	8	0.00062	no	
+NHAIGDG	NH-DG	8	0.00062	no	
+HHTVADG	HH-DG	8	0.00062	si	canonical; most characterized members (rottig2013, Table 1)
+HRCLADW	HR-DW	8	0.00062	no	
+HLSLMDG	HL-DG	8	0.00062	no	
+HHCLSDG	HH-DG	8	0.00062	si	canonical; most characterized members (rottig2013, Table 1)
+HHLLVDG	HH-DG	8	0.00062	si	canonical; most characterized members (rottig2013, Table 1)
+HHAYMDG	HH-DG	8	0.00062	si	canonical; most characterized members (rottig2013, Table 1)
+HHCAADG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+QHALLDG	QH-DG	7	0.00055	no	
+HHSMMDG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+HHAATDG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+HHVLVDG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+DHAFQDG	DH-DG	7	0.00055	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHVLLGG	HH-GG	7	0.00055	no	
+HHSVSDG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+HHAMLDG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+HHAAQDG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+HHVMADG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+HRCLVDD	HR-DD	7	0.00055	no	
+HHSFTDG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+HHTIGDG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+HHACADG	HH-DG	7	0.00055	si	canonical; most characterized members (rottig2013, Table 1)
+HQSLVDG	HQ-DG	7	0.00055	no	
+HHCISDG	HH-DG	6	0.00047	si	canonical; most characterized members (rottig2013, Table 1)
+HHSQVDG	HH-DG	6	0.00047	si	canonical; most characterized members (rottig2013, Table 1)
+HEALVDG	HE-DG	6	0.00047	no	
+AHALGDG	AH-DG	6	0.00047	no	
+SHVLADG	SH-DG	6	0.00047	no	
+HRALVDG	HR-DG	6	0.00047	no	
+SHALMAG	SH-AG	6	0.00047	no	
+HHCMGDG	HH-DG	6	0.00047	si	canonical; most characterized members (rottig2013, Table 1)
+HHGLGDG	HH-DG	6	0.00047	si	canonical; most characterized members (rottig2013, Table 1)
+HHSSGDG	HH-DG	6	0.00047	si	canonical; most characterized members (rottig2013, Table 1)
+HHCCIDG	HH-DG	6	0.00047	si	canonical; most characterized members (rottig2013, Table 1)
+HQAVIDG	HQ-DG	6	0.00047	no	
+NHALTDG	NH-DG	6	0.00047	no	
+HHSACDG	HH-DG	6	0.00047	si	canonical; most characterized members (rottig2013, Table 1)
+HNAMVDG	HN-DG	6	0.00047	no	
+HHAHFDG	HH-DG	6	0.00047	si	canonical; most characterized members (rottig2013, Table 1)
+HNASLDG	HN-DG	6	0.00047	no	
+HHAVMDG	HH-DG	6	0.00047	si	canonical; most characterized members (rottig2013, Table 1)
+HHSFGDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+SHALSDG	SH-DG	5	0.00039	no	
+HHTLIDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HHGLIDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HHIVVDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HHATLDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HHTLSDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HHVLMDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HHSVMDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HPCMADG	HP-DG	5	0.00039	no	
+HHCLLDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HQSLVNG	HQ-NG	5	0.00039	si	Tgs3 of M. tuberculosis (HQALING): second histidine -> glutamine and aspartate -> asparagine, with DGAT activity anyway (rottig2013, Table 1)
+HHASTDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HPCIADA	HP-DA	5	0.00039	no	
+HHSLGDA	HH-DA	5	0.00039	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHVAIDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HHAMVDR	HH-DR	5	0.00039	no	
+GHALTDG	GH-DG	5	0.00039	no	
+HHSIMDG	HH-DG	5	0.00039	si	canonical; most characterized members (rottig2013, Table 1)
+HQAVSDA	HQ-DA	5	0.00039	no	
+DHRLLDG	DH-DG	4	0.00031	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+SHCLGDG	SH-DG	4	0.00031	no	
+DHTLQDG	DH-DG	4	0.00031	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HQSVADG	HQ-DG	4	0.00031	no	
+HHCLMDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HHSAMDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HIALVDG	HI-DG	4	0.00031	no	
+HHATTDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+QHALGDG	QH-DG	4	0.00031	no	
+QHALGDA	QH-DA	4	0.00031	no	
+QHGMVDG	QH-DG	4	0.00031	no	
+SHIHQDG	SH-DG	4	0.00031	no	
+HHALQDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HQCLVDG	HQ-DG	4	0.00031	no	
+HHASADG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HHASLDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HPCLADA	HP-DA	4	0.00031	no	
+HHAAVDV	HH-DV	4	0.00031	no	
+HHTVMDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HHAITDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HHCATDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HHAGFDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+QHGVVDG	QH-DG	4	0.00031	no	
+HHAAGDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HHAGADG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HQSMVDG	HQ-DG	4	0.00031	no	
+HHAICDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HHSGIDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+SHVWLDG	SH-DG	4	0.00031	no	
+HHASMDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HLSLTDG	HL-DG	4	0.00031	no	
+DHALTDG	DH-DG	4	0.00031	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHSVGDA	HH-DA	4	0.00031	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHGIIDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HHTVTDG	HH-DG	4	0.00031	si	canonical; most characterized members (rottig2013, Table 1)
+HHALQDA	HH-DA	4	0.00031	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHRMADG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HHCGVDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HHAYSDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+NHVAADG	NH-DG	3	0.00023	no	
+SHVWVDG	SH-DG	3	0.00023	no	
+HHGFQDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+SHCLADG	SH-DG	3	0.00023	no	
+SHALLAG	SH-AG	3	0.00023	no	
+HHTVGDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HYAMADG	HY-DG	3	0.00023	no	
+HHRLLGG	HH-GG	3	0.00023	no	
+HHYLADA	HH-DA	3	0.00023	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHVAVDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+SPVLNDG	SP-DG	3	0.00023	no	
+SHCMADG	SH-DG	3	0.00023	no	
+HHAVQDA	HH-DA	3	0.00023	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HPSVVDG	HP-DG	3	0.00023	no	
+SHVWMDG	SH-DG	3	0.00023	no	
+HSSIVDG	HS-DG	3	0.00023	no	
+QHAVGDG	QH-DG	3	0.00023	no	
+HHVIGDA	HH-DA	3	0.00023	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHASIDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HHCMTDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HHIIGDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+DHALQDG	DH-DG	3	0.00023	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHALADA	HH-DA	3	0.00023	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHAVCDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HHVALDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HHCIGDC	HH-DC	3	0.00023	no	
+HHSLGDC	HH-DC	3	0.00023	no	
+CHAIGDG	CH-DG	3	0.00023	no	
+HQVISDG	HQ-DG	3	0.00023	no	
+SHVLTDG	SH-DG	3	0.00023	no	
+DHALGDG	DH-DG	3	0.00023	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HQSMVNG	HQ-NG	3	0.00023	si	Tgs3 of M. tuberculosis (HQALING): second histidine -> glutamine and aspartate -> asparagine, with DGAT activity anyway (rottig2013, Table 1)
+HHARQDA	HH-DA	3	0.00023	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHSVCDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HHIVIDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+SHCYCDG	SH-DG	3	0.00023	no	
+HHMCGDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+EHVCQDG	EH-DG	3	0.00023	no	
+SHSIADG	SH-DG	3	0.00023	no	
+HHACMDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HHAFQDA	HH-DA	3	0.00023	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HQALGDG	HQ-DG	3	0.00023	no	
+HHTIGDA	HH-DA	3	0.00023	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HQALVHG	HQ-HG	3	0.00023	no	
+HRCLIDE	HR-DE	3	0.00023	no	
+HPAVIDG	HP-DG	3	0.00023	no	
+SHSLIDG	SH-DG	3	0.00023	no	
+HHHLADG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+QHVLLDG	QH-DG	3	0.00023	no	
+SHVHQDG	SH-DG	3	0.00023	no	
+HHAVHDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HHTLTDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HEVLVDG	HE-DG	3	0.00023	no	
+QHAYMDG	QH-DG	3	0.00023	no	
+HHFYVDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HHCLCDG	HH-DG	3	0.00023	si	canonical; most characterized members (rottig2013, Table 1)
+HQALTGG	HQ-GG	2	0.00016	no	
+HRCLVDE	HR-DE	2	0.00016	no	
+HHAALDV	HH-DV	2	0.00016	no	
+HQMLVDG	HQ-DG	2	0.00016	no	
+HQTLVNG	HQ-NG	2	0.00016	si	Tgs3 of M. tuberculosis (HQALING): second histidine -> glutamine and aspartate -> asparagine, with DGAT activity anyway (rottig2013, Table 1)
+HHAVFDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHGAGDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+DHAAMDG	DH-DG	2	0.00016	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+SHTIADG	SH-DG	2	0.00016	no	
+HRSLING	HR-NG	2	0.00016	no	
+THALGDG	TH-DG	2	0.00016	no	
+SHCVSDG	SH-DG	2	0.00016	no	
+NHSIGDG	NH-DG	2	0.00016	no	
+HHVMGDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHTAQDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+SHCVVDG	SH-DG	2	0.00016	no	
+QHELLDG	QH-DG	2	0.00016	no	
+HHLIIED	HH-ED	2	0.00016	no	
+AHCLADG	AH-DG	2	0.00016	no	
+HHGFLDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHILADG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHSMSDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHTIIDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHSVLDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHAYIDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HTMFQDG	HT-DG	2	0.00016	no	
+HHVAFDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHSMFDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+DPNIADS	DP-DS	2	0.00016	no	
+SHAVTDA	SH-DA	2	0.00016	no	
+HHCMAGA	HH-GA	2	0.00016	no	
+HHVVGDA	HH-DA	2	0.00016	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHAPFDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HQAVVSG	HQ-SG	2	0.00016	no	
+HHTFADT	HH-DT	2	0.00016	no	
+VHALGDG	VH-DG	2	0.00016	no	
+DHALLDG	DH-DG	2	0.00016	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+SHTVGDG	SH-DG	2	0.00016	no	
+HSALLDT	HS-DT	2	0.00016	no	
+NHAITDG	NH-DG	2	0.00016	no	
+QHALADG	QH-DG	2	0.00016	no	
+SHAIVDG	SH-DG	2	0.00016	no	
+NHSMGDG	NH-DG	2	0.00016	no	
+HHLLGNG	HH-NG	2	0.00016	no	
+HHVLADP	HH-DP	2	0.00016	no	
+HHCALDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+SPVLAEG	SP-EG	2	0.00016	no	
+HHCVGDA	HH-DA	2	0.00016	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHALVEA	HH-EA	2	0.00016	no	
+HHVVSDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+SSCIMDG	SS-DG	2	0.00016	no	
+HRCLIDD	HR-DD	2	0.00016	no	
+NHCIGDG	NH-DG	2	0.00016	no	
+EHAVTDG	EH-DG	2	0.00016	no	
+HHGVMDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHAVHDA	HH-DA	2	0.00016	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHAAADA	HH-DA	2	0.00016	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HESLVDG	HE-DG	2	0.00016	no	
+HHTLMDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHCIAGS	HH-GS	2	0.00016	no	
+QHVMVDG	QH-DG	2	0.00016	no	
+HQALIDG	HQ-DG	2	0.00016	no	
+HQSMIDG	HQ-DG	2	0.00016	no	
+HHGQLDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HVALVDG	HV-DG	2	0.00016	no	
+HQVLVNG	HQ-NG	2	0.00016	si	Tgs3 of M. tuberculosis (HQALING): second histidine -> glutamine and aspartate -> asparagine, with DGAT activity anyway (rottig2013, Table 1)
+GHAIGDG	GH-DG	2	0.00016	no	
+HHASGDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+SHSIGDG	SH-DG	2	0.00016	no	
+SHTVTDG	SH-DG	2	0.00016	no	
+SHMLADG	SH-DG	2	0.00016	no	
+HHASFDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHSVFDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHCIVDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHSAEDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHAFLDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHGVLDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHAFHDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HRSLMDG	HR-DG	2	0.00016	no	
+HQALSDG	HQ-DG	2	0.00016	no	
+HQLLVDG	HQ-DG	2	0.00016	no	
+NHSLGDG	NH-DG	2	0.00016	no	
+NHSLADG	NH-DG	2	0.00016	no	
+DHTVQDG	DH-DG	2	0.00016	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HPCFANG	HP-NG	2	0.00016	no	
+HHAFGDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+SHSLGDG	SH-DG	2	0.00016	no	
+HHSAFDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHVFMDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHTLGDA	HH-DA	2	0.00016	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+CHSVADG	CH-DG	2	0.00016	no	
+HHTMIDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHAAIDV	HH-DV	2	0.00016	no	
+HLSLADG	HL-DG	2	0.00016	no	
+HHIYGDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHALLGG	HH-GG	2	0.00016	no	
+HHVLGNG	HH-NG	2	0.00016	no	
+HHCAIDS	HH-DS	2	0.00016	no	
+HHAMTDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+AHVLGDG	AH-DG	2	0.00016	no	
+HHAVLDM	HH-DM	2	0.00016	no	
+HHTLVDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHILGDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHVVIDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHALVDA	HH-DA	2	0.00016	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHAMSDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+DHVIGDG	DH-DG	2	0.00016	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HCCLGDV	HC-DV	2	0.00016	no	
+HHAISDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHTITDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+QHSLGDG	QH-DG	2	0.00016	no	
+HHALEDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHGVGDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+NHVLADG	NH-DG	2	0.00016	no	
+HHELMSA	HH-SA	2	0.00016	no	
+HHSSMDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HRALADG	HR-DG	2	0.00016	no	
+DRALADG	DR-DG	2	0.00016	no	
+SHALTDG	SH-DG	2	0.00016	no	
+SHCLVDG	SH-DG	2	0.00016	no	
+QHCMSDG	QH-DG	2	0.00016	no	
+HHRLLDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HQSLTDG	HQ-DG	2	0.00016	no	
+HHAGMDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+SHVLVDG	SH-DG	2	0.00016	no	
+HHALMDA	HH-DA	2	0.00016	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+SHAMTDG	SH-DG	2	0.00016	no	
+NHVTGDG	NH-DG	2	0.00016	no	
+HHCIADA	HH-DA	2	0.00016	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHCVIDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+SHAVSDA	SH-DA	2	0.00016	no	
+HHCVSDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHCMADE	HH-DE	2	0.00016	no	
+HHAILDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHSGFDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HRCLLGG	HR-GG	2	0.00016	no	
+SPALDIA	SP-IA	2	0.00016	no	
+HHSLGLS	HH-LS	2	0.00016	no	
+HHGRQDA	HH-DA	2	0.00016	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHVVVDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHCIIDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHGILDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+DHVVADG	DH-DG	2	0.00016	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+SHAISDG	SH-DG	2	0.00016	no	
+HHSGMDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+PHGIIDG	PH-DG	2	0.00016	no	
+HHAYCDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HHGICDG	HH-DG	2	0.00016	si	canonical; most characterized members (rottig2013, Table 1)
+HQAVCDA	HQ-DA	2	0.00016	no	
+HHSMGDC	HH-DC	2	0.00016	no	
+SHIQQDG	SH-DG	2	0.00016	no	
+HHDVADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHAIQDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HSGLVDG	HS-DG	1	0.00008	no	
+RHLVSSS	RH-SS	1	0.00008	no	
+HHIAVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+PHALQDG	PH-DG	1	0.00008	no	
+HRCMVGP	HR-GP	1	0.00008	no	
+HSCIAHA	HS-HA	1	0.00008	no	
+SPALADG	SP-DG	1	0.00008	no	
+HHALGHG	HH-HG	1	0.00008	no	
+HHYITDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+CHALGDG	CH-DG	1	0.00008	no	
+HHTVQDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHVIGDG	SH-DG	1	0.00008	no	
+HPVLAGE	HP-GE	1	0.00008	no	
+HHAVQNG	HH-NG	1	0.00008	no	
+SHCLTDG	SH-DG	1	0.00008	no	
+PYKIGDK	PY-DK	1	0.00008	no	
+HHVTIDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHLVVDS	HH-DS	1	0.00008	no	
+HHMVQDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHTMADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HYAIADG	HY-DG	1	0.00008	no	
+HHALLDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHSMASS	HH-SS	1	0.00008	no	
+NHDMADD	NH-DD	1	0.00008	no	
+HHSMSDS	HH-DS	1	0.00008	no	
+HHCMAEG	HH-EG	1	0.00008	no	
+HHAVAVG	HH-VG	1	0.00008	no	
+HHHLAGA	HH-GA	1	0.00008	no	
+HHALVGG	HH-GG	1	0.00008	no	
+HPGLVDG	HP-DG	1	0.00008	no	
+SQLLVDG	SQ-DG	1	0.00008	no	
+HNSLMTP	HN-TP	1	0.00008	no	
+HHVIVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHAMTDA	SH-DA	1	0.00008	no	
+HHSVQDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HQALVSG	HQ-SG	1	0.00008	no	
+HESVVDG	HE-DG	1	0.00008	no	
+HHGLEDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HQSLING	HQ-NG	1	0.00008	si	Tgs3 of M. tuberculosis (HQALING): second histidine -> glutamine and aspartate -> asparagine, with DGAT activity anyway (rottig2013, Table 1)
+HHATMDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHTTHDG	SH-DG	1	0.00008	no	
+HHVICDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HPALAGE	HP-GE	1	0.00008	no	
+CHALADG	CH-DG	1	0.00008	no	
+RHACQDG	RH-DG	1	0.00008	no	
+RHLGSTP	RH-TP	1	0.00008	no	
+QHALIDG	QH-DG	1	0.00008	no	
+HHCCQDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+AHSLADG	AH-DG	1	0.00008	no	
+DHAIGDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+SHGIQDT	SH-DT	1	0.00008	no	
+HRARADG	HR-DG	1	0.00008	no	
+DHTAQDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHSAIDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+SHSVADG	SH-DG	1	0.00008	no	
+HLVMAAE	HL-AE	1	0.00008	no	
+RHATALG	RH-LG	1	0.00008	no	
+AHAMADG	AH-DG	1	0.00008	no	
+HPCIADG	HP-DG	1	0.00008	no	
+HHSFVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHANADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHCNADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHVITDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHCAGDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHAAVDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+NHTVADG	NH-DG	1	0.00008	no	
+SHTLGDG	SH-DG	1	0.00008	no	
+HHAIGDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HQCLSDG	HQ-DG	1	0.00008	no	
+HPALIDG	HP-DG	1	0.00008	no	
+QHSIGDG	QH-DG	1	0.00008	no	
+HHSQFDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HQAVVNG	HQ-NG	1	0.00008	si	Tgs3 of M. tuberculosis (HQALING): second histidine -> glutamine and aspartate -> asparagine, with DGAT activity anyway (rottig2013, Table 1)
+RHSLGDG	RH-DG	1	0.00008	no	
+HHEVQDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HQAVING	HQ-NG	1	0.00008	si	Tgs3 of M. tuberculosis (HQALING): second histidine -> glutamine and aspartate -> asparagine, with DGAT activity anyway (rottig2013, Table 1)
+HHALIDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+THAMADG	TH-DG	1	0.00008	no	
+HRAVVSA	HR-SA	1	0.00008	no	
+EHAAMDG	EH-DG	1	0.00008	no	
+HHALVDR	HH-DR	1	0.00008	no	
+DHAMADG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHMVVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHYLSEA	HH-EA	1	0.00008	no	
+HHCAIDN	HH-DN	1	0.00008	no	
+HPALLAR	HP-AR	1	0.00008	no	
+CHVIGDG	CH-DG	1	0.00008	no	
+HHTLVEA	HH-EA	1	0.00008	no	
+HHSLGNG	HH-NG	1	0.00008	no	
+HRCLFGV	HR-GV	1	0.00008	no	
+HRAIYNR	HR-NR	1	0.00008	no	
+HHARADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHRLADD	HH-DD	1	0.00008	no	
+HRCVLGP	HR-GP	1	0.00008	no	
+HRCLVSG	HR-SG	1	0.00008	no	
+HRALVDA	HR-DA	1	0.00008	no	
+HQAMVSG	HQ-SG	1	0.00008	no	
+HHSVQDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+DHCLRDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHSIADA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHARLDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHTMLDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HEAMVDR	HE-DR	1	0.00008	no	
+HHTCADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHAFADA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+QHGLIDG	QH-DG	1	0.00008	no	
+HHALGDR	HH-DR	1	0.00008	no	
+HQALIGG	HQ-GG	1	0.00008	no	
+HLAVADG	HL-DG	1	0.00008	no	
+HHSIGDC	HH-DC	1	0.00008	no	
+HRAIMDR	HR-DR	1	0.00008	no	
+HRALLGD	HR-GD	1	0.00008	no	
+HQGLLDG	HQ-DG	1	0.00008	no	
+HRAMVDP	HR-DP	1	0.00008	no	
+HHGLQDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHALIAG	SH-AG	1	0.00008	no	
+HHVASDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HQTLVDG	HQ-DG	1	0.00008	no	
+QHACQDG	QH-DG	1	0.00008	no	
+HHSGADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHYLQDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHALIGD	HH-GD	1	0.00008	no	
+HHRLTGD	HH-GD	1	0.00008	no	
+QHGLVDG	QH-DG	1	0.00008	no	
+YHALGDG	YH-DG	1	0.00008	no	
+HHCIADS	HH-DS	1	0.00008	no	
+HHALING	HH-NG	1	0.00008	no	
+AHAVGDG	AH-DG	1	0.00008	no	
+HPALVDR	HP-DR	1	0.00008	no	
+HHVMVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+NHTIGDG	NH-DG	1	0.00008	no	
+GHALGDG	GH-DG	1	0.00008	no	
+HHLLASN	HH-SN	1	0.00008	no	
+NHCIADG	NH-DG	1	0.00008	no	
+HHTMTDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HQCLADG	HQ-DG	1	0.00008	no	
+HHSLGGG	HH-GG	1	0.00008	no	
+HACVTDG	HA-DG	1	0.00008	no	
+DHTVGDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+RLALVDG	RL-DG	1	0.00008	no	
+HHCVASS	HH-SS	1	0.00008	no	
+HHMLVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHAYQDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+APALSGG	AP-GG	1	0.00008	no	
+NHALFDA	NH-DA	1	0.00008	no	
+HRCLLGD	HR-GD	1	0.00008	no	
+SHTLADG	SH-DG	1	0.00008	no	
+DHTVLEG	DH-EG	1	0.00008	no	
+SHVLQDG	SH-DG	1	0.00008	no	
+HHSLADA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHVRADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+NHGLQDG	NH-DG	1	0.00008	no	
+DPDVADS	DP-DS	1	0.00008	no	
+DHSLGDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHVLGDC	HH-DC	1	0.00008	no	
+HHLIIQD	HH-QD	1	0.00008	no	
+HPALAGP	HP-GP	1	0.00008	no	
+HHCMSDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HQALISG	HQ-SG	1	0.00008	no	
+HPYLSDR	HP-DR	1	0.00008	no	
+HPVMFDG	HP-DG	1	0.00008	no	
+HHTISDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHAITEG	HH-EG	1	0.00008	no	
+SHIVGDG	SH-DG	1	0.00008	no	
+SHVLCDG	SH-DG	1	0.00008	no	
+HHTYADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHGLGDG	SH-DG	1	0.00008	no	
+NHAYSDA	NH-DA	1	0.00008	no	
+DHTLGDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHGMMDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+RHVLSDG	RH-DG	1	0.00008	no	
+HHSTTDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+QHVLADG	QH-DG	1	0.00008	no	
+HYSLGDG	HY-DG	1	0.00008	no	
+HHVLLDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHASIDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+DHVVSDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHVMSDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HSALVDE	HS-DE	1	0.00008	no	
+SHARMDG	SH-DG	1	0.00008	no	
+HPVLVDQ	HP-DQ	1	0.00008	no	
+HHTLLDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHILGDG	SH-DG	1	0.00008	no	
+HHSITDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+YSNXSNG	YS-NG	1	0.00008	no	
+HPCLSDG	HP-DG	1	0.00008	no	
+KHSIADG	KH-DG	1	0.00008	no	
+HHGIADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HQSLGDG	HQ-DG	1	0.00008	no	
+HHVVTDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHLLMDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHSFSDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHGVADA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+NHCVADG	NH-DG	1	0.00008	no	
+HHCILDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SPVLADG	SP-DG	1	0.00008	no	
+HQALIDS	HQ-DS	1	0.00008	no	
+HPVLADG	HP-DG	1	0.00008	no	
+HHGLHDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRCLVDA	HR-DA	1	0.00008	no	
+HLCLVDG	HL-DG	1	0.00008	no	
+HHVFQDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHIAFDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRALCAG	HR-AG	1	0.00008	no	
+HVMFQDG	HV-DG	1	0.00008	no	
+DHRFQDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+DHAYQDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HQSLCDG	HQ-DG	1	0.00008	no	
+SHMIADG	SH-DG	1	0.00008	no	
+SHTIGDG	SH-DG	1	0.00008	no	
+SHAVGDG	SH-DG	1	0.00008	no	
+HHAIMDR	HH-DR	1	0.00008	no	
+HRCLLDD	HR-DD	1	0.00008	no	
+HHCMRDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRALLAA	HR-AA	1	0.00008	no	
+HHCLMDS	HH-DS	1	0.00008	no	
+HHTITDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHVMTNG	HH-NG	1	0.00008	no	
+HHVLFDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHALGDD	HH-DD	1	0.00008	no	
+HLAAIDP	HL-DP	1	0.00008	no	
+HHGITDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRCLIDS	HR-DS	1	0.00008	no	
+SHCIGDG	SH-DG	1	0.00008	no	
+SHYVIDG	SH-DG	1	0.00008	no	
+SHCVADG	SH-DG	1	0.00008	no	
+SHVLGDG	SH-DG	1	0.00008	no	
+PHALADG	PH-DG	1	0.00008	no	
+RHLDSVP	RH-VP	1	0.00008	no	
+SHAMLVG	SH-VG	1	0.00008	no	
+DPTIADS	DP-DS	1	0.00008	no	
+QHTLLDG	QH-DG	1	0.00008	no	
+HHGFQDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+SHMIGDG	SH-DG	1	0.00008	no	
+HHCVASG	HH-SG	1	0.00008	no	
+DHSIADG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+DHAIADG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHLVGDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHMISDG	SH-DG	1	0.00008	no	
+HHCYADS	HH-DS	1	0.00008	no	
+HRCMLSG	HR-SG	1	0.00008	no	
+STALNDG	ST-DG	1	0.00008	no	
+HPAMVDG	HP-DG	1	0.00008	no	
+HHGMADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+YHAIGDG	YH-DG	1	0.00008	no	
+HHVSADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HTALVDG	HT-DG	1	0.00008	no	
+SPAVSGG	SP-GG	1	0.00008	no	
+SHALFDG	SH-DG	1	0.00008	no	
+HHTIFDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHALTDS	HH-DS	1	0.00008	no	
+HQCVVDG	HQ-DG	1	0.00008	no	
+HHGAMDE	HH-DE	1	0.00008	no	
+HEAMVGE	HE-GE	1	0.00008	no	
+HRAVAND	HR-ND	1	0.00008	no	
+HHSAQDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRALARG	HR-RG	1	0.00008	no	
+HHALVEG	HH-EG	1	0.00008	no	
+HHAYFDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRSLGDG	HR-DG	1	0.00008	no	
+HHGQFDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+QHCLSDG	QH-DG	1	0.00008	no	
+SHSLADG	SH-DG	1	0.00008	no	
+HHATADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHALADS	HH-DS	1	0.00008	no	
+QHAMADG	QH-DG	1	0.00008	no	
+HPCMSDS	HP-DS	1	0.00008	no	
+HPALADG	HP-DG	1	0.00008	no	
+HLLLIDG	HL-DG	1	0.00008	no	
+HPVLVDG	HP-DG	1	0.00008	no	
+HHSMANS	HH-NS	1	0.00008	no	
+HPILSDG	HP-DG	1	0.00008	no	
+DHAMTDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHSYIDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+QHAMGDG	QH-DG	1	0.00008	no	
+HQCIADA	HQ-DA	1	0.00008	no	
+HHTIVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHALHDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HRCMVDA	HR-DA	1	0.00008	no	
+RHATHDG	RH-DG	1	0.00008	no	
+HNAVVDG	HN-DG	1	0.00008	no	
+QHSLIDG	QH-DG	1	0.00008	no	
+SPVLSDG	SP-DG	1	0.00008	no	
+HHILIDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHTLIGM	HH-GM	1	0.00008	no	
+HHTLIGT	HH-GT	1	0.00008	no	
+HLAAIDL	HL-DL	1	0.00008	no	
+HRCMLGS	HR-GS	1	0.00008	no	
+HHAHGDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRCLVGG	HR-GG	1	0.00008	no	
+HRCLVAG	HR-AG	1	0.00008	no	
+HHIVGDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+EHCIGDG	EH-DG	1	0.00008	no	
+HSSIVDE	HS-DE	1	0.00008	no	
+NHALSDG	NH-DG	1	0.00008	no	
+HYHLAEI	HY-EI	1	0.00008	no	
+HHAFGDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHAFQGG	HH-GG	1	0.00008	no	
+HHSTLDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHVACDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLHDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHRLMDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHIWLDG	SH-DG	1	0.00008	no	
+SHARMDX	SH-DX	1	0.00008	no	
+PHSIIDG	PH-DG	1	0.00008	no	
+PHGIVDG	PH-DG	1	0.00008	no	
+HYLLAET	HY-ET	1	0.00008	no	
+THALTAG	TH-AG	1	0.00008	no	
+HHIVMDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHGMVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRCLVDG	HR-DG	1	0.00008	no	
+HHSALDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRCLIEG	HR-EG	1	0.00008	no	
+SHTLSDG	SH-DG	1	0.00008	no	
+HRCLLDE	HR-DE	1	0.00008	no	
+HHLIIDD	HH-DD	1	0.00008	no	
+RHLGSAP	RH-AP	1	0.00008	no	
+HHSTSDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHGVHDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHALGDV	HH-DV	1	0.00008	no	
+THAIGDG	TH-DG	1	0.00008	no	
+HHACCDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHAVMAG	SH-AG	1	0.00008	no	
+GPGSAQH	GP-QH	1	0.00008	no	
+NHGLQDI	NH-DI	1	0.00008	no	
+AHSLGDG	AH-DG	1	0.00008	no	
+SHTFVDG	SH-DG	1	0.00008	no	
+HQAAQDG	HQ-DG	1	0.00008	no	
+SPVLAED	SP-ED	1	0.00008	no	
+AHLLQDG	AH-DG	1	0.00008	no	
+GHALADG	GH-DG	1	0.00008	no	
+RRPSSDA	RR-DA	1	0.00008	no	
+RNGHGTP	RN-TP	1	0.00008	no	
+HRAAGDE	HR-DE	1	0.00008	no	
+HHAFSDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHGATDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HLAAVDL	HL-DL	1	0.00008	no	
+HPALVCG	HP-CG	1	0.00008	no	
+HHATSDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHAAWDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHSVHDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHAHQDG	SH-DG	1	0.00008	no	
+HHAWQDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HPCLVDG	HP-DG	1	0.00008	no	
+HYSLIDG	HY-DG	1	0.00008	no	
+HVSLVDG	HV-DG	1	0.00008	no	
+NQALADG	NQ-DG	1	0.00008	no	
+HHCMMDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRCLLGS	HR-GS	1	0.00008	no	
+HEVLIEG	HE-EG	1	0.00008	no	
+DHVCQDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHSLTDT	HH-DT	1	0.00008	no	
+QHAIADG	QH-DG	1	0.00008	no	
+HHALLDR	HH-DR	1	0.00008	no	
+HLALVNG	HL-NG	1	0.00008	no	
+HHAACDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHVFGDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+DHALCDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+SLALVDG	SL-DG	1	0.00008	no	
+HPCVADA	HP-DA	1	0.00008	no	
+NHVMSDG	NH-DG	1	0.00008	no	
+SHIIGDG	SH-DG	1	0.00008	no	
+HLSLPDG	HL-DG	1	0.00008	no	
+HHCLGDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+DHVLTDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+QHTVIDG	QH-DG	1	0.00008	no	
+NHVLGDG	NH-DG	1	0.00008	no	
+DHTLMDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+DHVLGDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHMVADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+DHVLCDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHAIMDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+DHVLCDA	DH-DA	1	0.00008	no	
+HHSYGDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHILLDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHGLSDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHCMWDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+EHVLGDG	EH-DG	1	0.00008	no	
+HHGYSDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHAMCDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HLGMVDG	HL-DG	1	0.00008	no	
+HQGLMDP	HQ-DP	1	0.00008	no	
+HHSCQNG	HH-NG	1	0.00008	no	
+DHRLQDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+EHTMGDG	EH-DG	1	0.00008	no	
+HHGLQDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+GHVLGNG	GH-NG	1	0.00008	no	
+HHGAVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+EHAVMDG	EH-DG	1	0.00008	no	
+DHAVLDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HQALIDA	HQ-DA	1	0.00008	no	
+HQCIADS	HQ-DS	1	0.00008	no	
+DHIIGDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHTQMDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHVTTDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HVVLVDG	HV-DG	1	0.00008	no	
+DHAVQDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHTLVAM	HH-AM	1	0.00008	no	
+HHSQLDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHAMFDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+QHCLTDG	QH-DG	1	0.00008	no	
+RHALGDG	RH-DG	1	0.00008	no	
+DHVLLDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+YHCCTDG	YH-DG	1	0.00008	no	
+NHAVADG	NH-DG	1	0.00008	no	
+HLTLVDG	HL-DG	1	0.00008	no	
+HRCMVGG	HR-GG	1	0.00008	no	
+HHYLAEA	HH-EA	1	0.00008	no	
+HHTSADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HYALVDG	HY-DG	1	0.00008	no	
+HQAMIPE	HQ-PE	1	0.00008	no	
+SHVISDG	SH-DG	1	0.00008	no	
+SHCHVDG	SH-DG	1	0.00008	no	
+HHCMADD	HH-DD	1	0.00008	no	
+HHGVVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHVVGDG	SH-DG	1	0.00008	no	
+HHNIGDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHSLTSA	HH-SA	1	0.00008	no	
+HHCLADE	HH-DE	1	0.00008	no	
+ARDLAEH	AR-EH	1	0.00008	no	
+HHCVAGG	HH-GG	1	0.00008	no	
+HQCITDG	HQ-DG	1	0.00008	no	
+HHAIADA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+HHVLHDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHCSIDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHCVTDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HRALVDP	HR-DP	1	0.00008	no	
+HQCLTDG	HQ-DG	1	0.00008	no	
+HHSLGDS	HH-DS	1	0.00008	no	
+HHALGNG	HH-NG	1	0.00008	no	
+THSIGDG	TH-DG	1	0.00008	no	
+HHCGADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+SHAIGDM	SH-DM	1	0.00008	no	
+HHLVADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHTFADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHAYMDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+FHVYADG	FH-DG	1	0.00008	no	
+QHLYFDG	QH-DG	1	0.00008	no	
+FHMYVDG	FH-DG	1	0.00008	no	
+HHCFLDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHCMFDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+QHAYLDG	QH-DG	1	0.00008	no	
+HHGTEDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HLSLVDG	HL-DG	1	0.00008	no	
+DHSLTDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHAQMDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHALAEG	HH-EG	1	0.00008	no	
+HHSVING	HH-NG	1	0.00008	no	
+HHGAADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHILVDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+DHTVTDG	DH-DG	1	0.00008	si	Sco1280 of S. coelicolor (DHTFQDG): first histidine -> aspartate (arabolaza2008)
+HHIIADG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHSYTDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHYLGDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHAGGDA	HH-DA	1	0.00008	si	MhWS3 of M. hydrocarbonoclasticus (HHAAIDA): the closing glycine -> alanine (holtzapple2007)
+QHVMGDG	QH-DG	1	0.00008	no	
+HHMLWDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HPSLLDG	HP-DG	1	0.00008	no	
+SHAVVDG	SH-DG	1	0.00008	no	
+SPALSDA	SP-DA	1	0.00008	no	
+HHGLTDG	HH-DG	1	0.00008	si	canonical; most characterized members (rottig2013, Table 1)
+HHYLTDD	HH-DD	1	0.00008	no	
+HLTLVNG	HL-NG	1	0.00008	no	

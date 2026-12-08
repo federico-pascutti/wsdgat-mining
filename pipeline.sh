@@ -45,7 +45,7 @@ done
 # 1. Everything UniProt knows carries this domain. InterPro has already run the
 #    HMM against all of UniProtKB, so this costs a download and no compute.
 if [ ! -s 01_raw.tsv ]; then
-  log "1/11 downloading $PFAM from UniProt"
+  log "1/13 downloading $PFAM from UniProt"
   curl -sS --fail --retry 3 --compressed \
     "https://rest.uniprot.org/uniprotkb/stream?query=xref:pfam-${PFAM}&format=tsv&fields=accession,id,protein_name,organism_name,organism_id,lineage,length,sequence" \
     -o 01_raw.tsv
@@ -53,7 +53,7 @@ fi
 wc -l < 01_raw.tsv | xargs printf '    %s lines\n'
 
 # 2. Split that dump into sequences and a provenance record per sequence.
-log "2/11 building the provenance table"
+log "2/13 building the provenance table"
 wsdgat provenance-from-uniprot 01_raw.tsv --fasta 02_raw.fasta -o 02_provenance.tsv
 
 # 3. Length, ambiguity and the HHxxxDG catalytic motif. Mutating either
@@ -64,13 +64,13 @@ wsdgat provenance-from-uniprot 01_raw.tsv --fasta 02_raw.fasta -o 02_provenance.
 #    sequence is unusual, not disproven. A characterized enzyme is never
 #    dropped, whatever it fails. Nothing is dropped silently:
 #    03_screened.screen.tsv says what went and why.
-log "3/11 screening on length and ambiguity; recording the motif"
+log "3/13 screening on length and ambiguity; recording the motif"
 wsdgat screen 02_raw.fasta -o 03_screened.fasta --min-length "$MIN_LEN"
 
 # 4. Public databases are dominated by repeatedly sequenced organisms. Collapse
 #    near-identical copies; the coverage flag keeps a short paralog such as
 #    Tgs3 (271 aa) from disappearing into a 460-aa relative.
-log "4/11 clustering at ${IDENTITY} identity"
+log "4/13 clustering at ${IDENTITY} identity"
 rm -rf mmseqs_tmp && mkdir -p mmseqs_tmp
 mmseqs easy-cluster 03_screened.fasta 04_clu mmseqs_tmp \
   --min-seq-id "$IDENTITY" -c "$COVERAGE" --cov-mode 0 --threads "$THREADS" >/dev/null
@@ -78,7 +78,7 @@ mmseqs easy-cluster 03_screened.fasta 04_clu mmseqs_tmp \
 # 5. mmseqs says which sequence represents which; it knows nothing about
 #    biomes or whether a genome is a MAG. This is where the two are joined, so
 #    a representative inherits the union of its members' origins.
-log "5/11 carrying provenance through the clustering"
+log "5/13 carrying provenance through the clustering"
 #    It also promotes any characterized enzyme to representative, so a
 #    reference protein is never collapsed into a cluster of near-identical
 #    environmental sequences and lost from the alignment and the tree.
@@ -90,7 +90,7 @@ wsdgat join-clusters 04_clu_cluster.tsv --provenance 02_provenance.tsv \
 #    the residue table, the conservation per clade — reads it here, on the
 #    untrimmed alignment, so that no literature position can have been
 #    trimmed away before it was looked at.
-log "6/11 aligning"
+log "6/13 aligning"
 mafft --auto --thread "$THREADS" --quiet 05_representatives.fasta > 06_aln.fasta
 
 # 7. Three trimming conditions on the same alignment. -gt is the one the tree
@@ -101,7 +101,7 @@ mafft --auto --thread "$THREADS" --quiet 05_representatives.fasta > 06_aln.fasta
 #    -colnumbering makes trimAl say which columns it kept. Step 10 needs
 #    that: re-deriving it by counting residues in a trimmed sequence is the
 #    very error the step exists to catch.
-log "7/11 trimming, three conditions"
+log "7/13 trimming, three conditions"
 trimal -in 06_aln.fasta -out 07_trimmed.fasta -gt "$GAP_THRESHOLD" \
   -colnumbering > 07_trimmed.cols.txt
 trimal -in 06_aln.fasta -out 07_trimmed_gappyout.fasta -gappyout \
@@ -152,7 +152,7 @@ fi
 #    candidates, drawing who resembles whom, and marking a candidate with no
 #    characterized enzyme near it. Specificity is predicted from the
 #    alignment, not from the phylogeny.
-log "8/11 building the tree"
+log "8/13 building the tree"
 FastTree -quiet -nopr -lg 07_trimmed.fasta > 08_tree.nwk
 
 # 9. The main deliverable: what every sequence has at every position the
@@ -160,13 +160,13 @@ FastTree -quiet -nopr -lg 07_trimmed.fasta > 08_tree.nwk
 #    count of sequences the alignment is silent about and the composition
 #    beside it, and a scope of leida or sin_dato per row. Read on the
 #    untrimmed alignment, so no position can have been trimmed away.
-log "9/11 the residue table"
+log "9/13 the residue table"
 wsdgat map-residues 06_aln.fasta --provenance 02_provenance.tsv \
   -o 09_key_residues.tsv
 
 # 10. Does that table depend on how the alignment was trimmed? This is the
 #     robustness test that matters here, and it needs no trees.
-log "10/11 how much of the family each literature position answers for, and its stability"
+log "10/13 how much of the family each literature position answers for, and its stability"
 # Nothing is rejected on how much of the family a position answers for: a
 # gap is not an absence, so a position the alignment is mostly silent about
 # is one that needs level 2 (a structure), not one that fails. The command
@@ -177,14 +177,32 @@ wsdgat position-stability 06_aln.fasta \
   "${AUTOMATED1[@]}" \
   -o 13_position_stability.tsv
 
-# 11. Sub-clades, informative only. For each characterized enzyme, walk up
+# 11. One row per literature position: the summary that can be read and
+#     argued over, and a completeness check on the big table. The table is a
+#     full grid — silence is a sin_dato row, never a missing one — so every
+#     position must have exactly as many rows as there are sequences.
+log "11/13 the summary of the residue table, one row per position"
+wsdgat key-positions 09_key_residues.tsv --stability 13_position_stability.tsv \
+  -o 14_key_positions.tsv
+
+# 12. What the whole family has where the catalytic motif sits. This is
+#     mining, not quality control: Rottig & Steinbuchel 2013 report the motif
+#     modified in 3 of 15 characterized homologues, and the same question
+#     asked of every PF03007 protein in UniProt is a bigger result. The seven
+#     residues are read off the alignment columns, never matched against a
+#     pattern: a pattern can only find what it was written to allow.
+log "12/13 the catalytic motif across the whole family"
+wsdgat motif-census 06_aln.fasta --provenance 02_provenance.tsv \
+  --variants 16_motif_variants.tsv -o 15_motif_census.tsv
+
+# 13. Sub-clades, informative only. For each characterized enzyme, walk up
 #     from its leaf: level 1 is the smallest clade holding it, and the walk
 #     stops where a second characterized enzyme appears. No minimum size:
 #     four leaves are reported as four. One figure per clade, annotated with
 #     the provenance tag and the residues of step 9. No IQ-TREE and no
 #     bootstrap: these are not published figures. If one ever is, support is
 #     computed for that clade then, and for that clade only.
-log "11/11 sub-clades, figures, and which sequences have nothing nearby"
+log "13/13 sub-clades, figures, and which sequences have nothing nearby"
 wsdgat clades 08_tree.nwk --alignment 06_aln.fasta \
   --clade-alignment 07_trimmed.fasta --provenance 02_provenance.tsv \
   -o 10_clade_levels.tsv --conservation 11_clade_conservation.tsv \
@@ -211,6 +229,11 @@ printf '  positions       : %s of %s stable; %s to %s of the family read\n' \
 printf '  conditions      : %s\n' \
   "$(awk -F'\t' 'NR>1 { printf "%s=%s ", $1, ($2=="True" ? "computed" : "NOT computed") }' \
       13_position_stability.meta.tsv)"
+printf '  key positions   : %s summarised -> 14_key_positions.tsv\n' \
+  "$(($(wc -l < 14_key_positions.tsv) - 1))"
+printf '  motif variants  : %s distinct heptapeptides, %s sequences not canonical\n' \
+  "$(($(wc -l < 15_motif_census.tsv) - 1))" \
+  "$(($(wc -l < 16_motif_variants.tsv) - 1))"
 # Placeholders for clades too large to draw are SVGs too, and they are not
 # figures of a clade; counting them as drawn would overstate what exists.
 printf '  clade figures   : %s drawn, %s placeholders for clades too large\n' \

@@ -62,6 +62,8 @@ wsdgat screen ...                    # length and ambiguity, with the motif repo
 wsdgat join-clusters ...             # carry provenance through mmseqs2 clustering
 wsdgat map-residues ...              # the residue table: what every sequence has at the key positions
 wsdgat position-stability ...        # does a key position move when the trimming changes?
+wsdgat key-positions ...             # one row per position: the summary, and a completeness check
+wsdgat motif-census ...              # what the whole family has where the catalytic motif sits
 wsdgat clades ...                    # informative sub-clades, figures, extrapolation mark
 wsdgat clade-support ...             # branch support, for a single clade that gets published
 ```
@@ -83,6 +85,8 @@ What a candidate *is* comes from the alignment, not from the phylogeny. Petronik
 `wsdgat map-residues` writes one row per sequence per literature position — G25 and A144 of Petronikolou 2018, the thirteen pocket mutants of Mancipe 2022, A360 of Barney 2013, the motif positions — with the residue observed and, beside it, what the column it was read from looks like: how many sequences the alignment gives a residue for, how many it is silent about, the majority residue among those read and its share, and the whole composition. Each row also carries the sequence's provenance tag.
 
 **A gap is not an absence.** Every row has a `scope`: `leida` where the alignment has a residue for that sequence, `sin_dato` where it has a gap. A gap says only that no residue of that sequence is aligned colinearly to that column — not that the site is empty in the folded protein, since the residues lining a pocket come from parts of the chain far apart and another amino acid may occupy the same place. `sin_dato` is therefore **never a reason to discard a sequence or a position**: it marks a question that only a structure can answer, which is level 2 in [`docs/roadmap.md`](docs/roadmap.md). There is no occupancy threshold anywhere in the code, and the counts are kept in separate columns so that missing data cannot be added to measured data.
+
+**The table to read is the summary, not the 55 MB file.** `wsdgat key-positions` reduces it to one row per literature position — nineteen today — in [`data/derived/key_positions.tsv`](data/derived/key_positions.tsv): what the position is, who measured it, whether the effect is quantified or only a mutated position, how much of the family the alignment answers for there, the residues seen, and whether the position survives the trimming. It also checks the big table is a full grid: every position must have exactly as many rows as the alignment has sequences, measured against what the rows declare, so a silent discard fails loudly. **Two of the nineteen are outside the motif and carry a quantified effect** (G25 and A144 of Ma1, both Petronikolou 2018); thirteen more have a mutant and no magnitude. That is the ceiling on stage 2 today.
 
 `wsdgat position-stability` is the robustness test, and it replaces a topology test: nothing downstream depends on the tree and everything depends on these columns. The same alignment is trimmed three ways — `-gt`, `-automated1`, `-gappyout` — and each position is read again in each. trimAl only deletes columns, so a position breaks in exactly one way: if the column holding the reference residue is one of the deleted ones, the position lands on the next residue along and every value read at it is wrong while still looking like a residue. **A position that is not stable across the conditions is reported as not usable.** The condition that gives the nicer answer is not a criterion. This is a check that a position is read at the same column, and nothing more: trimAl deletes a column for being mostly gaps, so a deletion is the same silence the `scope` columns already report, not a second finding about transferability.
 
@@ -114,7 +118,7 @@ Every number the pipeline depends on is listed in [`data/parameters.csv`](data/p
 | Part | State |
 |---|---|
 | Curated dataset of characterized enzymes | 24 proteins (22 with a UniProt accession), 21 papers, 17 quantitative measurements, 25 mutants |
-| Screening, clustering, provenance, motif recording | Implemented and tested (73 tests) |
+| Screening, clustering, provenance, motif recording | Implemented and tested (77 tests) |
 | Alignment, trimming, phylogeny | Run end to end over the full UniProt PF03007 set |
 | Residue mapping across enzymes | Implemented and tested |
 | The download step | Executed: 14,930 PF03007 entries from UniProtKB |

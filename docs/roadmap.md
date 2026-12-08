@@ -10,7 +10,7 @@ Este documento existe para separar lo que el pipeline puede afirmar de lo que no
 
 **El orden importa.** Primero se buscan los dominios, después se colapsa. InterPro ya corrió PF03007 contra todo UniProtKB, así que el conjunto base no cuesta cómputo. Correr HMMER tiene sentido solo sobre lo que *no* está en UniProt: MAGs y catálogos de metagenomas, que es donde puede aparecer algo de ambientes extremos.
 
-**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 73 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
+**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 77 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
 
 **Los parámetros.** Cada número del que depende el pipeline tiene una fila en `data/parameters.csv` con su procedencia. Hoy tres están marcados `SIN_JUSTIFICAR` —el techo de longitud, el límite de legibilidad de las figuras y el presupuesto de cómputo de trimAl— y eso se lee como lo que es: no son umbrales validados. Otros cuatro quedaron reclasificados `sin_consecuencia`, que no es una versión suave de lo mismo: dicen que el número no puede cambiar ningún valor reportado, y la fila tiene que explicar por qué. `GAP_THRESHOLD` es uno de ellos, porque solo afecta al árbol y la tabla de residuos se lee sin recortar. Uno más, `k`, quedó `no_en_uso`: es el prefiltro del fallback en Python puro, y el pipeline exige mmseqs2. El piso de longitud sí está derivado: 263 es el largo del HMM de PF03007 (modelo WS_DGAT_cat), así que una proteína más corta no puede llevar el dominio catalítico completo. El techo de 700 vive en un solo lugar (`motif.MAX_LENGTH`, el default de `wsdgat screen --max-length`) y no tiene derivación y el criterio que lo reemplazaría es la arquitectura de dominios, que UniProt ya anota y que no necesita ningún número.
 
@@ -44,7 +44,35 @@ Este documento existe para separar lo que el pipeline puede afirmar de lo que no
 
 **Lo que dio la prueba (corrida del 2026-12-08).** 17 de las 19 posiciones de la literatura se leen idénticas bajo `-gt 0.5` y `-gappyout`. Las dos que no, L356 y L363 de Ma1 (mancipe2022), están en columnas que las dos condiciones borran por gappy: no son usables, y ninguna elección entre condiciones las rescata. `-automated1` no se pudo computar: necesita el estadístico de similitud de trimAl, que es una comparación todos contra todos sobre 12.883 secuencias, y se cortó a los 31 minutos sin haber producido salida. Eso es una limitación de la corrida. La condición queda registrada como no computada en `13_position_stability.meta.tsv`, con el motivo y los segundos que corrió (1851 s). Ese archivo lista todas las condiciones pedidas y si se computaron, que es lo que impide confundir una condición fallida con una que nunca se pidió; la tabla principal no puede decirlo, porque tiene una columna por condición que corrió. El pipeline **no aborta** por eso: dejar el camino por defecto roto en la máquina donde corre es peor que el problema que arregla. Una salida parcial de trimAl se borra, nunca se lee como condición. Un detalle de método que importa: a trimAl se le pregunta qué columnas conservó (`-colnumbering`); volver a derivar la posición contando residuos en la secuencia recortada es justamente el error que esta prueba existe para detectar, y en esta corrida habría convertido 14 posiciones estables en fallas falsas.
 
+**Límite duro, y es el techo de la etapa 2: hoy son DOS posiciones.** De las 19 de la literatura, solo **dos** están fuera del motivo catalítico *y* tienen un efecto cuantificado con número y unidad: **G25 de Ma1** (G25V, 90 % de los ésteres totales como hexil caproato, 94,9 % de la familia leída) y **A144 de Ma1** (A144F, aumento de 6,5 veces de hexil caproato, 61,3 % leída). Las dos son de petronikolou2018 y las dos están en la misma proteína. **Son menos de cinco, y eso acota lo que la etapa 2 puede afirmar: con dos posiciones de una sola enzima no hay una base de especificidad, hay dos observaciones.**
+
+Las otras 13 de bolsillo tienen mutante pero **ninguna magnitud**: `solo_posicion_mutada`, que significa que alguien movió esa posición en un andamiaje y nada más. Los 13 mutantes de mancipe2022 están ahí, y los 4 de barney2013 también: barney2013 reporta dirección ("el perfil se corre hacia alcoholes más cortos") y no un número, y una dirección no es una magnitud. Las 4 del motivo con efecto cuantificado son de catálisis, no de especificidad, y están conservadas casi por construcción.
+
+Esto es una limitación de la literatura, no del pipeline, y tiene un arreglo concreto y conocido: **digitalizar las magnitudes de las figuras de mancipe2022** sube la lista de 2 a 12 de un solo golpe. Es trabajo humano de lectura de figuras, y es la cosa de mayor rendimiento que le falta al proyecto.
+
 **Límite.** La tabla dice qué residuo tiene cada secuencia en una posición que alguien midió en otra proteína. No dice qué hace esa secuencia. El efecto medido es del andamiaje donde se midió (ver la regla de mutagénesis en CLAUDE.md).
+
+## El motivo catalítico en toda la familia — resultado de minería
+
+Röttig & Steinbüchel 2013 reportan el motivo modificado en 3 de 15 homólogos caracterizados. La misma pregunta hecha a cada proteína PF03007 de UniProt es un resultado distinto y más grande, y es la razón por la que el motivo se registra y no se filtra.
+
+**Cómo se mide.** Los siete residuos se leen en las columnas del alineamiento que ocupa el motivo de Ma1 (HHSLVDG, residuos 135-141), **no se buscan con un patrón**: un patrón solo encuentra lo que se escribió para permitir, así que no puede descubrir una variante. Una secuencia con gap en cualquiera de las siete columnas es `sin_dato` y se cuenta aparte: llamarla variante sería inventar un motivo a partir de un dato faltante.
+
+**Lo que dio sobre 12.883 representantes** (12.827 leídas, 56 `sin_dato`): **939 heptapéptidos distintos**. Clasificados por las cuatro posiciones que el motivo restringe —las dos histidinas, el aspartato y la glicina— y comparados contra los cuatro patrones que lleva alguna enzima caracterizada:
+
+| Patrón | Secuencias | ¿Reportado? |
+|---|---|---|
+| HH–DG canónico | 10.576 (82,45 %) | sí |
+| HQ–DG | 493 (3,84 %) | **no** |
+| SH–DG | 459 (3,58 %) | **no** |
+| HQ–NG | 199 (1,55 %) | sí, Tgs3 (HQALING) |
+| HH–DA | 140 (1,09 %) | sí, MhWS3 (HHAAIDA) |
+| HS–DG | 116 (0,90 %) | **no** |
+| DH–DG | 94 (0,73 %) | sí, Sco1280 (DHTFQDG) |
+
+**1.818 de 12.827 secuencias (14,2 %) llevan un patrón que ninguna enzima caracterizada tiene, en 472 variantes distintas.** Posición por posición: la primera histidina está en 93,40 % (le siguen S con 508 y D con 102), la segunda —la esencial en AtfA según stoveken2009— en 90,83 % (Q con 718, P con 127, S con 124), el aspartato en 97,33 % y la glicina en 97,17 %.
+
+**Lo que esto no dice.** Ninguna de esas 1.818 tiene actividad medida. El motivo variante puede significar una enzima activa con otro mecanismo, una pseudogen, o una mala anotación; el conjunto no distingue. Lo que sí sostiene es la decisión de no filtrar: un criterio que exija HHxxxDG exacto descarta una de cada siete secuencias de la familia, incluidas MhWS3, Tgs3 y Sco1280, que tienen actividad publicada.
 
 ## Etapa B — El conjunto de referencia (parcial)
 
