@@ -20,7 +20,7 @@ La consulta a UniProt **no está acotada** por ningún filtro de subconjunto: ve
 
 **El orden importa.** Primero se buscan los dominios, después se colapsa. InterPro ya corrió PF03007 contra todo UniProtKB, así que el conjunto base no cuesta cómputo. Correr HMMER tiene sentido solo sobre lo que *no* está en UniProt: MAGs y catálogos de metagenomas, que es donde puede aparecer algo de ambientes extremos.
 
-**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 78 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
+**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 81 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
 
 **Los parámetros.** Cada número del que depende el pipeline tiene una fila en `data/parameters.csv` con su procedencia. Hoy tres están marcados `SIN_JUSTIFICAR` —el techo de longitud, el límite de legibilidad de las figuras y el presupuesto de cómputo de trimAl— y eso se lee como lo que es: no son umbrales validados. Otros cuatro quedaron reclasificados `sin_consecuencia`, que no es una versión suave de lo mismo: dicen que el número no puede cambiar ningún valor reportado, y la fila tiene que explicar por qué. `GAP_THRESHOLD` es uno de ellos, porque solo afecta al árbol y la tabla de residuos se lee sin recortar. Uno más, `k`, quedó `no_en_uso`: es el prefiltro del fallback en Python puro, y el pipeline exige mmseqs2. El piso de longitud sí está derivado: 263 es el largo del HMM de PF03007 (modelo WS_DGAT_cat), así que una proteína más corta no puede llevar el dominio catalítico completo. El techo de 700 vive en un solo lugar (`motif.MAX_LENGTH`, el default de `wsdgat screen --max-length`) y no tiene derivación y el criterio que lo reemplazaría es la arquitectura de dominios, que UniProt ya anota y que no necesita ningún número.
 
@@ -108,17 +108,22 @@ Röttig & Steinbüchel 2013 reportan el motivo modificado en 3 de 15 homólogos 
 
 **Orden del pipeline: la estructura es el instrumento caro y va último, sobre pocas.** Lo que reduce de miles a una lista corta es el nivel de secuencia, el censo del motivo y la posición en el árbol — los tres baratos y los tres ya corriendo. **No se predicen estructuras para tamizar**: tamizar es lo que hace la secuencia, y la estructura solo responde la pregunta que la secuencia no puede plantear, que es qué residuo ocupa físicamente un sitio donde el alineamiento calla. Un pipeline que predice miles de estructuras para después descartarlas gastó el instrumento caro en el paso barato.
 
-**La máquina no puede correr ninguna de las tres rutas. Medido el 2026-12-08:**
+**Hay GPU, y lo que falta es el passthrough. Medido el 2026-12-08, corrigiendo una conclusión anterior equivocada:**
 
 | | medido |
 |---|---|
-| GPU | **ninguna**. Sin `nvidia-smi`, sin `/dev/nvidia*`, sin `/dev/dri`. La integrada es una Radeon Vega móvil del Ryzen 5 3550H, que ROCm no soporta |
-| RAM | **7,6 GB totales y 791 MB disponibles**; 23 GB de swap |
-| CPU | 8 hilos (4 núcleos × 2) |
+| GPU | **NVIDIA GeForce GTX 1650, 4.096 MiB de VRAM**, driver 555.97, CUDA 12.5, vista desde `/mnt/c/Windows/System32/nvidia-smi.exe` |
+| por qué Linux no la ve | **la distribución corre en WSL 1**: kernel `4.4.0-26100-Microsoft`, `wsl --list --verbose` dice `VERSION 1`, y **no existe `/dev/dxg`**. WSL 1 no tiene passthrough de GPU, punto; no es un driver que falte adentro |
+| RAM | **7,43 GB físicos** (un solo DIMM de 8 GB a 3200, un zócalo libre), de los que quedaban 791 MB disponibles |
+| techo de WSL | **ninguno**: no hay `.wslconfig` en `/mnt/c/Users/ASUS/` ni en ningún perfil, y en WSL 1 no hay VM, así que el `MemTotal` **es** la RAM de la máquina. Los 791 MB son presión real de memoria, no un límite asignado |
+| CPU | 8 hilos (4 núcleos × 2), Ryzen 5 3550H |
 | disco libre | 95 GB |
 | instalado | nada: ni torch, ni jax, ni PyMOL, ni TM-align, ni foldseek, ni MODELLER, ni `colabfold_batch` |
 
-Los 791 MB disponibles son el límite que decide, antes que la falta de GPU: ESMFold necesita del orden de 16-20 GB de RAM para una cadena de 455 aa en CPU, y AlphaFold2 en CPU para 455 aa necesita más. Correrlo contra los 23 GB de swap no es una medición, es un número de disco.
+Dos consecuencias, y la segunda importa más que la primera:
+
+1. **Convertir a WSL 2 daría la GPU** (`wsl --set-version Ubuntu 2`, del lado de Windows), pero la conversión copia el disco entero de la distribución —donde vive este repositorio— y en WSL 2 la RAM pasa a estar limitada por defecto a la mitad del host, o sea ~3,7 GB, peor que ahora salvo que se escriba un `.wslconfig`. No es un cambio gratis y no es una decisión de implementación.
+2. **Aun con el passthrough, 4 GB de VRAM no alcanzan para ESMFold**, que necesita del orden de 16 GB para el modelo de 3B parámetros. Para AlphaFold2 sobre una cadena de 455 aa, 4 GB es ajustado. O sea que la GPU que hay **no convierte a esta máquina en la máquina donde se mide ESMFold**, y Colab sigue siendo la ruta correcta para el control positivo, que necesita **una** predicción y no doce mil.
 
 **Pesos de descarga, medidos por `Content-Length` el 2026-12-08** (no bajado nada; los que pasan de 5 GB quedan sin bajar y a la espera de una decisión):
 
@@ -132,6 +137,15 @@ Los 791 MB disponibles son el límite que decide, antes que la falta de GPU: ESM
 El MSA local **no entra en el disco**: 223,7 GB comprimidos contra 95 GB libres, y eso antes de descomprimir. Esa ruta queda descartada por disco, no por GPU. La alternativa real es el servidor público de MSA de ColabFold, que no baja bases de datos pero manda la secuencia a un servicio externo — una decisión aparte, porque las candidatas de la tesis son secuencias no publicadas.
 
 **Tiempos por secuencia: no medidos, y no se estiman de memoria.** No se puede medir sin instalar, y no se puede instalar sin bajar lo que está arriba del corte. Quedan como **no medidos**. Lo único que se puede afirmar sin instalar nada es el orden de magnitud que la propia documentación de ColabFold y ESMFold da para CPU, que es de decenas de minutos a horas por cadena de este tamaño; eso es **estimado y no medido**, y no se usa para planificar hasta tener un número propio.
+
+**El control está preparado y commiteado en `scripts/control_6chj/`, para correr en Colab.** `make_input.sh` baja la secuencia de Ma1 de UniProt y la deja lista para pegar en el notebook de ColabFold —con `template_mode: none`, porque si ColabFold encuentra 6CHJ copia las coordenadas que el control quiere predecir y la respuesta sería circular—, y `superpose.py` toma el PDB predicho, lo superpone sobre 6CHJ y mide posición por posición. Solo biblioteca estándar, así que corre en Colab, acá o donde haya Python 3.
+
+Dos decisiones de método que están en el código:
+
+- **Dos ajustes, y el que vale para el bolsillo es el segundo**: uno sobre todas las CA compartidas y otro sobre el núcleo **excluyendo las 13**. Ajustar pasando por el bolsillo absorbe parte del error del bolsillo en la rotación, así que los desvíos de las 13 se miden contra el segundo ajuste.
+- **No hay umbral en ångström, y sí hay un piso medido de los datos.** Un corte de pasa/no pasa en ångström sería un número sin derivación. En su lugar: **6CHJ tiene dos copias de la proteína**, cadenas A y B, así que el desvío de A contra B en las mismas posiciones es lo que el experimento reproduce para la misma proteína en las mismas condiciones. Medido el 2026-12-08 con `superpose.py --baseline`: RMSD global **0,52 Å** sobre 394 CA, y en las 13 del bolsillo **CA mediana 0,20 Å, peor 0,82 Å (L14)**; centroide de cadena lateral, mediana 0,27 Å y peor 0,61 Å. Una predicción que se desvía unas décimas en esas posiciones está tan cerca como el cristal de sí mismo; una que se desvía varios ångström no lo está, diga lo que diga el RMSD global. El script reporta; el veredicto es de una persona.
+
+Además mide el **centroide de la cadena lateral** y no solo la CA, porque el esqueleto puede estar bien con el rotámero apuntando para otro lado, y lo que tapiza el bolsillo es la cadena lateral.
 
 **El control positivo del punto 3, y por qué una de las tres rutas no lo puede dar.** Antes de cualquier candidata: predecir Ma1 desde su secuencia como si 6CHJ no existiera, superponer contra 6CHJ y medir el desvío en ångström **de cada una de las 13 posiciones del bolsillo, no el RMSD global**, porque el RMSD global puede estar bien y el bolsillo mal, que es justo lo que importa. Si las 13 no caen donde van, ninguna predicción de ninguna candidata es confiable y hay que decirlo antes de seguir.
 
@@ -163,7 +177,15 @@ Tres cosas que acotan ese test y que conviene saber antes de montarlo, las tres 
 2. **Lo que barney2012 da hoy en las tablas son dos puntos por enzima, no un perfil**: palmitoil-CoA contra dodecanol (C12) y contra hexadecanol (C16), en nmol/min/mg de proteína purificada. La variable que se puede predecir es la razón C12/C16, que vale 54,9 en Ma1, 28,1 en Rh1, 20,7 en Ma2, 10,5 en AtfA y 10,4 en Ps1: un rango de 5,3 veces. Para predecir *perfiles* hay que digitalizar las figuras de barney2012, igual que se hizo con mancipe2022.
 3. **Trece predictores y tres observaciones independientes.** Eso no permite ajustar una regla ni validarla; es el problema del clasificador que `CLAUDE.md` prohíbe, en otra forma. El test sirve para **falsar** —si la regla predice mal estas cuatro, no transfiere y hay que decirlo antes de aplicarla a desconocidas— y no para calibrar. Con n=3 incluso la falsación es débil, y eso hay que escribirlo junto con el resultado, cualquiera sea.
 
-Y un dato que el nivel de secuencia ya regala, sin estructura y sin GPU: las cuatro que sí están en el alineamiento **difieren entre sí en 12 de las 13 posiciones** (la única compartida por las cuatro es M21), así que hay variación con la que trabajar. Pero AtfA y Ps1 tienen razones C12/C16 prácticamente iguales (10,5 y 10,4) difiriendo en cinco de las trece, lo que ya dice que las diferencias en esas cinco no mueven esa razón. Eso se midió leyendo la tabla de residuos, que es el paso barato, y es exactamente el motivo por el que la estructura va último.
+**Los dos bolsillos se separan, y el test usa solo uno.** mancipe2022 midió dos cosas distintas en dos lugares distintos: la Figura 3 varía el acil-CoA y las Figuras 1 y 2 varían el alcohol. Una posición solo habla del sustrato en cuyo ensayo apareció. `key_positions.tsv` lleva ahora una columna **`governs`** con esa división, leída del ensayo y no de la estructura: **12 de alcohol** (F11, L14, M21, F292, L356, A360, L363, V377, I403, M405, L408 de Ma1, y G355 de AtfA), **4 de acil-CoA** (G25, Q27, T132, A144), **5 de catálisis** (el motivo, que no es una posición de unión a sustrato) y **2 `sin_asignar`**: L364 y N411 de Ma1 están en el barrido de mancipe2022 pero en ninguna de las figuras digitalizadas, así que a qué sitio pertenecen no está registrado en ninguna parte todavía. Una posición sin asignar **no se usa** en un test específico de un sustrato. A148, que es de la Figura 3, no está en `mutations.csv`: falta el mutante y su efecto, y no se inventa.
+
+**La razón C12/C16 de barney2012 es de alcoholes, así que el test usa las 11 de alcohol cuantificadas de Ma1 y no las 13.** Las de acil-CoA quedan fuera: ponerlas a prueba contra una razón entre dos alcoholes sería comparar una posición medida variando acil-CoAs contra un número que no varía acil-CoAs.
+
+**Un resultado negativo que ya está medido, sin estructura y sin GPU.** AtfA y Ps1 tienen razones C12/C16 prácticamente idénticas —10,5 y 10,4— y difieren en **6 de las 23** posiciones: A144 (G→A, acil-CoA), F292 (M→F), L363 (I→L), L364 (I→A, sin asignar), V377 (V→I) y M405 (L→F). De esas, **las cuatro que gobiernan el alcohol son F292, L363, V377 y M405**, y son las únicas que esa razón puede poner a prueba. En estos dos fondos, **esas cuatro sustituciones no mueven la preferencia C12 contra C16.** Es un resultado aunque sea negativo, y acota: las cuatro son conservativas en volumen y en carácter (M↔F, I↔L, V↔I, L↔F), lo que es una explicación plausible y no una conclusión. Y es una razón de dos puntos, no un perfil: cuatro sustituciones que no mueven C12/C16 podrían redistribuir entre otros largos de cadena sin que esta medición lo vea.
+
+**Y una trampa que conviene dejar anotada, porque parece un hallazgo y no lo es.** Tres posiciones de alcohol —L356, A360 y L408— ordenan perfectamente las razones de las cuatro enzimas (Ma1 54,9 > Ma2 20,7 > AtfA 10,5 = Ps1 10,4). No significa nada: son exactamente las tres posiciones cuyo patrón de residuos tiene **la misma forma que la razón** (Ma1 distinto, Ma2 distinto, AtfA = Ps1), y cualquier posición con esa forma la ordena bien por construcción. No son tres confirmaciones independientes: es una sola coincidencia de forma contada tres veces. Con cuatro enzimas, dos de las cuales son las que fijan el empate, no hay con qué separar una posición causal de una concordante por casualidad. Esto es lo que se vería como señal si no se contara.
+
+Las cuatro que están en el alineamiento **difieren entre sí en 12 de las 13 posiciones** (la única compartida por las cuatro es M21), así que hay variación con la que trabajar. Todo lo de este párrafo se midió leyendo la tabla de residuos, que es el paso barato, y es exactamente el motivo por el que la estructura va último.
 
 **Qué produce.** Un ranking de candidatas *para ensayar*, con el criterio explícito. No una predicción de especificidad.
 

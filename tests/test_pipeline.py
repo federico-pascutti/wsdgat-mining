@@ -972,3 +972,62 @@ def test_every_parameter_carries_a_reference_or_is_marked_unjustified():
     for r in curated.load_parameters():
         if r["procedencia"] in PROVENANCE - {"SIN_JUSTIFICAR", "usuario"}:
             assert r["referencia"].strip(), f"{r['nombre']} cites nothing"
+
+
+def test_a_position_only_speaks_about_the_substrate_it_was_assayed_against():
+    """mancipe2022 measured two things in two places: Figure 3 varies the
+    acyl-CoA, Figures 1 and 2 vary the alcohol. A position only speaks about
+    the substrate whose assay it appeared in, and one that no assay pins to a
+    substrate says `sin_asignar` rather than being quietly assigned."""
+    from wsdgat.cli import _governs
+    assert _governs("ma1_maquaeolei", 25, "substrate channel") == "acil-CoA"
+    assert _governs("ma1_maquaeolei", 144, "active site") == "acil-CoA"
+    assert _governs("ma1_maquaeolei", 356, "substrate pocket") == "alcohol"
+    assert _governs("atfa_abaylyi", 355, "alcohol-binding pocket") == "alcohol"
+    # The motif is not a substrate-binding position.
+    assert _governs("ma1_maquaeolei", 136,
+                    "HHxxxDG catalytic motif, second histidine") == "catalisis"
+    # L364 and N411 are in the survey but in neither digitised figure.
+    assert _governs("ma1_maquaeolei", 364, "substrate pocket") == "sin_asignar"
+    assert _governs("ma1_maquaeolei", 411, "substrate pocket") == "sin_asignar"
+
+
+def test_the_summary_says_which_substrate_each_position_governs():
+    """The committed summary carries the division, because a test of alcohol
+    specificity must be able to exclude the acyl-CoA positions without
+    anybody re-deriving which is which by hand."""
+    import csv
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "data" / "derived" / "key_positions.tsv"
+    rows = list(csv.DictReader(path.open(), delimiter="\t"))
+    assert rows, "key_positions.tsv is empty"
+    assert "governs" in rows[0], sorted(rows[0])
+    allowed = {"alcohol", "acil-CoA", "catalisis", "sin_asignar"}
+    bad = {r["governs"] for r in rows} - allowed
+    assert not bad, bad
+    # Every motif row is catalysis, and no motif row claims a substrate.
+    assert all(r["governs"] == "catalisis"
+               for r in rows if r["role"] == "motivo")
+    assert all(r["role"] == "motivo"
+               for r in rows if r["governs"] == "catalisis")
+
+
+def test_the_6chj_control_measures_each_position_and_not_only_the_rmsd():
+    """The control exists to catch a model whose global fit is fine and whose
+    pocket is wrong, so a global RMSD alone cannot be its output, and no
+    angstrom threshold may be hardcoded: the floor is measured from the
+    crystal's two chains."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "scripts" / "control_6chj"
+    src = (root / "superpose.py").read_text()
+    assert "--baseline" in src
+    # Thirteen pocket positions, each with the substrate it governs.
+    assert src.count('"alcohol"') + src.count('"acil-CoA"') >= 13
+    # The side chain is measured, not only the CA.
+    assert "centroid" in src and "side_chain_deviation" in src
+    # The confidence travels with every residue.
+    assert "confidence" in src and "pLDDT" in src
+    # A fit that excludes the pocket, so the pocket's error is not absorbed.
+    assert "sin las 13" in src
+    readme = (root / "README.md").read_text()
+    assert "template_mode" in readme and "none" in readme

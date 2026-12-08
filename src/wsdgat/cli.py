@@ -402,6 +402,49 @@ def cmd_position_stability(args) -> int:
     return 0
 
 
+# Which substrate each literature position governs, read off the assay it was
+# measured in, not off the structure. mancipe2022 measured two different
+# things in two different places: Figure 3 varies the acyl-CoA, Figures 1 and
+# 2 vary the alcohol, and a position only speaks about the substrate whose
+# assay it appeared in. Pooling them would compare a position measured
+# against acyl-CoAs with a ratio measured over alcohols.
+GOVERNS = {
+    # Figure 3 of mancipe2022, plus petronikolou2018: the acyl-CoA site.
+    ("ma1_maquaeolei", 25): "acil-CoA",
+    ("ma1_maquaeolei", 27): "acil-CoA",
+    ("ma1_maquaeolei", 132): "acil-CoA",
+    ("ma1_maquaeolei", 144): "acil-CoA",
+    # Figures 1 and 2 of mancipe2022, plus barney2013: the alcohol site.
+    ("ma1_maquaeolei", 11): "alcohol",
+    ("ma1_maquaeolei", 14): "alcohol",
+    ("ma1_maquaeolei", 21): "alcohol",
+    ("ma1_maquaeolei", 292): "alcohol",
+    ("ma1_maquaeolei", 356): "alcohol",
+    ("ma1_maquaeolei", 360): "alcohol",
+    ("ma1_maquaeolei", 363): "alcohol",
+    ("ma1_maquaeolei", 377): "alcohol",
+    ("ma1_maquaeolei", 403): "alcohol",
+    ("ma1_maquaeolei", 405): "alcohol",
+    ("ma1_maquaeolei", 408): "alcohol",
+    ("atfa_abaylyi", 355): "alcohol",
+}
+
+
+def _governs(enzyme_id: str, position: int, region: str) -> str:
+    """The substrate a position governs, or why it is not assigned.
+
+    `catalisis` for the motif: it is not a substrate-binding position.
+    `sin_asignar` when no assay in the sources pins it to one substrate --
+    Ma1 L364 and N411 are in mancipe2022's survey but in neither digitised
+    figure, so which site they belong to is not recorded anywhere yet. An
+    unassigned position is not used in a test that is specific to one
+    substrate.
+    """
+    if "motif" in region:
+        return "catalisis"
+    return GOVERNS.get((enzyme_id, position), "sin_asignar")
+
+
 def _effect_of(data, enzyme_id: str, position: int) -> tuple[str, list[str]]:
     """How much the literature actually says about one position.
 
@@ -647,6 +690,7 @@ def cmd_key_positions(args) -> int:
             "reference_accession": r["reference_accession"],
             "source_id": r["source_id"],
             "role": "motivo" if motif else "bolsillo",
+            "governs": _governs(enzyme_id, int(label[1:]), r["region"]),
             "region": r["region"],
             "effect": effect,
             "effect_detail": "; ".join(detail),
