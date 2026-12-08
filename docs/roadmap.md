@@ -193,6 +193,43 @@ Tres cosas que salen de ahí:
 
 El deliverable chico es `data/derived/column_variability_literature.tsv`, las 21 columnas donde caen las 24 posiciones de la literatura (21 y no 24 porque A360 de Ma1 y G355 de AtfA comparten columna, y lo mismo los pares del motivo). La tabla completa de 15.769 filas queda en `results/17_column_variability.tsv`, que es material de trabajo. **Ningún umbral de entropía ni de ocupación existe en el código**: los cortes de 50 % y 90 % de arriba son estratos para leer la distribución, no filtros, y no hay fila para ellos en `data/parameters.csv` porque no deciden nada.
 
+### El dímero, la interfaz, y el residuo que no es proteína: el resultado más importante de esta ronda
+
+La pregunta era si un bolsillo toca la interfaz, porque entonces analizar una cadena sola es analizar medio sitio. **La respuesta es distinta en los dos cristales, y eso es el hallazgo.**
+
+**En 6CHJ, no.** Ninguna de las 22 posiciones de la literatura queda a menos de **9,62 Å** de la otra cadena; la más cercana es H135. Las dos cadenas están medidas por separado y dan lo mismo. Así que para 6CHJ, **analizar una cadena sola no es analizar medio sitio** — al menos no para las posiciones conocidas. Para las *cavidades* la pregunta sigue abierta hasta que corra la detección, porque una cavidad puede extenderse hacia la interfaz aunque sus posiciones conocidas no lleguen, y la misma medición hay que repetirla sobre los residuos tapizantes.
+
+**En 7NXG, sí, y con todo.** 7NXG es **I 4 2 2** y su dímero es **cristalográfico**, operador `2_655`, (−x+1, −y, z). Contra esa subunidad vecina:
+
+| sitio de Ma1 | contraparte de AtfA | al vecino cristalográfico |
+|---|---|---|
+| **A360** | G352 | **3,03 Å** |
+| **L356** | V349 | **3,81 Å** |
+| **L363** | P353 | **4,05 Å** |
+| **L14** | L14 | **4,43 Å** |
+| F11 | F11 | 6,38 Å |
+| F292 | M287 | 7,60 Å |
+
+**Y las tres primeras son exactamente L356, A360 y L363: las mismas tres que no coincidían con el alineamiento y que yo había atribuido a la hélice que se mueve.** Hay entonces una tercera explicación que antes no estaba sobre la mesa, y es la más incómoda: **en 7NXG esa región está empaquetada contra un vecino del cristal.** Lo que yo leí como "la conformación cerrada" puede ser, en parte, empaquetamiento.
+
+**Y el remate: parte de lo que ocupa ese espacio no es AtfA.** Superponiendo 6CHJ sobre 7NXG y preguntando qué hay donde Ma1 tiene su sitio de alcohol, el residuo más cercano del vecino en **L356** es **F−2**, a 4,00–4,43 Å según la cadena. Los residuos **−4 a 0 de 7NXG están anotados en el propio CIF como `expression tag`**: la secuencia es AYFAG y **no pertenece a AtfA**. Es un artefacto de clonado de la molécula vecina metido en la región del bolsillo del alcohol.
+
+**Qué se puede afirmar y qué no.** Se puede afirmar que **la ausencia de la cavidad C2 en 7NXG tiene una explicación alternativa concreta y medida: el espacio está ocupado por el vecino cristalográfico, y en un punto por su tag de expresión.** No se puede afirmar que *por eso* no esté: distinguir "la hélice se cerró al unir sustrato" de "el empaquetamiento la empujó" necesita otra forma cristalina de AtfA, o la medición en solución que no existe. Lo que sí queda cerrado es que **la lectura que yo hice —C2 ausente porque la hélice se cierra al unir el acil-CoA— no es la única compatible con los datos, y la reporté como si lo fuera.**
+
+**Consecuencia operativa, y va antes de CAVER:** sobre 7NXG, CAVER **tiene que** correr también sobre el dímero completo y compararse contra el monómero, porque cuatro posiciones de bolsillo están en contacto. Sobre 6CHJ el monómero alcanza para las posiciones conocidas, y se verifica igual para los residuos tapizantes cuando se tengan. **vollheyde2022 lo corrió por cadena separada**, así que esta pregunta no está resuelta en el paper publicado.
+
+### El estado oligomérico NO está demostrado en solución
+
+Es anotación de cristal, y conviene que quede escrito porque todo lo de arriba se apoya en qué es "la otra cadena":
+
+- **petronikolou2018** purificó con exclusión molecular y **no reporta el estado oligomérico**. La anotación de 6CHJ lo dice sin ambigüedad: `_pdbx_struct_assembly_auth_evidence.experimental_support = none`.
+- **vollheyde2022** intentó medirlo por **DLS y no pudo**, porque las partículas no eran homogéneas.
+- Los dos ensamblados declarados como `dimeric` vienen de **PISA**, o sea de software sobre el cristal.
+- Y los dos números que PISA deja en el archivo apuntan en contra: área enterrada **3.190 Å² en 6CHJ** y **3.640 Å² en 7NXG**, con el campo `MORE` en **−70** y **−15** respectivamente. (No doy por cerrada la definición exacta de `MORE`; lo anoto como lo que el archivo dice y como algo a verificar antes de citarlo.)
+- **Y hay una discrepancia que vale anotar**: la deposición de **7NXG declara `experimental_support = 'gel filtration'`** para el dímero, mientras que el paper, según la lectura, no estableció el estado en solución. Una anotación de deposición que afirma respaldo experimental que el texto no sostiene es exactamente la clase de cosa que no se debe heredar sin mirar.
+
+Así que **"el dímero" no es una cosa**: en 6CHJ es no cristalográfico y en 7NXG es cristalográfico, son **interfaces distintas**, y ninguno de los dos está demostrado en solución. Cualquier afirmación que dependa de la otra subunidad lleva esa salvedad.
+
 ### El control de reproducibilidad del pipeline estructural: PASA, y encontró un bug
 
 vollheyde2022 reporta su propia superposición de AtfA contra Ma1, así que es un número publicado contra el que medirse. Corrido el 2026-12-08 con US-align sobre las dos cadenas de 6CHJ:
@@ -202,7 +239,49 @@ vollheyde2022 reporta su propia superposición de AtfA contra Ma1, así que es u
 | contra cadena A | 48 % id, **1,9 Å sobre 355** | 2,34 Å sobre 367 | **1,71 Å sobre 355** |
 | contra cadena B | 49 % id, **1,9 Å sobre 356** | 2,55 Å sobre 371 | **1,61 Å sobre 356** |
 
-La identidad reproduce exacto: **48,0 %** sobre la región alineada contra el 48 % publicado. El RMSD difiere porque **US-align alinea 12 a 16 residuos más**, y un alineamiento más largo incluye pares que ajustan peor; recortado al mismo número de pares el RMSD cae por debajo del publicado, y a ~360 pares da 1,94 y 1,80 Å, que son el valor de ellos. O sea que **el 1,9 Å publicado cae dentro de nuestra curva** y la discrepancia es la longitud del alineamiento, no el pipeline.
+**El criterio correcto NO es el RMSD, y yo lo había especificado mal.** El 1,9 Å publicado sale de **PyMOL 2.2.0a0**, que el paper cita para su Figura 2. US-align optimiza TM-score y alinea más residuos tolerando más desviación; PyMOL recorta outliers. **RMSD distintos sobre conjuntos distintos es lo esperado, no un problema**, y presentarlo como la prueba de que el pipeline anda era pedirle a dos métodos que den el mismo número.
+
+**El control que sí decide es la CORRESPONDENCIA DE RESIDUOS.** Y pasa, limpio:
+
+| debe caer sobre | cae sobre | distancia (centroide) |
+|---|---|---|
+| AtfA **H133** → Ma1 **H136** | H133 | **0,76 Å** |
+| AtfA **D137** → Ma1 **D140** | D137 | **2,24 Å** |
+| AtfA **G138** → Ma1 **G141** | G138 | **2,37 Å** |
+| AtfA H132 → Ma1 H135 | H132 | 1,11 Å |
+
+El motivo completo se corresponde, y de las 18 posiciones de bolsillo **14 se corresponden** con el residuo del alineamiento a 0,07–2,49 Å. **Las cuatro que no se corresponden son un resultado, no un fallo del pipeline**, y están tratadas abajo. Así que el pipeline anda aunque el RMSD difiera del publicado.
+
+**Los dos números, dichos como lo que son.** La identidad reproduce exacto: **48,0 %** sobre la región alineada contra el 48 % publicado. El RMSD: **2,34 Å sobre 367 pares** (cadena A) y **2,55 Å sobre 371** (cadena B) con US-align, contra **1,9 Å sobre 355 y 356** con PyMOL. Recortando nuestra lista a los 355 mejores pares da 1,71 Å y a 360 da 1,94 Å, o sea que el valor de ellos cae dentro de nuestra curva — pero **eso es una comprobación de consistencia, no la reproducción del número**, porque elegir el n que hace coincidir el resultado es elegir el corte después de ver la respuesta. **Para comparar contra lo publicado de verdad hace falta correr PyMOL `super`/`align` sobre las mismas cadenas**, y ahí sí el número tiene que acercarse.
+
+**PyMOL no está instalado y no entra en el env actual**: `pymol-open-source` choca con el pin de Python de `wsdgat`. En un env propio son **109 paquetes y 236 MB de descarga** (qt-main 50 MB, libllvm 43 MB), con 92 GB libres en disco. Está por debajo del umbral de 5 GB, pero crear un segundo env conda es una decisión sobre cómo queda organizado el proyecto, así que **no lo instalé**.
+
+#### Qué números cambiaron al arreglar el lector, uno por uno
+
+El bug corrompe centroides de cadena lateral, que es lo que usa todo el análisis de bolsillo, así que había que rehacer y decir qué se movió. Lo primero que hay que decir es **por qué el daño quedó acotado**: **6CHJ no tiene ninguna conformación alternativa** — los 6.425 átomos de proteína tienen `label_alt_id = '.'` y ocupancia 1,00. Las alternativas eran solo de 7NXG, seis residuos: R17, S231, R235, Q239, S340, D391.
+
+| número | antes | después | ¿cambia? |
+|---|---|---|---|
+| RMSD 6CHJ A contra B | 0,52 Å | 0,52 Å | **no**, 6CHJ no tiene altlocs |
+| desvíos por sitio, A contra B | 0,04–0,70 Å | iguales | **no**, misma razón |
+| factores B que reporté | iguales | iguales | **no**, misma razón |
+| 7NXG vs 6CHJ-A: RMSD / pares | 2,34 Å / 367 | 2,34 Å / 367 | no |
+| 7NXG vs 6CHJ-A: **TM-score** | 0,8695 | **0,8824** | **sí** |
+| 7NXG vs 6CHJ-B: **RMSD / pares** | 2,61 Å / 372 | **2,55 Å / 371** | **sí** |
+| 7NXG vs 6CHJ-B: **TM-score** | 0,8761 | **0,8887** | **sí** |
+| mapeo de C4, mirístico, comparación por sitio | — | — | ya se calcularon con el lector arreglado |
+
+Ninguno de los seis residuos con confórmero alternativo es una posición de bolsillo ni del motivo, que es la razón de que el mapeo y las distancias al mirístico no se muevan. **Los tres números que cambian son los de la superposición global**, y cambian poco. Pero eso se sabe **después** de medirlo: el bug era del tipo que no avisa, y si uno de los seis hubiera sido una posición de bolsillo el error habría entrado en silencio en el deliverable.
+
+### RETIRADO: el piso de cadena A contra cadena B no mide el ruido del método
+
+**Yo escribí que comparar las dos cadenas de 6CHJ mide la reproducibilidad del método y que 0,20 Å era un piso. Es falso, y la retractación es del dueño del proyecto.** petronikolou2018 reporta que en **una** de las dos cadenas hay **densidad electrónica sin asignar adyacente a His136**, la histidina catalítica; probaron glicerol, MES y PEG y ninguno entra, y sospechan un **ligando co-purificado**.
+
+Entonces las dos cadenas **no son dos medidas de lo mismo**. Son algo mejor: misma proteína, mismo cristal, mismos datos, mismo refinamiento, y **la única variable es esa densidad**. Es la medición más limpia disponible en el proyecto del efecto de un ligando sobre el bolsillo — lo contrario de un piso de ruido.
+
+**No pude averiguar cuál de las dos cadenas es, y no lo infiero.** `pubs.acs.org` devuelve **403** al artículo de petronikolou2018; la ficha de RCSB no menciona la densidad; una tesis que podría citarla no se pudo extraer a texto porque `pdftotext` no está instalado. Lo que el archivo sí dice: las dos cadenas difieren en residuos resueltos, **396 en A y 411 en B**, y los únicos heteroátomos son 6 cloruros y 39 aguas, ninguno modelado como el ligando sospechado. **Hasta saber cuál cadena es, cualquier comparación A contra B no se puede interpretar**, porque no se sabe cuál lado tiene el ligando.
+
+**Y de acá en adelante, todo lo que se reporte de "6CHJ" dice de qué cadena salió.** `structural_matrix.tsv` tiene 44 filas y no 22 por eso: una por posición y por cadena, nunca promediadas.
 
 **Y el control hizo lo que un control existe para hacer: encontró un bug.** US-align avisó `Duplicated residue 17, 231, 235, 239, 340, 391`. El lector de CIF estaba escribiendo las **conformaciones alternativas** como residuos repetidos, porque ignoraba `label_alt_id` y `occupancy`. Consecuencia concreta y silenciosa: el centroide de cadena lateral de esos seis residuos se promediaba sobre dos confórmeros, dando **un punto donde no hay ningún átomo**. Corregido: se queda el confórmero de mayor ocupancia, en `read_cif_chains` y en `read_pdb`.
 
@@ -253,6 +332,12 @@ Dos salvedades que no se omiten. La contraparte de A144 es G141 de AtfA, a **2,4
 #### 6CHJ y 7NXG son DOS ESTADOS CONFORMACIONALES, y eso reordena toda la Parte 2
 
 Leído en vollheyde2022 el 2026-12-08. **No son dos proteínas cualesquiera que se parecen: son el mismo mecanismo en dos momentos.** Los autores proponen **6CHJ como la conformación abierta, sin acil-CoA**, y **7NXG como la cerrada, con acil-CoA**. La hélice α10 de AtfA / α9 de Ma1 se mueve hacia adentro al unir el sustrato, y la consecuencia es la que importa: **la cavidad C2, el bolsillo del alcohol, está AUSENTE en 7NXG.** CAVER da **4 cavidades en Ma1 y 3 en AtfA**.
+
+**RETIRADO el 2026-12-08, por el dueño del proyecto, y la retractación es correcta: no se asigna un bolsillo a una estructura.** Lo que estaba escrito abajo —acil-CoA se define sobre 7NXG, alcohol sobre 6CHJ— **excluía datos medibles** y estaba mal planteado. Si una cavidad existe en un objeto y no en otro, eso **es el dato**, no una razón para mirar un solo objeto.
+
+**El plan correcto: medir TODO en los tres objetos y reportar la matriz completa.** Los tres son **6CHJ cadena A, 6CHJ cadena B y 7NXG**, y cada cifra dice de qué estructura, qué cadena y qué estado salió. **Nada se fusiona ni se promedia entre estados**, y las diferencias son el resultado. Eso está hecho para las 22 posiciones de la literatura en `data/derived/structural_matrix.tsv`, 44 filas, con seis mediciones por fila. Las cavidades esperan a CAVER.
+
+Lo que sigue abajo queda como registro de lo que decía el paper, **no** como criterio:
 
 Así que no hay una estructura que sirva para las dos preguntas, y el plan se parte en dos:
 

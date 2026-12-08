@@ -42,27 +42,22 @@ from pathlib import Path
 
 #: Printed with --baseline, and with every prediction, because the number it
 #: qualifies is easy to misuse as a pass mark.
-FLOOR_WARNING = """FLOOR OF THE FLOOR: 6CHJ chain {a} against chain {b}.
+FLOOR_WARNING = """
+  The two chains of 6CHJ are NOT a noise floor, and this used to say they
+  were. They are not independent replicates -- same unit cell, same data,
+  same refinement -- and worse, they are not two measurements of the same
+  thing: petronikolou2018 reports unassigned electron density next to His136,
+  the catalytic histidine, in ONE of the two chains, with glycerol, MES and
+  PEG all ruled out and a co-purified ligand suspected. Which chain has not
+  been established. So an A-against-B difference cannot be read as method
+  noise, and cannot yet be read as the ligand's effect either, because the
+  side holding it is unknown.
 
-  These two chains are NOT independent replicates. They come from the same
-  crystal, the same unit cell and the same diffraction data, and two copies
-  in one asymmetric unit are often restrained towards each other while the
-  structure is refined, which makes them resemble each other by
-  construction. (6CHJ's entry declares no NCS restraints, but it does not
-  declare their absence either.) So what follows is the smallest deviation
-  the data can show, not the reproducibility of the experiment.
-
-  DO NOT USE IT AS A PASS MARK. A good AlphaFold model of a protein of this
-  size lands around 1 A on the CA and worse on the side chains, several
-  times this floor, and that is a correct prediction and not a failure.
-  There is no second crystal of Ma1 to give an independent floor: a search
-  of the PDB on 2026-12-08 for UniProt A1TX06 returns exactly one entry,
-  6CHJ, so the independent second floor this control would want does not
-  exist.
-
-  What the floor is good for: a prediction deviating by tens of angstrom at
-  a position, or one whose pocket deviates far more than its global RMSD,
-  has a problem the global number hid. That is what this control catches."""
+  There is therefore NO pass mark in angstrom here. A good AlphaFold model
+  lands near 1 A on CA and worse on side chains, and that is correct, not a
+  failure. The PDB holds exactly one Ma1 entry, so no independent second
+  crystal exists to give a real floor.
+"""
 
 CIF_URL = "https://files.rcsb.org/download/6CHJ.cif"
 

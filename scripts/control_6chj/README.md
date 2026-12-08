@@ -66,6 +66,38 @@ The control, which has to pass before the other three mean anything:
 python superpose.py ma1_control_relaxed_rank_001_*.pdb -o control.tsv
 ```
 
+### The second positive control: predicted AtfA against 7NXG
+
+7NXG **is** AtfA solved, so the prediction of AtfA has an answer to reproduce
+just as Ma1 does, and it is the harder test: 7NXG is the **closed**
+conformation, with myristic acid bound.
+
+```bash
+python superpose.py --other atfa_relaxed_rank_001_*.pdb --name AtfA \
+    --reference 7nxg.cif --chain A -o atfa_vs_7nxg.tsv
+```
+
+**The extra question, and it is a result in itself: does the prediction come
+back closed or open?** ColabFold runs with `template_mode: none`, so it has
+neither structure to copy. If it returns the **open** conformation — Ma1's —
+while the right answer for AtfA is the closed one, then there is
+**conformational bias in this family**, and that bounds every prediction of a
+candidate: an open-form model of a sequence nobody has crystallised cannot
+then be read as evidence that the sequence's pocket is open.
+
+The helix to look at is **α10 of AtfA / α9 of Ma1**, the one vollheyde2022
+reports moving inward on substrate binding. The measurement is the deviation
+of that helix after superposing on each reference in turn: closer to 7NXG
+means closed, closer to 6CHJ means open. **Report both numbers**, never the
+better one.
+
+One caveat that has to travel with the answer: in 7NXG that helix is in
+**van der Waals contact with the crystallographic symmetry mate** — A360's
+site at 3.03 Å, L356 at 3.81 Å, L363 at 4.05 Å, and at L356 the nearest mate
+residue is **F−2, an expression tag**. So "closed" in 7NXG is not purely a
+substrate-induced state, and a prediction of an isolated monomer is not
+obliged to reproduce a packing effect.
+
 Then, for each of the other three, which residue falls nearest each Ma1 site
 **in space**:
 
@@ -128,7 +160,7 @@ to either, and saying which would be a coin toss.
   position, because then the numbering does not line up and no deviation
   measured would mean anything.
 
-## There is no threshold in angstrom, and the floor is a floor of the floor
+## There is no threshold in angstrom, and there is no floor at all
 
 A pass/fail cutoff in angstrom would be a number with no derivation, and
 this repository does not accept one of those. The script measures a floor
@@ -147,39 +179,46 @@ Measured on 2026-12-08:
 | the thirteen, CA | median **0.20 Å**, worst 0.82 Å (L14) |
 | the thirteen, side-chain centroid | median 0.27 Å, worst 0.61 Å (L14) |
 
-### ⚠️ 0.20 Å is not a pass mark, and using it as one would break the control
+⚠️ Chain A against chain B is NOT a noise floor, and treating it as one was wrong
 
-**The two chains are not independent replicates.** They come from the same
-crystal, the same unit cell and the same diffraction data, and two copies in
-one asymmetric unit are commonly restrained towards each other during
-refinement, which makes them resemble each other by construction. 6CHJ's
-entry declares no NCS restraints, but it does not declare their absence
-either. So 0.20 Å is **the smallest deviation these data can show**, not the
-reproducibility of the experiment.
+**Retracted on 2026-12-08.** This file used to say that superposing the two
+chains of 6CHJ measures the reproducibility of the method, and that the
+0.20 Å it gives is a floor a prediction is judged against. That is false,
+and it was a trap: it would have made a correct AlphaFold model look like a
+failure.
 
-**A good AlphaFold model of a protein this size lands around 1 Å on the CA
-and worse on the side chains** — several times this floor — **and that is a
-correct prediction, not a failure.** Judged against 0.20 Å, a perfectly good
-model would be thrown out, and a control that discards correct predictions is
-worse than no control at all. The script prints this warning with every run,
-so the number cannot travel without it.
+Two reasons, and the second is the one that matters.
 
-**There is no independent second floor, and that is a real limitation.** A
-second crystal of Ma1, solved from different data, would give one. Searching
-the PDB on 2026-12-08 for UniProt **A1TX06** returns **exactly one entry**,
-6CHJ — and a full-text search for a wax ester synthase of *Marinobacter*
-returns the same single entry. So the independent floor this control wants
-**does not exist**, and there is nothing to substitute for it.
+**They are not independent replicates.** Same unit cell, same diffraction
+data, same refinement, and often non-crystallographic symmetry restraints
+that force them to resemble each other. So whatever they agree on is a floor
+of the floor, not the reproducibility of an experiment.
 
-### What the floor is actually good for
+**And they are not two measurements of the same thing at all.**
+petronikolou2018 reports that in ONE of the two chains there is unassigned
+electron density adjacent to **His136**, the catalytic histidine. They tested
+glycerol, MES and PEG; none fits. They suspect a co-purified ligand. So the
+two chains differ in a way that is chemically meaningful: same protein, same
+crystal, same refinement, and **the only variable is that density**. That
+makes the comparison the cleanest measurement available here of a ligand's
+effect on the pocket — the opposite of a noise floor.
 
-A position that deviates by tens of angstrom, or a pocket that deviates far
-more than the global RMSD does, has a problem the global number hid. **That**
-is what this control catches, and it is why the control is worth running. The
-comparison is reported; the verdict is a person's.
+**Which chain it is has not been established.** pubs.acs.org serves 403 to an
+automated client, the RCSB entry does not mention the density, and no source
+that could be read says. Until it is known, an A-against-B difference cannot
+be interpreted, because which side holds the ligand is unknown. What the file
+does say: A resolves 396 residues and B resolves 411, and the only
+heteroatoms are 6 chlorides and 39 waters, none of them modelled as the
+suspected ligand.
 
-In `--baseline` the confidence column is the crystal's **B-factor**, not a
-pLDDT. They are different quantities and the header says which one it is.
+**So there is no pass mark here.** A good AlphaFold model lands around 1 Å on
+CA and worse on side chains, far above 0.20 Å, and that is **correct, not a
+failure**. The PDB holds exactly one Ma1 entry, so no independent second
+crystal exists to give a real floor.
+
+**Every number reported from 6CHJ says which chain it came from.** That is
+why `data/derived/structural_matrix.tsv` has 44 rows for 22 positions: one
+per position per chain, never averaged.
 
 ## What the crystal does not say either
 

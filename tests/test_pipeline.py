@@ -1345,3 +1345,55 @@ def test_the_c4_cavity_is_mapped_to_ma1_by_structure_and_says_where_it_cannot_be
     # No Ma1 residue is claimed as the counterpart of two AtfA residues.
     taken = [r["ma1_position"] for r in rows if r["mapping"] == "por_estructura"]
     assert len(taken) == len(set(taken)), "one Ma1 residue maps to two of AtfA"
+
+
+def test_every_structural_number_says_which_chain_and_which_state():
+    """Nothing is pooled across conformational states or across the two
+    chains of 6CHJ. The two chains are not replicates: petronikolou2018
+    reports unassigned density next to the catalytic His136 in one of them,
+    so they differ chemically and averaging them would erase the one
+    variable that makes the comparison worth anything."""
+    import csv
+    from pathlib import Path
+
+    path = (Path(__file__).resolve().parents[1] / "data" / "derived"
+            / "structural_matrix.tsv")
+    rows = list(csv.DictReader(path.open(), delimiter="\t"))
+    objects = {r["source_object"] for r in rows}
+    assert objects == {"6CHJ chain A", "6CHJ chain B"}, objects
+    for r in rows:
+        assert r["conformational_state"], r
+    # One row per position per chain: a position never appears once, pooled.
+    from collections import Counter
+    per = Counter(r["ma1_position"] for r in rows)
+    assert set(per.values()) == {2}, [p for p, n in per.items() if n != 2]
+
+
+def test_a_pocket_position_in_contact_with_a_neighbour_is_flagged():
+    """If a pocket position touches another subunit, a single chain is half a
+    site. In 6CHJ nothing does; in 7NXG four positions do, and at one of them
+    the nearest neighbouring residue is an expression tag, which is not the
+    protein at all. The table has to carry both distances, or a cavity
+    analysed on one chain would look complete when it is not."""
+    import csv
+    from pathlib import Path
+
+    path = (Path(__file__).resolve().parents[1] / "data" / "derived"
+            / "structural_matrix.tsv")
+    rows = [r for r in csv.DictReader(path.open(), delimiter="\t")
+            if r["resolved"] == "si"]
+    assert rows
+
+    for r in rows:
+        # The 6CHJ interface: measured, and nothing is in contact.
+        assert float(r["d_to_6chj_other_chain_a"]) > 8.0, r["ma1_position"]
+        # The 7NXG interface: measured too, and it says whether the nearest
+        # residue of the neighbour is even part of AtfA.
+        assert r["mate_residue_is_expression_tag"] in {"si", "no"}, r
+
+    contact = {r["ma1_position"] for r in rows
+               if float(r["d_to_7nxg_symmetry_mate_a"]) <= 5.0}
+    assert {"L356", "A360"} <= contact, contact
+    tagged = {r["ma1_position"] for r in rows
+              if r["mate_residue_is_expression_tag"] == "si"}
+    assert "L356" in tagged, tagged
