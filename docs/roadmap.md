@@ -193,24 +193,121 @@ Tres cosas que salen de ahí:
 
 El deliverable chico es `data/derived/column_variability_literature.tsv`, las 21 columnas donde caen las 24 posiciones de la literatura (21 y no 24 porque A360 de Ma1 y G355 de AtfA comparten columna, y lo mismo los pares del motivo). La tabla completa de 15.769 filas queda en `results/17_column_variability.tsv`, que es material de trabajo. **Ningún umbral de entropía ni de ocupación existe en el código**: los cortes de 50 % y 90 % de arriba son estratos para leer la distribución, no filtros, y no hay fila para ellos en `data/parameters.csv` porque no deciden nada.
 
+### El control de reproducibilidad del pipeline estructural: PASA, y encontró un bug
+
+vollheyde2022 reporta su propia superposición de AtfA contra Ma1, así que es un número publicado contra el que medirse. Corrido el 2026-12-08 con US-align sobre las dos cadenas de 6CHJ:
+
+| | publicado | US-align, todos los pares | US-align, al mismo n que ellos |
+|---|---|---|---|
+| contra cadena A | 48 % id, **1,9 Å sobre 355** | 2,34 Å sobre 367 | **1,71 Å sobre 355** |
+| contra cadena B | 49 % id, **1,9 Å sobre 356** | 2,55 Å sobre 371 | **1,61 Å sobre 356** |
+
+La identidad reproduce exacto: **48,0 %** sobre la región alineada contra el 48 % publicado. El RMSD difiere porque **US-align alinea 12 a 16 residuos más**, y un alineamiento más largo incluye pares que ajustan peor; recortado al mismo número de pares el RMSD cae por debajo del publicado, y a ~360 pares da 1,94 y 1,80 Å, que son el valor de ellos. O sea que **el 1,9 Å publicado cae dentro de nuestra curva** y la discrepancia es la longitud del alineamiento, no el pipeline.
+
+**Y el control hizo lo que un control existe para hacer: encontró un bug.** US-align avisó `Duplicated residue 17, 231, 235, 239, 340, 391`. El lector de CIF estaba escribiendo las **conformaciones alternativas** como residuos repetidos, porque ignoraba `label_alt_id` y `occupancy`. Consecuencia concreta y silenciosa: el centroide de cadena lateral de esos seis residuos se promediaba sobre dos confórmeros, dando **un punto donde no hay ningún átomo**. Corregido: se queda el confórmero de mayor ocupancia, en `read_cif_chains` y en `read_pdb`.
+
+### La comparación de Barney, rehecha sobre estructura para AtfA: 14 de 18 sirven, y dos equivalencias se caen
+
+Esto **ya se pudo hacer**, sin Colab y sin predecir nada, porque **7NXG es AtfA resuelta**. Superponiendo 7NXG sobre 6CHJ con US-align y leyendo qué residuo de AtfA cae más cerca de cada sitio de Ma1 — y comparándolo contra lo que decía el alineamiento. **Las dos cadenas de 6CHJ dan la misma respuesta**, que es la reproducibilidad interna que se puede pedir acá.
+
+**17 de 20 coinciden con el alineamiento, 3 difieren.** Pero la pregunta más dura no es si coinciden: es **a qué distancia del sitio cae el residuo que el alineamiento nombra**. Y ahí:
+
+| sitio de Ma1 | el alineamiento dice | dónde cae ese residuo | el más cercano de verdad |
+|---|---|---|---|
+| 14 sitios | F11, L14, M21, G25, F27, F129, G141, I145, M287, V372, I398, L400, Q403, N406 | **0,07 a 2,48 Å** | el mismo |
+| **A360** | **G355** | **7,57 Å** | G352 a 3,09 Å |
+| **L356** | **Y351** | **10,33 Å** | V349 a 1,55 Å |
+| L363 | I358 | **no está en el cristal** | P353 a 2,89 Å |
+| L364 | I359 | **no está en el cristal** | G352 a 5,49 Å |
+
+**El resultado que más cuesta: "A360 de Ma1 y G355 de AtfA son la misma posición" es falso, y lo veníamos arrastrando en las tablas.** Era una equivalencia de columna, y en el espacio los dos sitios están a **7,57 Å**. De ahí salía el recuento "18 columnas distintas porque A360 y G355 son la misma", y de ahí salía la nota de `mutations.csv` que decía "residuo equivalente a A360 de Ma1". Las dos quedan marcadas; la fila de G355I lleva ahora la medición y la refutación.
+
+**L356 es peor en magnitud y más fácil de explicar**: el alineamiento pone ahí Y351, que está a **10,33 Å**. L356 es una de las dos columnas con 15-17 % de ocupación, las dos que trimAl borra. **El alineamiento falla exactamente donde ya sabíamos que estaba más vacío**, lo cual es coherente y es el peor lugar posible para haber construido una comparación.
+
+**Y hay una explicación alternativa que no se puede descartar con lo que hay, así que no se descarta.** L356, A360, L363 y L364 están en la hélice que vollheyde2022 dice que **se mueve** entre los dos estados. 7NXG es la cerrada y 6CHJ la abierta. Entonces los 7,57 y los 10,33 Å pueden ser **el movimiento y no un error del alineamiento**. Distinguirlos necesitaría una AtfA en forma abierta, **que no existe**. La conclusión defendible es la más restrictiva de las dos: **en esas cuatro posiciones no se puede comparar AtfA con Ma1 ni por alineamiento ni entre estas dos estructuras**, y cualquier afirmación que las use queda en suspenso.
+
+**Qué sobrevive de lo que ya estaba escrito.** De las cuatro diferencias de alcohol entre AtfA y Ps1, tres se sostienen estructuralmente —F292→M287 a 1,87 Å, V377→V372 a 0,90 Å, M405→L400 a 1,38 Å— y **una se cae, L363**. Ps1 no tiene estructura, así que su mitad sigue siendo del alineamiento y sigue siendo provisoria.
+
+### El mirístico de 7NXG valida las posiciones de acil-CoA, y es independiente de todo lo nuestro
+
+Esta es la mejor noticia de la lectura, y conviene ver por qué es fuerte. Las posiciones de acil-CoA de nuestra tabla salen de **mutagénesis en Ma1**, de la Figura 3 de mancipe2022 y de petronikolou2018. El ácido mirístico de **7NXG** está unido a **AtfA**, resuelto por **otro laboratorio**, en **otro cristal**, y nadie lo puso ahí mirando nuestra tabla. Si las posiciones que la mutagénesis señaló tapizan el lugar donde el ligando aparece, son dos caminos independientes dando el mismo resultado.
+
+Medido el 2026-12-08, **dentro de 7NXG sola, sin mezclar los dos estados**, distancia de átomo pesado al mirístico, con la contraparte de AtfA determinada por superposición y no por offset:
+
+| sitio de Ma1 | contraparte en AtfA | a los carbonos 7-11 | átomo | ¿contacto de van der Waals? |
+|---|---|---|---|---|
+| **G25** | G25 | **3,54 Å** | C8 | sí |
+| **A144** | G141 | **4,12 Å** | C10 | sí |
+| T132 | F129 | 3,73 Å | C11 | sí |
+| A148 | I145 | 3,86 Å | C10 | sí |
+| **Q27** | F27 | **4,58 Å** | C10 | **no, al límite** |
+
+**G25 y A144 quedan en contacto con la parte media de la cadena acilo, que es lo que había que verificar.** A144 es la posición de petronikolou2018, donde A144F corre el perfil de producto 6,5 veces, y es la mutación puntual de mayor efecto registrado en el proyecto; que caiga a 4,12 Å del C10 del acilo unido explica el efecto en términos físicos y no solo estadísticos. **Cuatro de las cinco posiciones de acil-CoA tapizan el acilo.** Es validación estructural independiente, y es la primera vez en el proyecto que una posición identificada por ensayo se confirma por una medición que no viene de un alineamiento.
+
+**Q27 es la excepción y queda anotada como tal**: 4,58 Å, afuera de 4,5 y adentro de 5, o sea en el borde de cualquier corte razonable. Es además una de las que siguen `solo_posicion_mutada`, sin número. Que esté al límite no la refuta ni la confirma; dice que el corte de distancia **sí es load-bearing para esta posición**, que es justamente lo que la Parte 2 pide reportar a 4, 5 y 6 Å en lugar de elegir uno.
+
+Dos salvedades que no se omiten. La contraparte de A144 es G141 de AtfA, a **2,48 Å** del sitio de Ma1, que es el mapeo menos ajustado de los cuatro que dan contacto. Y 7NXG es la forma **cerrada**: el bolsillo del acilo es el que existe en ese estado, así que la medición es la correcta para acil-CoA y **no** se puede repetir el ejercicio para el alcohol, cuya cavidad no está en esta estructura.
+
 ### Parte 2 — el entorno del bolsillo desde la estructura (espera el control del 6CHJ)
 
-**6CHJ no tiene ligando ni análogo.** Verificado el 2026-12-08: los únicos heteroátomos son **6 iones cloruro y 39 aguas**, y un cloruro es un aditivo de cristalización, no un análogo de sustrato. Así que el criterio de "residuos a 4-5 Å del ligando" **no es aplicable**, y la cavidad hay que **detectarla**. fpocket está agregado a `environment.yml` para eso y no se corrió todavía.
+#### 6CHJ y 7NXG son DOS ESTADOS CONFORMACIONALES, y eso reordena toda la Parte 2
+
+Leído en vollheyde2022 el 2026-12-08. **No son dos proteínas cualesquiera que se parecen: son el mismo mecanismo en dos momentos.** Los autores proponen **6CHJ como la conformación abierta, sin acil-CoA**, y **7NXG como la cerrada, con acil-CoA**. La hélice α10 de AtfA / α9 de Ma1 se mueve hacia adentro al unir el sustrato, y la consecuencia es la que importa: **la cavidad C2, el bolsillo del alcohol, está AUSENTE en 7NXG.** CAVER da **4 cavidades en Ma1 y 3 en AtfA**.
+
+Así que no hay una estructura que sirva para las dos preguntas, y el plan se parte en dos:
+
+| bolsillo | se define sobre | por qué |
+|---|---|---|
+| **pocket 1, acil-CoA** | **7NXG** | tiene el ligando real, **ácido mirístico** (`MYR`, 43 átomos, verificado en el CIF el 2026-12-08). Ahí el criterio de "residuos a 4-5 Å del ligando" **sí es aplicable** y no hay que detectar nada |
+| **pocket 2, alcohol** | **6CHJ** | es la única abierta. En la cerrada la cavidad del alcohol **no existe**, así que buscarla ahí no es una detección difícil, es una pregunta mal planteada |
+
+**Cada cavidad que se reporte tiene que decir de qué estructura y de qué estado conformacional salió, y no se mezclan.** Esto es la misma regla que "cada panel trae su propio control Ma1", un nivel más arriba: comparar un residuo de la forma cerrada con uno de la abierta es comparar entre controles distintos. `data/characterized/cavities.csv` lleva por eso las columnas `structure` y `conformational_state` en cada fila, y un test las exige no vacías.
+
+**6CHJ no tiene ligando ni análogo**, y eso sigue valiendo para el bolsillo del alcohol: verificado el 2026-12-08, los únicos heteroátomos son **6 iones cloruro y 39 aguas**, y un cloruro es un aditivo de cristalización, no un análogo de sustrato. Así que para **pocket 2** la cavidad hay que **detectarla**. Para **pocket 1** no: el mirístico de 7NXG la define.
+
+#### CAVER reemplaza a fpocket como criterio, y fpocket pasa a control independiente
+
+vollheyde2022 publicó los parámetros **para estas dos estructuras exactas**, así que no hay ningún número que inventar — que es la diferencia entre reproducir un protocolo y elegir uno:
+
+| parámetro | valor |
+|---|---|
+| versión | CAVER 3.0.3 |
+| radio de sonda mínimo | 0,9 |
+| shell depth | 4 |
+| shell radius | 6 |
+| umbral de clustering | 3,5 |
+| bolas aproximantes | 12 |
+| input atoms | solo `20_AA` |
+| punto de partida | AbH133/AbS374 y MaH136/MaS379 |
+
+Esos ocho van a `data/parameters.csv` con procedencia `literatura` cuando se corra, no antes. **El control es reproducir sus cuatro cavidades en Ma1 y tres en AtfA.** Si salen, el protocolo es reproducible. **Si no salen, se dice y no se ajusta ningún parámetro hasta que salgan**: mover un parámetro publicado hasta que la salida coincida es ajustar el método al resultado, y el número dejaría de ser de ellos sin dejar de citarse como si lo fuera.
+
+**fpocket deja de ser el criterio y pasa a ser control independiente.** Sigue en `environment.yml`, sin instalar. Que dos detectores distintos coincidan en los residuos que tapizan una cavidad es evidencia de que la cavidad no es un artefacto de un algoritmo; que no coincidan es un resultado a reportar, no un empate a romper eligiendo el que convenga.
+
+#### La Tabla S2, que no pude bajar
+
+El material suplementario de vollheyde2022 interesa por la **Tabla S2**: las 25 WSD caracterizadas con su actividad WS y DGAT, que cruzada contra nuestras 24 diría cuáles están en las dos, cuáles solo en la de ellos, y si hay alguna discrepancia de actividad asignada. **Una discrepancia entre dos conjuntos curados es un hallazgo, no un error a tapar**, y es la razón de querer la tabla.
+
+**No la pude bajar.** `pubs.acs.org` devuelve **403** a un cliente automático, tanto para la página del artículo como para el PDF suplementario directo. No es un enlace roto ni un paywall del suplemento —que es gratis—: es protección contra automatización. No insistí ni busqué una vía alternativa para saltearla. Queda como un paso que necesita una persona con un navegador.
+
+**Estado: CAVER no está instalado y conseguirlo necesita una persona.** No está en bioconda ni en conda-forge (verificado el 2026-12-08). `caver.cz` responde 200 pero no publica un enlace de descarga que un cliente automático pueda seguir; CAVER 3.0.x se distribuye detrás de un formulario. No estimé el peso porque no pude leer la página de descarga, y no voy a inventarlo.
 
 Cuando se corra: **no se elige un corte único.** Se reporta la lista de residuos que tapizan la cavidad a **4, 5 y 6 Å** y cuánto cambia entre las tres. Si cambia poco, el corte no sostiene nada y no hace falta justificarlo; si cambia mucho, el corte es un parámetro con consecuencia y va a `data/parameters.csv` con su derivación.
 
-#### El control de fpocket, escrito ANTES de correrlo
+#### El control de la detección de cavidad, escrito ANTES de correrla
+
+Vale igual para CAVER y para fpocket, y es el que decide si hay algo que cruzar. Se escribió antes de correr cualquiera de los dos.
 
 Esto queda fijado acá para que no se pueda ajustar después de ver el resultado, que es la forma en que este tipo de análisis se rompe.
 
-**6CHJ es apo**, así que fpocket va a devolver **varias** cavidades, y rankearlas no es trivial: su puntaje combina descriptores geométricos y fisicoquímicos y no sabe nada de este sustrato. Por eso:
+**6CHJ es apo**, así que un detector va a devolver **varias** cavidades, y rankearlas no es trivial: su puntaje combina descriptores geométricos y fisicoquímicos y no sabe nada de este sustrato. Por eso:
 
-> **La cavidad que se use TIENE que contener las 18 posiciones de bolsillo de la literatura.** Si la cavidad mejor rankeada por fpocket no las contiene, **la detección está mal y no hay nada que cruzar.**
+> **La cavidad que se use TIENE que contener las 18 posiciones de bolsillo de la literatura.** Si la cavidad mejor rankeada no las contiene, **la detección está mal y no hay nada que cruzar.**
 
 Y las reglas de cómo se resuelve ese caso, decididas de antemano:
 
 1. **Si la mejor rankeada las contiene**, se usa y se reporta su ranking y su puntaje.
-2. **Si no las contiene pero otra sí**, se usa esa, y se reporta explícitamente **que no era la mejor rankeada, cuál era su puesto y cuál su puntaje**. Elegir la cavidad que contiene lo que se quería encontrar es legítimo solo si queda dicho que se hizo eso; presentarla como "la cavidad que detectó fpocket" sería ocultar el paso.
+2. **Si no las contiene pero otra sí**, se usa esa, y se reporta explícitamente **que no era la mejor rankeada, cuál era su puesto y cuál su puntaje**. Elegir la cavidad que contiene lo que se quería encontrar es legítimo solo si queda dicho que se hizo eso; presentarla como "la cavidad que detectó la herramienta" sería ocultar el paso.
 3. **Si ninguna cavidad las contiene**, se para. No se baja el criterio, no se unen dos cavidades y no se amplía el radio hasta que entren. Se reporta que la detección falló sobre esta estructura y la Parte 3 no se hace.
 4. **Las 18 no se cuentan sobre los lazos que el cristal no resuelve.** Las 18 están todas resueltas en 6CHJ con cadena lateral completa (verificado el 2026-12-08), así que el control es exigible sobre las 18 enteras y no hay excusa de dato faltante para ninguna.
 5. **El criterio de "contiene" se fija antes**: la posición está entre los residuos que fpocket lista como tapizantes de esa cavidad, con el mismo corte de distancia con el que se reporta la lista. Se reporta a 4, 5 y 6 Å, así que el control se evalúa en los tres y se dice en cuáles pasa.
@@ -328,9 +425,28 @@ Las cuatro que están en el alineamiento **difieren entre sí en 12 de las 13 po
 
 **Límite.** Hay una sola estructura cristalográfica de la familia (petronikolou2018, Ma1 de *M. aquaeolei* VT8) más la de AtfA (vollheyde2022). Todo lo demás son modelos, y un modelo no resuelve la conformación del bolsillo con ligando unido.
 
+## La etapa 3 tal como estaba planteada YA SE INTENTÓ Y FALLÓ, y está publicado
+
+Leído en vollheyde2022 el 2026-12-08. El paper tiene una sección **titulada** así:
+
+> **"DGAT Activity of WSD Cannot be Predicted from the Amino Acid Sequence"**
+
+Lo que hicieron es, casi literalmente, lo que la etapa 3 proponía hacer: **alinearon 25 WSD caracterizadas, miraron los residuos de la cavidad C4 —el bolsillo del DAG, el que decide la actividad DGAT— y las monofuncionales y las bifuncionales NO se separan.** La causa que proponen es la misma que medimos nosotros: **la señal filogenética pesa más que la de especificidad.**
+
+**Es nuestro Control B, por otro camino y con revisión por pares.** Nosotros lo medimos sin estructura, rankeando 426 columnas por variabilidad: las posiciones de bolsillo de la literatura quedan en el percentil 40,8 por identidad, mezcladas con el fondo, y el ranking no las reencuentra. Ellos lo midieron **con la estructura ya resuelta y con el bolsillo correcto ya identificado**, que es la versión fuerte del experimento: no falló por no saber dónde mirar. Dos métodos independientes, dos conjuntos distintos, la misma conclusión.
+
+**Qué significa para el plan, y es un cambio de fondo, no un matiz:**
+
+1. **"Predecir WS contra DGAT desde la secuencia" no es una pregunta abierta que este proyecto podría contestar. Es una pregunta con una respuesta negativa publicada.** Reintentarla con los mismos insumos —un alineamiento y los residuos de un bolsillo— no es investigación, es repetir un experimento conocido con menos datos: ellos tenían 25 caracterizadas y nosotros 24, y suyas son 25 miradas desde la estructura.
+2. **La regla de CLAUDE.md contra entrenar un clasificador sobre las 24 ahora tiene una razón externa, no solo estadística.** Antes el argumento era el tamaño de muestra y la homología; ahora además hay un resultado que dice que la señal no está ahí para encontrar, ni con 25 ni con el bolsillo correcto.
+3. **Se cita como el motivo de que la secuencia sola no alcanza**, y pasa a ser la justificación de todo lo estructural: es la referencia que explica por qué el trabajo se mueve a la estructura en lugar de insistir con filogenia.
+4. **Lo que queda abierto es más chico y más honesto**: no "qué es cada candidata" sino **qué posiciones del bolsillo varían en la familia y cuáles valdría la pena ensayar** — generación de hipótesis para la etapa D, que es exactamente lo que la Parte 3 del mapa del bolsillo dice que es, y no más.
+
+**Y una pista de dónde sí había señal, que es de ellos y es la más fuerte del paper:** el doble mutante **V139W-I303W** de AtfA, dos residuos de C4, **abole TAG y deja WS intacta, incluyendo su selectividad de sustrato.** Separar las dos actividades con dos cambios puntuales es lo contrario de "no se puede predecir": dice que los determinantes existen y son pocos, y que lo que no funciona es leerlos de la secuencia. Está cargado en `mutations.csv`.
+
 ## Etapa D — ¿Se puede predecir la especificidad? (no empezada)
 
-**La pregunta correcta no es "predigamos la especificidad", es "¿alcanzan los datos que existen para predecirla?".**
+**La pregunta correcta no es "predigamos la especificidad", es "¿alcanzan los datos que existen para predecirla?".** Y para la variante WS-contra-DGAT ya está contestada que no: ver la sección de arriba.
 
 Cuatro razones para dudarlo, todas visibles en el conjunto curado:
 

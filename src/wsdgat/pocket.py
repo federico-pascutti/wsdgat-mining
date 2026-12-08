@@ -32,7 +32,15 @@ MEASURED = "medida_en_laboratorio"
 #: in the family. Nobody has mutated it. It is a hypothesis to assay.
 STRUCTURAL_CANDIDATE = "candidata_estructural_nunca_medida"
 
-EVIDENCE = frozenset({MEASURED, STRUCTURAL_CANDIDATE})
+#: A cavity-lining residue that a PAPER proposed from a structure and that
+#: nobody mutated: vollheyde2022's cavity C4 is twenty of these, two of which
+#: were later mutated and so are measured instead. It needs a value of its
+#: own because it is neither ours nor a measurement: unlike a candidate this
+#: pipeline proposes it MUST cite the source that proposed it, and unlike a
+#: measured position it carries no effect.
+PUBLISHED_CAVITY = "cavidad_publicada_nunca_medida"
+
+EVIDENCE = frozenset({MEASURED, STRUCTURAL_CANDIDATE, PUBLISHED_CAVITY})
 
 #: The effect vocabulary of `key-positions`. A structural candidate may only
 #: ever carry `ninguno`.
@@ -58,6 +66,23 @@ def validate_candidates(rows) -> list[str]:
         if effect not in EFFECTS:
             problems.append(f"{where}: effect is {effect!r}, not one of "
                             f"{sorted(EFFECTS)}")
+            continue
+        if evidence == PUBLISHED_CAVITY:
+            # The mirror image of the rule below. A cavity a paper published
+            # is not ours, so it MUST say whose it is; and lining a cavity in
+            # a crystal is still not an activity measurement.
+            if not r.get("source_id", "").strip():
+                problems.append(
+                    f"{where}: is marked {PUBLISHED_CAVITY} and cites no "
+                    f"source_id. A published cavity has a paper behind it; "
+                    f"with none it is this pipeline's own candidate and "
+                    f"belongs under {STRUCTURAL_CANDIDATE}")
+            if effect != "ninguno":
+                problems.append(
+                    f"{where}: is marked {PUBLISHED_CAVITY} and carries "
+                    f"effect {effect!r}. Lining a cavity in a crystal is not "
+                    f"an activity measurement. If somebody mutated it the row "
+                    f"is {MEASURED} and the number lives in mutations.csv")
             continue
         if evidence == STRUCTURAL_CANDIDATE:
             if effect != "ninguno":

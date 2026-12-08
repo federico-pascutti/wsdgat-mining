@@ -1278,3 +1278,70 @@ def test_the_alignment_answer_is_recorded_per_algorithm():
         # something a person typed in.
         assert r["alignment_residue"] in {r["auto_12883"], r["auto_483"],
                                           r["linsi_483"]}
+
+
+def test_a_published_cavity_is_neither_ours_nor_a_measurement():
+    """A residue lining a cavity that a paper detected is a third thing. It
+    must cite the paper, because it is not this pipeline's hypothesis; and it
+    must carry no effect, because lining a cavity in a crystal is not an
+    activity measurement. Both halves are enforced, or the C4 residues of
+    vollheyde2022 would read as twenty measured positions."""
+    from wsdgat import pocket
+
+    ours = {"position": "L99", "evidence": pocket.STRUCTURAL_CANDIDATE,
+            "effect": "ninguno", "source_id": ""}
+    assert pocket.validate_candidates([ours]) == []
+
+    theirs = {"position": "V139", "evidence": pocket.PUBLISHED_CAVITY,
+              "effect": "ninguno", "source_id": "vollheyde2022"}
+    assert pocket.validate_candidates([theirs]) == []
+
+    # A published cavity with no paper behind it is our own candidate.
+    orphan = dict(theirs, source_id="")
+    assert any("cites no source_id" in p
+               for p in pocket.validate_candidates([orphan]))
+
+    # And it never acquires an effect by being in a crystal.
+    for bad in ("cuantificado", "solo_posicion_mutada"):
+        assert any("not\nan activity measurement" in p.replace(" ", " ")
+                   or "activity measurement" in p
+                   for p in pocket.validate_candidates([dict(theirs,
+                                                             effect=bad)]))
+
+
+def test_the_c4_cavity_is_mapped_to_ma1_by_structure_and_says_where_it_cannot_be():
+    """vollheyde2022 gives cavity C4 in AtfA numbering. The offset to Ma1 is
+    +3 near the motif but there are insertions, so adding 3 is wrong for most
+    of the cavity. Where no Ma1 residue is within contact distance the row
+    says sin_dato, which is not an absence: eight of the twenty fall on an
+    unresolved loop of 6CHJ or on the part of the fold that moved."""
+    import csv
+    from pathlib import Path
+
+    from wsdgat import pocket
+
+    path = (Path(__file__).resolve().parents[1] / "data" / "characterized"
+            / "cavities.csv")
+    rows = list(csv.DictReader(path.open()))
+    assert len(rows) == 20, len(rows)
+    assert pocket.validate_candidates(
+        [r for r in rows if r["evidence"] == pocket.PUBLISHED_CAVITY]) == []
+
+    # Every row says which structure and which conformational state it is
+    # from, so a cavity of the closed form is never pooled with the open one.
+    for r in rows:
+        assert r["structure"] and r["conformational_state"], r
+        assert r["mapping"] in {"por_estructura", "ambiguo", "sin_dato"}, r
+        if r["mapping"] == "por_estructura":
+            assert r["ma1_position"] and float(r["distance_to_ma1_site_a"]) <= 4.0
+        else:
+            # Silence, and it has to say why it is silent.
+            assert not r["ma1_position"] and r["notes"].strip(), r
+
+    # Adding a fixed offset would have been wrong, which is why it was not done.
+    offsets = {int(r["offset_if_mapped"]) for r in rows if r["offset_if_mapped"]}
+    assert len(offsets) > 1, f"only one offset {offsets}: the mapping looks arithmetic"
+
+    # No Ma1 residue is claimed as the counterpart of two AtfA residues.
+    taken = [r["ma1_position"] for r in rows if r["mapping"] == "por_estructura"]
+    assert len(taken) == len(set(taken)), "one Ma1 residue maps to two of AtfA"

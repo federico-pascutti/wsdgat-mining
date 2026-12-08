@@ -158,12 +158,19 @@ def validate(data: CuratedData) -> list[str]:
             if r["source_id"] not in source_ids:
                 problems.append(f"{table}: unknown source_id {r['source_id']}")
 
+    one = r"([ACDEFGHIKLMNPQRSTVWY])(\d+)([ACDEFGHIKLMNPQRSTVWY])"
     for r in data.mutations:
-        m = re.match(r"^([ACDEFGHIKLMNPQRSTVWY])(\d+)([ACDEFGHIKLMNPQRSTVWY])$",
-                     r["mutation"])
-        if not m:
-            problems.append(f"mutations: {r['mutation']!r} is not in the form A360I")
+        # A double mutant is written V139W-I303W. It is one experiment on one
+        # protein, so it is one row, and the position columns describe the
+        # first substitution only: the schema holds one position per row and
+        # splitting the row would turn one measurement into two.
+        parts = r["mutation"].split("-")
+        ms = [re.match(f"^{one}$", p) for p in parts]
+        if not all(ms):
+            problems.append(f"mutations: {r['mutation']!r} is not in the form "
+                            f"A360I, nor a combination like V139W-I303W")
             continue
+        m = ms[0]
         if m.groups() != (r["wt_aa"], r["position"], r["mut_aa"]):
             problems.append(f"mutations: {r['mutation']} disagrees with its "
                             f"wt_aa/position/mut_aa columns")

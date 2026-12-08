@@ -121,8 +121,11 @@ def read_cif_chains(path):
             "auth_seq_id", "Cartn_x", "Cartn_y", "Cartn_z", "B_iso_or_equiv")
     missing = [c for c in need if c not in i]
     if missing:
-        sys.exit(f"error: 6CHJ.cif is missing the columns {missing}")
+        sys.exit(f"error: {path} is missing the columns {missing}")
+    has_alt = "label_alt_id" in i
+    has_occ = "occupancy" in i
     out = {}
+    best: dict[tuple, float] = {}
     for r in rows:
         if r[i["group_PDB"]] != "ATOM":
             continue
@@ -130,9 +133,22 @@ def read_cif_chains(path):
             num = int(r[i["auth_seq_id"]])
         except ValueError:
             continue
-        ch = out.setdefault(r[i["auth_asym_id"]], {})
-        res = ch.setdefault(num, [r[i["label_comp_id"]], {}, []])
+        chain_id = r[i["auth_asym_id"]]
         atom = r[i["label_atom_id"]].strip('"')
+        # Alternate conformations: keep the one with the highest occupancy and
+        # drop the rest. Keeping both would put two copies of the same atom in
+        # the structure, and a side-chain centroid averaged over two conformers
+        # is a point where no atom is. 7NXG has six such residues (R17, S231,
+        # R235, Q239, S340, D391) and the first version of this reader wrote
+        # them twice, which US-align reported as duplicated residues.
+        occ = float(r[i["occupancy"]]) if has_occ else 1.0
+        key = (chain_id, num, atom)
+        if has_alt and r[i["label_alt_id"]] != ".":
+            if key in best and best[key] >= occ:
+                continue
+            best[key] = occ
+        ch = out.setdefault(chain_id, {})
+        res = ch.setdefault(num, [r[i["label_comp_id"]], {}, []])
         res[1][atom] = (float(r[i["Cartn_x"]]), float(r[i["Cartn_y"]]),
                         float(r[i["Cartn_z"]]))
         res[2].append(float(r[i["B_iso_or_equiv"]]))
@@ -154,6 +170,9 @@ def read_pdb(path):
                 chain = ch
             if ch != chain:
                 continue
+            alt = line[16]
+            if alt not in (" ", "A"):
+                continue  # one conformer only; see read_cif_chains
             num = int(line[22:26])
             r = res.setdefault(num, [line[17:20].strip(), {}, []])
             r[1][line[12:16].strip()] = (float(line[30:38]),
@@ -427,7 +446,7 @@ def site_point(residue):
 
 
 def compare_other(model, crystal, label, alignment_says, out_path=None,
-                  binary="USalign", chain="B"):
+                  binary="USalign", chain="B", confidence_is="pLDDT"):
     """What residue of ANOTHER protein falls nearest each Ma1 site.
 
     The question the alignment cannot answer. A pocket is defined by spatial
@@ -468,11 +487,11 @@ def compare_other(model, crystal, label, alignment_says, out_path=None,
                                  alignment_says))
 
     print(f"\n  {'sitio Ma1':<10} {'gobierna':<9} {'espacio':>8} {'dist':>6} "
-          f"{'2do':>6} {'pLDDT':>6} {'alineam.':>9} {'acuerdo':>9}")
+          f"{'2do':>6} {confidence_is:>9} {'alineam.':>9} {'acuerdo':>9}")
     for r in rows:
         print(f"  {r['ma1_site']:<10} {r['governs']:<9} "
               f"{r['nearest_residue']:>8} {r['distance_a']:>6} "
-              f"{r['runner_up_a']:>6} {r['confidence']:>6} "
+              f"{r['runner_up_a']:>6} {r['confidence']:>9} "
               f"{r['alignment_residue']:>9} {r['agreement']:>9}"
               + (f"   {r['note']}" if r["note"] else ""))
 
@@ -574,6 +593,10 @@ def main():
                     help="what the sequence alignment says for each protein and "
                          "position, so the two answers can be compared")
     ap.add_argument("--usalign", default="USalign", help="the US-align binary")
+    ap.add_argument("--crystal", action="store_true",
+                    help="the structure given to --other is experimental, so its "
+                         "B-factor column is a B-factor and NOT a pLDDT; the two "
+                         "are different quantities and the output says which")
     args = ap.parse_args()
 
     cif = Path(args.cif)
@@ -619,7 +642,8 @@ def main():
                 read_pdb(args.other), chains[args.chain],
                 f"{args.name or args.other} against 6CHJ chain {args.chain}, "
                 f"superposed by US-align",
-                says, args.output, args.usalign, args.chain)
+                says, args.output, args.usalign, args.chain,
+                "B-factor" if args.crystal else "pLDDT")
         except RuntimeError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
