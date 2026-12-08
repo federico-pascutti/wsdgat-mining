@@ -264,9 +264,17 @@ def cmd_position_stability(args) -> int:
 
     A position that is not stable across the conditions is not usable. Which
     condition gives the nicer answer is not a criterion.
+
+    Occupancy is reported first and ranked, because it is the primary filter:
+    a column that holds a residue in a small minority of the family is not
+    transferable to the family, whatever trimAl does with it, and trimAl
+    deletes such a column *because* it is empty. No occupancy cut is applied
+    unless --min-occupancy is given; the distribution is printed so that the
+    cut can be argued from it rather than chosen before seeing it.
     """
     base = read_alignment(args.alignment)
     conditions: dict[str, Condition] = {}
+    status: list[tuple[str, bool, str, str]] = []   # name, computed, source, note
     for spec in args.condition:
         name, _, paths = spec.partition("=")
         aln_path, _, cols_path = paths.partition(",")
@@ -274,8 +282,18 @@ def cmd_position_stability(args) -> int:
             print(f"error: --condition wants name=alignment[,columns], got {spec!r}",
                   file=sys.stderr)
             return 1
-        conditions[name] = Condition(read_alignment(aln_path),
-                                     read_column_map(cols_path) if cols_path else None)
+        kept = read_column_map(cols_path) if cols_path else None
+        conditions[name] = Condition(read_alignment(aln_path), kept)
+        status.append((name, True, aln_path,
+                       f"{len(kept)} columns kept" if kept is not None
+                       else "no column map given, so positions are re-counted"))
+    for spec in args.missing_condition:
+        name, _, why = spec.partition("=")
+        if not name or not why:
+            print(f"error: --missing-condition wants name=reason, got {spec!r}",
+                  file=sys.stderr)
+            return 1
+        status.append((name, False, "", why))
     data = curated.load(args.data_dir)
     positions, _, _ = _literature_positions(data, base)
     if not positions:
@@ -285,30 +303,80 @@ def cmd_position_stability(args) -> int:
 
     names = ["untrimmed"] + list(conditions)
     results = [compare_conditions(base, conditions, p["reference"], p["position"],
-                                  enzyme_id=p["enzyme_id"], label=p["label"])
+                                  enzyme_id=p["enzyme_id"], label=p["label"],
+                                  min_occupancy=args.min_occupancy)
                for p in positions]
+    # Ordered by occupancy, worst last: the ranking is the finding.
+    results.sort(key=lambda s: (-s.occupancy, s.enzyme_id, s.label))
+    role = {(p["enzyme_id"], p["label"]): p["region"] for p in positions}
+    paper = {(p["enzyme_id"], p["label"]): p["source_id"] for p in positions}
     with open(args.output, "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
-        w.writerow(["enzyme_id", "position", "reference", "usable", "verdict"]
+        w.writerow(["enzyme_id", "position", "reference", "region", "source_id",
+                    "occupancy_rank", "sequences_with_a_residue", "sequences",
+                    "occupancy", "occupancy_ok", "usable", "verdict"]
                    + [f"column_{n}" for n in names]
                    + [f"reference_residue_{n}" for n in names]
                    + [f"sequences_changed_{n}" for n in conditions]
                    + [f"sequences_compared_{n}" for n in conditions]
                    + [f"note_{n}" for n in conditions])
-        for s in results:
-            w.writerow([s.enzyme_id, s.label, s.reference, s.usable, s.verdict]
+        for rank, s in enumerate(results, 1):
+            key = (s.enzyme_id, s.label)
+            w.writerow([s.enzyme_id, s.label, s.reference, role.get(key, ""),
+                        paper.get(key, ""), rank, s.occupied, s.n_sequences,
+                        f"{s.occupancy:.4f}",
+                        "" if s.occupancy_ok is None else s.occupancy_ok,
+                        s.usable, s.verdict]
                        + [("" if s.columns[n] is None else s.columns[n] + 1)
                           for n in names]
                        + [s.reference_residue[n] for n in names]
                        + [s.changed[n] for n in conditions]
                        + [s.compared[n] for n in conditions]
                        + [s.notes.get(n, "") for n in conditions])
-    usable = [s for s in results if s.usable]
-    print(f"    {len(usable)} of {len(results)} positions stable across "
-          f"{', '.join(conditions)} -> {args.output}")
-    for s in results:
-        if not s.usable:
-            print(f"      {s.enzyme_id} {s.label}: {s.verdict}")
+    # The status of every condition that was asked for, computed or not. The
+    # table above has one column per condition that ran, and a reader cannot
+    # tell a condition that failed from one that was never requested; this
+    # file is the difference.
+    meta = Path(str(args.output)).with_suffix(".meta.tsv")
+    with open(meta, "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(["condition", "computed", "source", "note"])
+        w.writerow(["untrimmed", True, str(args.alignment),
+                    f"{len(base)} sequences, {len(next(iter(base.values())))} columns"])
+        for name, computed, source, note in status:
+            w.writerow([name, computed, source, note])
+
+    print(f"    occupancy of {len(results)} literature positions, worst last "
+          f"-> {args.output}")
+    for rank, s in enumerate(results, 1):
+        print(f"      {rank:2d}. {s.enzyme_id.split('_')[0]:>5} {s.label:<5} "
+              f"{s.occupied:6d}/{s.n_sequences} = {s.occupancy:6.1%}  "
+              f"{role.get((s.enzyme_id, s.label), ''):<22} "
+              f"{paper.get((s.enzyme_id, s.label), '')}")
+    if args.min_occupancy is None:
+        print("    no occupancy cut applied: none is agreed, so nothing is "
+              "rejected on occupancy. The ranking above is what a cut has to "
+              "be argued from (data/parameters.csv: min_occupancy)")
+    else:
+        low = [s for s in results if s.occupancy_ok is False]
+        print(f"    {len(low)} of {len(results)} positions under the occupancy cut "
+              f"of {args.min_occupancy:.1%}")
+    trimmed_out = [s for s in results if s.removed_by or s.changed_by]
+    print(f"    {len(results) - len(trimmed_out)} of {len(results)} positions read "
+          f"identically under {', '.join(conditions) or 'no trimming condition'}")
+    for s in trimmed_out:
+        rank = results.index(s) + 1
+        print(f"      {s.enzyme_id} {s.label}: {s.verdict} "
+              f"(occupancy rank {rank} of {len(results)}, {s.occupancy:.1%})")
+    if trimmed_out:
+        ranks = [results.index(s) + 1 for s in trimmed_out]
+        if max(ranks) - min(ranks) == len(ranks) - 1 and max(ranks) == len(results):
+            print("    those are the lowest-occupancy positions of the set: the "
+                  "trimming is the symptom, the empty column is the cause")
+    for name, computed, _, note in status:
+        if not computed:
+            print(f"    condition {name} was NOT computed: {note}")
+    print(f"    condition status -> {meta}")
     return 0
 
 
@@ -628,6 +696,19 @@ def main(argv=None) -> int:
                     metavar="NAME=ALIGNMENT[,COLUMNS]",
                     help="a trimmed alignment to compare against, and the file "
                          "`trimal -colnumbering` wrote for it; repeatable")
+    ps.add_argument("--missing-condition", action="append", default=[],
+                    metavar="NAME=REASON",
+                    help="a condition that was asked for and could not be "
+                         "computed, with why and after how long; it is recorded "
+                         "in the .meta.tsv so a reader cannot mistake a failed "
+                         "condition for one that was never requested")
+    # No default: no occupancy cut has been agreed. The command reports and
+    # ranks the occupancies so that one can be argued from them. A number
+    # here is a scientific decision; see data/parameters.csv (min_occupancy).
+    ps.add_argument("--min-occupancy", type=float, default=None,
+                    help="occupancy a position must reach to count as "
+                         "transferable to the family; omitted, nothing is "
+                         "rejected on occupancy and the ranking is only reported")
     ps.add_argument("--data-dir", default=None)
     ps.add_argument("-o", "--output", default="position_stability.tsv")
     ps.set_defaults(func=cmd_position_stability)

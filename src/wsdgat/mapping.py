@@ -154,6 +154,16 @@ class PositionStability:
     tree is robust but that the column a literature position lands in does not
     depend on how the alignment was trimmed.
 
+    **Occupancy is the primary filter, and it comes first.** A position whose
+    column is mostly gaps is not transferable to the family whatever trimAl
+    does with it: there is no residue to read in most sequences, so the
+    comparison the whole table exists for cannot be made. The trimming
+    verdict is downstream of that, and in the run of 2026-12-08 it was
+    literally the same two positions: trimAl deletes a column *because* it is
+    empty, so the deletion is the symptom and the occupancy is the cause.
+    Reporting the trimming first would read as if the choice of trimming
+    mattered, which it does not.
+
     Two outcomes are different and are reported differently. A column that
     every condition keeps, with the same residues in it, is a position that
     can be used. A column that a condition deletes is a column that trimAl
@@ -174,6 +184,26 @@ class PositionStability:
     changed: dict[str, int]           # condition -> sequences whose residue differs
     compared: dict[str, int]
     notes: dict[str, str]
+    occupied: int = 0                 # sequences with a residue in the column
+    n_sequences: int = 0
+    #: The occupancy a position has to reach to be called transferable. None
+    #: means no cut has been agreed: the occupancies are reported and ranked,
+    #: and nothing is rejected on them. A number here is a scientific
+    #: decision and belongs in data/parameters.csv before it is used.
+    min_occupancy: float | None = None
+
+    @property
+    def occupancy(self) -> float:
+        if not self.n_sequences:
+            return 0.0
+        return self.occupied / self.n_sequences
+
+    @property
+    def occupancy_ok(self) -> bool | None:
+        """True, False, or None when no cut has been set."""
+        if self.min_occupancy is None:
+            return None
+        return self.occupancy >= self.min_occupancy
 
     @property
     def removed_by(self) -> list[str]:
@@ -185,10 +215,16 @@ class PositionStability:
 
     @property
     def usable(self) -> bool:
-        return not self.removed_by and not self.changed_by
+        return (self.occupancy_ok is not False
+                and not self.removed_by and not self.changed_by)
 
     @property
     def verdict(self) -> str:
+        # Occupancy first: it is the reason, the trimming is the symptom.
+        if self.occupancy_ok is False:
+            return (f"not transferable: a residue in only {self.occupied} of "
+                    f"{self.n_sequences} sequences ({self.occupancy:.1%}), under "
+                    f"the occupancy cut of {self.min_occupancy:.1%}")
         if self.removed_by:
             return ("not usable: the column holding it is removed by "
                     + ", ".join(self.removed_by))
@@ -201,7 +237,8 @@ class PositionStability:
 def compare_conditions(baseline: dict[str, str],
                        conditions: dict[str, Condition | dict[str, str]],
                        reference: str, position: int, *, enzyme_id: str = "",
-                       label: str = "") -> PositionStability:
+                       label: str = "",
+                       min_occupancy: float | None = None) -> PositionStability:
     """Read one reference position in the baseline and in each condition.
 
     `baseline` is the untrimmed alignment. Each condition is a `Condition`
@@ -251,7 +288,10 @@ def compare_conditions(baseline: dict[str, str],
             (aln[s][col].upper() if aln[s][col] not in GAPS else "-")
             != base.residues[s][1] for s in shared)
         compared[name] = len(shared)
+    occupied = sum(1 for p, _ in base.residues.values() if p)
     return PositionStability(enzyme_id, label or str(position), reference, position,
                              {"untrimmed": base.column, **cols},
                              {"untrimmed": base.reference_residue, **ref_aa},
-                             changed, compared, notes)
+                             changed, compared, notes,
+                             occupied=occupied, n_sequences=len(base.residues),
+                             min_occupancy=min_occupancy)

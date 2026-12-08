@@ -587,6 +587,63 @@ def test_the_stability_report_names_the_positions_it_cannot_vouch_for(tmp_path):
     assert any("stable" in r for r in rows[1:])
 
 
+def test_occupancy_is_the_primary_filter_and_outranks_the_trimming():
+    """A column that holds a residue in a small minority of the family is not
+    transferable to the family, whatever trimAl does with it — trimAl deletes
+    such a column *because* it is empty, so the deletion is the symptom. The
+    verdict has to name the cause."""
+    from wsdgat.mapping import Condition, compare_conditions
+    ref = "MKA" + "D" * 7
+    aln = {"REF": ref, **{f"ENV{i}": ref[:2] + "-" * 8 for i in range(8)}}
+    # Column 2 holds a residue in 1 of 9 sequences; column 0 in all 9.
+    kept = Condition({k: v[:2] for k, v in aln.items()}, [0, 1])
+    empty = compare_conditions(aln, {"gt": kept}, "REF", 3, label="A3",
+                               min_occupancy=0.5)
+    assert empty.occupied == 1 and empty.n_sequences == 9
+    assert empty.occupancy_ok is False and not empty.usable
+    assert "not transferable" in empty.verdict and "11.1%" in empty.verdict
+    # The trimming also deleted it, and that is not what the verdict leads with.
+    assert empty.removed_by == ["gt"]
+    assert not empty.verdict.startswith("not usable")
+    full = compare_conditions(aln, {"gt": kept}, "REF", 1, label="M1",
+                              min_occupancy=0.5)
+    assert full.occupancy == 1.0 and full.usable and full.verdict == "stable"
+
+
+def test_without_an_occupancy_cut_nothing_is_rejected_on_occupancy():
+    """No occupancy threshold has been agreed, and one must not be invented:
+    the occupancies are reported and ranked so that a cut can be argued from
+    the distribution."""
+    from wsdgat.mapping import compare_conditions
+    ref = "MKA"
+    aln = {"REF": ref, **{f"ENV{i}": "MK-" for i in range(9)}}
+    s = compare_conditions(aln, {}, "REF", 3, label="A3")
+    assert s.occupancy == 0.1
+    assert s.occupancy_ok is None and s.usable and s.verdict == "stable"
+
+
+def test_a_condition_that_could_not_be_computed_is_recorded_as_such(tmp_path):
+    """The table has one column per condition that ran, so a reader cannot
+    tell a condition that failed from one that was never asked for. The
+    .meta.tsv beside it is that difference, and it is why the pipeline no
+    longer has to abort to stay honest."""
+    from wsdgat.cli import main
+    ref = random_seq(420)
+    aln = tmp_path / "aln.fasta"
+    aln.write_text(f">Q8GGG1\n{ref}\n>ENV1\n{ref}\n")
+    out = tmp_path / "stab.tsv"
+    assert main(["position-stability", str(aln), "--condition", f"kept={aln}",
+                 "--missing-condition",
+                 "automated1=timed out: ran 1851s and was killed",
+                 "-o", str(out)]) == 0
+    meta = {r.split("\t")[0]: r.split("\t")
+            for r in (tmp_path / "stab.meta.tsv").read_text().splitlines()[1:]}
+    assert meta["kept"][1] == "True"
+    assert meta["automated1"][1] == "False"
+    assert "1851s" in meta["automated1"][3]
+    assert "untrimmed" in meta
+
+
 # -------------------------------------------------------- clade figures ---
 def test_a_clade_figure_never_shows_branch_support():
     """The figures are informative. Drawing the support FastTree writes on
@@ -682,7 +739,7 @@ NOT_A_PARAMETER = {
     "source_db", "genome_type", "organism", "taxid", "lineage", "strain",
     "assembly", "biome", "source_url", "retrieved", "motif", "stop_reason",
     "length", "children", "parent", "members", "leaves", "characterized",
-    "residues", "n",
+    "residues", "n", "occupied", "n_sequences",
 }
 
 

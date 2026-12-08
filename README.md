@@ -51,7 +51,7 @@ pip install -e ".[dev]"
     1 representatives swapped to keep a characterized enzyme
 ```
 
-Thresholds are environment variables: `IDENTITY`, `COVERAGE`, `MIN_LEN`, `GAP_THRESHOLD`, `THREADS`, `TRIMAL_TIMEOUT` and `SKIP_AUTOMATED1`. The length ceiling is deliberately not one of them: it lives only in `motif.MAX_LENGTH`, so there is no second copy to drift from it. Every one of them has a row in [`data/parameters.csv`](data/parameters.csv) saying where the number came from.
+Thresholds are environment variables: `IDENTITY`, `COVERAGE`, `MIN_LEN`, `GAP_THRESHOLD`, `THREADS`, `TRIMAL_TIMEOUT` and `SKIP_AUTOMATED1`. No occupancy cut is among them: see below. The length ceiling is deliberately not one of them: it lives only in `motif.MAX_LENGTH`, so there is no second copy to drift from it. Every one of them has a row in [`data/parameters.csv`](data/parameters.csv) saying where the number came from.
 
 ### The Python commands
 
@@ -107,12 +107,12 @@ Papers number mutations against whichever protein they studied: A360 of Ma1 is t
 
 ## Status
 
-Every number the pipeline depends on is listed in [`data/parameters.csv`](data/parameters.csv) with its provenance, including the three still marked `SIN_JUSTIFICAR` (the length ceiling, the figure legibility limit and the trimAl compute budget). A test fails if a default in the code is missing from that table, or if it carries a provenance outside the seven allowed values. Two of those values say a number decides nothing: `sin_consecuencia` for one that cannot change a reported value, `no_en_uso` for one on a code path no run takes.
+Every number the pipeline depends on is listed in [`data/parameters.csv`](data/parameters.csv) with its provenance, including the four still marked `SIN_JUSTIFICAR` (the length ceiling, the figure legibility limit, the trimAl compute budget, and `min_occupancy`, which has no value at all because no occupancy cut has been agreed). A test fails if a default in the code is missing from that table, or if it carries a provenance outside the seven allowed values. Two of those values say a number decides nothing: `sin_consecuencia` for one that cannot change a reported value, `no_en_uso` for one on a code path no run takes.
 
 | Part | State |
 |---|---|
 | Curated dataset of characterized enzymes | 24 proteins (22 with a UniProt accession), 21 papers, 17 quantitative measurements, 25 mutants |
-| Screening, clustering, provenance, motif recording | Implemented and tested (70 tests) |
+| Screening, clustering, provenance, motif recording | Implemented and tested (73 tests) |
 | Alignment, trimming, phylogeny | Run end to end over the full UniProt PF03007 set |
 | Residue mapping across enzymes | Implemented and tested |
 | The download step | Executed: 14,930 PF03007 entries from UniProtKB |
