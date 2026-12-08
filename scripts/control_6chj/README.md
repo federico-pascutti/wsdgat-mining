@@ -20,18 +20,36 @@ Which is why it runs on free Google Colab and nothing is installed here. The
 machine this repository lives on has a GTX 1650 with 4 GB of VRAM behind
 WSL1, which has no GPU passthrough at all; see `docs/roadmap.md`.
 
+## One batch of four predictions, not one
+
+The same Colab session produces everything two separate questions need:
+
+| | ratio C12/C16 | why it is in the batch |
+|---|---|---|
+| **Ma1** A1TX06 | 54.9 | **the positive control**: 6CHJ is the answer it has to reproduce |
+| **Ma2** A1U572 | 20.7 | the transfer test |
+| **AtfA** Q8GGG1 | 10.5 | the transfer test |
+| **Ps1** Q1QE72 | 10.4 | the transfer test |
+
+The ratios are Barney 2012's, palmitoyl-CoA against dodecanol over
+hexadecanol. Rh1 of *R. jostii* is that paper's fifth enzyme and has no
+UniProt accession, so it is not here. Ma1 is folded even though 6CHJ exists,
+because a prediction that cannot reproduce a known structure says nothing
+about the other three.
+
 ## Running it
 
-**1. Get the sequence.**
+**1. Get the four sequences.**
 
 ```bash
-./make_input.sh            # writes ma1.fasta and prints it
+./make_input.sh            # writes four FASTA files and prints them
 ```
 
-**2. Fold it in Colab.** Open the ColabFold notebook —
+**2. Fold them in Colab**, as four jobs in one session. Open the ColabFold
+notebook —
 <https://colab.research.google.com/github/sokrypton/ColabFold/blob/main/AlphaFold2.ipynb>
-— paste the sequence into `query_sequence`, set `jobname` to `ma1_control`,
-leave `template_mode` at **`none`**, and run all cells.
+— paste each sequence into `query_sequence`, name the jobs `ma1_control`,
+`ma2`, `atfa`, `ps1`, leave `template_mode` at **`none`**, and run all cells.
 
 `template_mode: none` is the point of the control. With templates on,
 ColabFold can find 6CHJ itself and copy the coordinates the control is meant
@@ -39,15 +57,55 @@ to predict, and the answer would be circular. The same reason is why the
 homology-modelling route cannot give this control at all: for Ma1 the
 template *is* the answer.
 
-**3. Measure.** Download the `*_relaxed_rank_001_*.pdb` (or
-`*_unrelaxed_rank_001_*.pdb`) and run:
+**3. Measure.** Download each `*_relaxed_rank_001_*.pdb` (or
+`*_unrelaxed_rank_001_*.pdb`).
+
+The control, which has to pass before the other three mean anything:
 
 ```bash
 python superpose.py ma1_control_relaxed_rank_001_*.pdb -o control.tsv
 ```
 
-It downloads 6CHJ on first use. Stdlib only, so it runs in Colab, in this
-repository's environment, or anywhere with Python 3.
+Then, for each of the other three, which residue falls nearest each Ma1 site
+**in space**:
+
+```bash
+conda install -c bioconda usalign      # 1.5 MB, needed for this step only
+python superpose.py --other atfa_relaxed_rank_001_*.pdb --name AtfA -o atfa.tsv
+python superpose.py --other ma2_relaxed_rank_001_*.pdb  --name Ma2  -o ma2.tsv
+python superpose.py --other ps1_relaxed_rank_001_*.pdb  --name Ps1  -o ps1.tsv
+```
+
+6CHJ is downloaded on first use. Everything but the US-align step is stdlib
+only, so it runs in Colab, in this repository's environment, or anywhere with
+Python 3.
+
+## Why `--other` does not use the sequence alignment
+
+The question is which residue of another protein occupies the same *physical
+place* as a reference position of Ma1. A sequence alignment cannot answer it:
+a pocket is defined by spatial proximity and the residues lining it come from
+parts of the chain far apart, so "AtfA has M where Ma1 has F292" is a
+statement about a column, not about the fold. And **whether the alignment is
+right at these positions is exactly what is being tested**, so taking the
+correspondence from it would be circular.
+
+So the superposition comes from **US-align**, which aligns two structures
+without needing them to be the same protein, and which is what the field
+cites for this. If it is not installed the script **stops**: without a
+structural superposition there is no spatial answer, and an approximation
+here would be worse than no answer. Reimplementing a structural aligner in
+Python is forbidden in this repository and would be worse than the tool.
+
+What the script then does is what no tool does: for each Ma1 reference
+position it finds the nearest residue of the other protein by side-chain
+centroid, reports the distance, the **second** nearest, and the pLDDT, and
+compares the answer against `alignment_residues_barney2012.tsv` — what the
+sequence alignment says for that protein and position — flagging every
+disagreement. **Where they disagree, the alignment cannot be used to compare
+that position between proteins.** The second-nearest distance is reported
+because two residues within 0.5 Å of each other mean the site is not assigned
+to either, and saying which would be a coin toss.
 
 ## What it reports, and what it refuses to report
 

@@ -36,6 +36,7 @@ import csv
 import math
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -65,17 +66,24 @@ FLOOR_WARNING = """FLOOR OF THE FLOOR: 6CHJ chain {a} against chain {b}.
 
 CIF_URL = "https://files.rcsb.org/download/6CHJ.cif"
 
-# The thirteen pocket positions that carry a quantified effect, by Ma1
+# The eighteen pocket positions of the literature that are in Ma1, by Ma1
 # numbering, with the substrate each one governs and the wild-type residue
-# the sequence of A1TX06 has there. The script verifies the residue rather
-# than trusting this table.
+# A1TX06 has there. The script verifies the residue rather than trusting
+# this table. (A nineteenth, AtfA G355, is not in Ma1 and so not here.)
 POCKET = {
     11: ("F", "alcohol"), 14: ("L", "alcohol"), 21: ("M", "alcohol"),
-    25: ("G", "acil-CoA"), 144: ("A", "acil-CoA"), 292: ("F", "alcohol"),
+    25: ("G", "acil-CoA"), 27: ("Q", "acil-CoA"), 132: ("T", "acil-CoA"),
+    144: ("A", "acil-CoA"), 148: ("A", "acil-CoA"), 292: ("F", "alcohol"),
     356: ("L", "alcohol"), 360: ("A", "alcohol"), 363: ("L", "alcohol"),
-    377: ("V", "alcohol"), 403: ("I", "alcohol"), 405: ("M", "alcohol"),
-    408: ("L", "alcohol"),
+    364: ("L", "sin_asignar"), 377: ("V", "alcohol"), 403: ("I", "alcohol"),
+    405: ("M", "alcohol"), 408: ("L", "alcohol"), 411: ("N", "sin_asignar"),
 }
+
+#: Of those eighteen, the thirteen with a quantified effect. Reported so the
+#: distinction stays visible: a position whose effect is only a direction is
+#: weaker evidence than one with a profile, however well it superposes.
+QUANTIFIED = frozenset({11, 14, 21, 25, 144, 148, 292, 356, 360, 363, 377,
+                        403, 405, 408})
 # The catalytic motif, reported alongside but counted apart: PF03007 is
 # defined around it, so it is nearly invariant and tells us little about
 # whether the pocket was predicted well.
@@ -344,6 +352,205 @@ def compare(model, crystal, label, out_path=None, confidence_is="pLDDT"):
     return 0
 
 
+def write_pdb(residues, path, chain="A"):
+    """Write one chain as PDB, which is what US-align reads most reliably."""
+    n = 0
+    with open(path, "w") as fh:
+        for num in sorted(residues):
+            aa, atoms, b = residues[num]
+            for atom, (x, y, z) in sorted(atoms.items()):
+                n += 1
+                fh.write("ATOM  %5d %-4s %3s %1s%4d    %8.3f%8.3f%8.3f  1.00%6.2f\n"
+                         % (n, atom[:4], aa, chain, num, x, y, z, b))
+        fh.write("END\n")
+    return n
+
+
+def usalign(mobile_pdb, reference_pdb, binary="USalign"):
+    """Structural superposition of one protein onto another, by US-align.
+
+    US-align is the tool the field cites for this and it does not need the
+    two proteins to be the same one, which is the whole point here: the
+    correspondence must NOT come from a sequence alignment, because
+    whether the sequence alignment is right at these positions is what is
+    being tested. Reimplementing a structural aligner in Python is
+    forbidden in this repository and would be worse than the tool.
+
+    Returns (rotation, translation, metrics). Rotation and translation take
+    the mobile structure's coordinates onto the reference's frame.
+    """
+    with tempfile.TemporaryDirectory() as d:
+        matrix = Path(d) / "matrix.txt"
+        proc = subprocess.run(
+            [binary, str(mobile_pdb), str(reference_pdb), "-m", str(matrix),
+             "-outfmt", "2"],
+            capture_output=True, text=True)
+        if proc.returncode != 0 or not matrix.exists():
+            raise RuntimeError(
+                f"{binary} failed (exit {proc.returncode}). "
+                f"{proc.stderr.strip()[:400]}\n"
+                f"Install it with: conda install -c bioconda usalign\n"
+                f"This step is not approximated: without a structural "
+                f"superposition there is no spatial answer to give.")
+        rows = []
+        for line in matrix.read_text().splitlines():
+            parts = line.split()
+            if len(parts) == 5 and parts[0] in {"0", "1", "2"}:
+                rows.append([float(v) for v in parts[1:]])
+        if len(rows) != 3:
+            raise RuntimeError(f"{binary} wrote a matrix this script cannot "
+                               f"read:\n{matrix.read_text()[:400]}")
+        translation = [r[0] for r in rows]
+        rotation = [r[1:] for r in rows]
+        metrics = {}
+        out = [l for l in proc.stdout.splitlines() if l and not l.startswith("#")]
+        if out:
+            f = out[0].split()
+            if len(f) >= 11:
+                metrics = {"TM1": f[2], "TM2": f[3], "RMSD": f[4],
+                           "seq_id": f[5], "L1": f[8], "L2": f[9], "Lali": f[10]}
+        return rotation, translation, metrics
+
+
+def place(rot, trans, p):
+    """Apply a US-align rotation and translation to one point."""
+    return tuple(trans[a] + sum(rot[a][b] * p[b] for b in range(3))
+                 for a in range(3))
+
+
+def site_point(residue):
+    """The point that stands for a reference site: the side-chain centroid,
+    or the CA when there is no side chain, as in glycine."""
+    atoms = residue[1]
+    c = centroid(atoms)
+    return c if c is not None else atoms.get("CA")
+
+
+def compare_other(model, crystal, label, alignment_says, out_path=None,
+                  binary="USalign", chain="B"):
+    """What residue of ANOTHER protein falls nearest each Ma1 site.
+
+    The question the alignment cannot answer. A pocket is defined by spatial
+    proximity and the residues lining it come from parts of the chain far
+    apart, so "AtfA has M where Ma1 has F292" is a statement about a column,
+    not about the fold. This measures it in space instead: superpose, then
+    for each Ma1 reference position find which residue of the other protein
+    is physically closest to that site.
+    """
+    with tempfile.TemporaryDirectory() as d:
+        ref = Path(d) / "ref.pdb"
+        mob = Path(d) / "mob.pdb"
+        write_pdb(crystal, ref)
+        write_pdb(model, mob)
+        rot, trans, metrics = usalign(mob, ref, binary)
+
+    print(f"{label}")
+    if metrics:
+        print(f"  US-align: TM-score {metrics['TM1']} (normalised by the model), "
+              f"RMSD {metrics['RMSD']} A over {metrics['Lali']} aligned residues, "
+              f"sequence identity {metrics['seq_id']}")
+        print(f"  The superposition comes from US-align and NOT from a sequence "
+              f"alignment:\n  whether the sequence alignment is right at these "
+              f"positions is what is being tested.")
+
+    placed = {}
+    for num, res in model.items():
+        pt = site_point(res)
+        if pt is not None:
+            placed[num] = (res[0], place(rot, trans, pt), res[2])
+
+    rows = []
+    for num, (wt, governs) in sorted(POCKET.items()):
+        rows.append(_nearest_row(num, wt, governs, "bolsillo", crystal, placed,
+                                 alignment_says))
+    for num, wt in sorted(MOTIF.items()):
+        rows.append(_nearest_row(num, wt, "catalisis", "motivo", crystal, placed,
+                                 alignment_says))
+
+    print(f"\n  {'sitio Ma1':<10} {'gobierna':<9} {'espacio':>8} {'dist':>6} "
+          f"{'2do':>6} {'pLDDT':>6} {'alineam.':>9} {'acuerdo':>9}")
+    for r in rows:
+        print(f"  {r['ma1_site']:<10} {r['governs']:<9} "
+              f"{r['nearest_residue']:>8} {r['distance_a']:>6} "
+              f"{r['runner_up_a']:>6} {r['confidence']:>6} "
+              f"{r['alignment_residue']:>9} {r['agreement']:>9}"
+              + (f"   {r['note']}" if r["note"] else ""))
+
+    agree = [r for r in rows if r["agreement"] == "si"]
+    differ = [r for r in rows if r["agreement"] == "no"]
+    unknown = [r for r in rows if r["agreement"] not in {"si", "no"}]
+    print(f"\n  coinciden {len(agree)}, difieren {len(differ)}, "
+          f"sin comparacion posible {len(unknown)}")
+    if differ:
+        print(f"  Donde difieren, el alineamiento NO se puede usar para comparar "
+              f"entre proteinas\n  en esa posicion, y la estructura es "
+              f"obligatoria:")
+        for r in differ:
+            print(f"    {r['ma1_site']}: el espacio dice {r['nearest_residue']} "
+                  f"a {r['distance_a']} A, el alineamiento dice "
+                  f"{r['alignment_residue']}")
+    elif agree:
+        print(f"  Ninguna difiere: en estas posiciones el alineamiento daba la "
+              f"misma respuesta que\n  el espacio, para esta proteina. Eso no "
+              f"generaliza a una proteina mas lejana.")
+    else:
+        print(f"  No hubo ninguna comparacion: la tabla del alineamiento no "
+              f"tiene filas para\n  esta proteina, asi que no se esta "
+              f"comprobando nada contra ella. Pasa --name\n  con el nombre "
+              f"que usa la tabla.")
+    if out_path:
+        with open(out_path, "w", newline="") as fh:
+            w = csv.DictWriter(fh, delimiter="\t", fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+        print(f"\n  -> {out_path}")
+    return 0
+
+
+def _nearest_row(num, wt, governs, role, crystal, placed, alignment_says):
+    """One Ma1 site: which residue of the other protein is nearest in space."""
+    row = {"ma1_site": f"{wt}{num}", "role": role, "governs": governs,
+           "effect": ("cuantificado" if num in QUANTIFIED and role == "bolsillo"
+                      else "solo_posicion_mutada" if role == "bolsillo"
+                      else "cuantificado"),
+           "nearest_residue": "", "nearest_number": "", "distance_a": "",
+           "runner_up_residue": "", "runner_up_a": "", "confidence": "",
+           "alignment_residue": alignment_says.get(f"{wt}{num}", ""),
+           "agreement": "sin_dato", "usable": "no", "note": ""}
+    if num not in crystal:
+        row["note"] = "6CHJ does not resolve this position"
+        return row
+    target = site_point(crystal[num])
+    if target is None:
+        row["note"] = "no point to measure against in 6CHJ"
+        return row
+    ranked = sorted(((dist(pt, target), n, aa, b)
+                     for n, (aa, pt, b) in placed.items()),
+                    key=lambda x: x[0])
+    if not ranked:
+        row["note"] = "the model has no residue to measure"
+        return row
+    d0, n0, aa0, b0 = ranked[0]
+    one = THREE_TO_ONE.get(aa0, "")
+    row.update(nearest_residue=f"{one}{n0}", nearest_number=str(n0),
+               distance_a=f"{d0:.2f}",
+               confidence="" if b0 <= 0 else f"{b0:.1f}")
+    if len(ranked) > 1:
+        d1, n1, aa1, _ = ranked[1]
+        row["runner_up_residue"] = f"{THREE_TO_ONE.get(aa1, '')}{n1}"
+        row["runner_up_a"] = f"{d1:.2f}"
+        # Two candidates at nearly the same distance mean the site is not
+        # assigned to one residue, and saying which would be a coin toss.
+        if d1 - d0 < 0.5:
+            row["note"] = ("two residues within 0.5 A of each other: the site "
+                           "is not assigned to one of them")
+    # A residue without its confidence beside it is not reported as usable.
+    row["usable"] = "si" if b0 > 0 and not row["note"] else "no"
+    if row["alignment_residue"] and one:
+        row["agreement"] = "si" if one == row["alignment_residue"] else "no"
+    return row
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -354,6 +561,19 @@ def main():
                     help="compare the crystal's two chains against each other: "
                          "the floor the experiment reproduces for this protein")
     ap.add_argument("-o", "--output", help="write the table as TSV")
+    ap.add_argument("--other", metavar="PDB",
+                    help="a model of ANOTHER protein: superpose it on 6CHJ with "
+                         "US-align and report which of its residues falls "
+                         "nearest each Ma1 reference site in space")
+    ap.add_argument("--name", default="",
+                    help="what to call that protein in the output, e.g. AtfA")
+    ap.add_argument("--alignment-table",
+                    default=str(Path(__file__).resolve().parents[2]
+                                / "data" / "derived"
+                                / "alignment_residues_barney2012.tsv"),
+                    help="what the sequence alignment says for each protein and "
+                         "position, so the two answers can be compared")
+    ap.add_argument("--usalign", default="USalign", help="the US-align binary")
     args = ap.parse_args()
 
     cif = Path(args.cif)
@@ -380,8 +600,32 @@ def main():
         return compare(chains[a], chains[b], FLOOR_WARNING.format(a=a, b=b),
                        args.output, confidence_is="B-factor")
 
+    if args.other:
+        if args.chain not in chains:
+            sys.exit(f"error: 6CHJ has no chain {args.chain}")
+        says = {}
+        table = Path(args.alignment_table)
+        if table.exists():
+            with table.open(newline="") as fh:
+                for row in csv.DictReader(fh, delimiter="\t"):
+                    if not args.name or row["protein"] == args.name:
+                        says[row["ma1_position"]] = row["alignment_residue"]
+        else:
+            print(f"warning: {table} not found, so there is nothing to compare "
+                  f"the spatial answer against; the alignment column will be "
+                  f"empty", file=sys.stderr)
+        try:
+            return compare_other(
+                read_pdb(args.other), chains[args.chain],
+                f"{args.name or args.other} against 6CHJ chain {args.chain}, "
+                f"superposed by US-align",
+                says, args.output, args.usalign, args.chain)
+        except RuntimeError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+
     if not args.model:
-        sys.exit("error: give a predicted PDB, or --baseline")
+        sys.exit("error: give a predicted PDB, --other, or --baseline")
     if args.chain not in chains:
         sys.exit(f"error: 6CHJ has no chain {args.chain}; it has {sorted(chains)}")
     return compare(read_pdb(args.model), chains[args.chain],

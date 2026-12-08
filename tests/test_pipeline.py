@@ -1229,3 +1229,52 @@ def test_a_column_fixed_within_clades_is_told_apart_from_one_that_varies():
 
         assert everywhere.groups_fixed == 0
         assert everywhere.varies_between_clades_only is False
+
+
+def test_the_spatial_answer_is_not_taken_from_the_alignment():
+    """Which residue of another protein occupies the same physical place as a
+    Ma1 reference position is a spatial question. Taking the correspondence
+    from the sequence alignment would be circular, because whether the
+    alignment is right at these positions is what is being tested."""
+    from pathlib import Path
+
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "control_6chj"
+           / "superpose.py").read_text()
+    # The superposition comes from US-align, and the script stops without it.
+    assert "USalign" in src and "def usalign(" in src
+    assert "not approximated" in src
+    # All eighteen Ma1 literature pocket positions, not only the quantified.
+    assert src.count('("F", "alcohol")') >= 1
+    for pos in (27, 132, 148, 364, 411):
+        assert f"{pos}: (" in src, pos
+    # The second-nearest distance is reported, because two residues at the
+    # same distance mean the site is assigned to neither.
+    assert "runner_up" in src and "0.5 A of each other" in src
+    # And the two answers are compared, with disagreements named.
+    assert "agreement" in src and "alignment_residue" in src
+
+
+def test_the_alignment_answer_is_recorded_per_algorithm():
+    """The residues the Barney comparison rests on were read off alignment
+    columns, so the table has to say what each alignment gave and whether the
+    position is stable to the algorithm. A position where they disagree
+    cannot be used to compare proteins without a structure."""
+    import csv
+    from pathlib import Path
+
+    path = (Path(__file__).resolve().parents[1] / "data" / "derived"
+            / "alignment_residues_barney2012.tsv")
+    rows = list(csv.DictReader(path.open(), delimiter="\t"))
+    assert rows, "the table is empty"
+    assert {"auto_12883", "auto_483", "linsi_483",
+            "stable_across_alignments"} <= set(rows[0]), sorted(rows[0])
+    assert {r["protein"] for r in rows} == {"Ma2", "AtfA", "Ps1"}
+    for r in rows:
+        agree = len({r["auto_12883"], r["auto_483"], r["linsi_483"]}) == 1
+        assert r["stable_across_alignments"] == ("si" if agree else "no"), r
+        if not agree:
+            assert r["note"].strip(), r
+        # The residue used elsewhere must be one of the three measured, never
+        # something a person typed in.
+        assert r["alignment_residue"] in {r["auto_12883"], r["auto_483"],
+                                          r["linsi_483"]}

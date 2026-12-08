@@ -23,3 +23,5 @@ The full 15,769-row table stays in `results/` as working material. There is no
 entropy threshold and no occupancy threshold anywhere in the code: the 50 % and
 90 % figures quoted in `docs/roadmap.md` are strata for reading a distribution,
 not filters, which is why neither has a row in `data/parameters.csv`.
+
+| `alignment_residues_barney2012.tsv` | What residue the sequence alignment assigns to Ma2, AtfA and Ps1 at each of the 20 Ma1 literature positions, in three alignments: `--auto` over 12,883, and `--auto` and L-INS-i over the same 483 diversity-covering sequences. All 60 assignments agree in all three and none falls in a gap, so the correspondence is stable to the algorithm — which is not the same as being spatially right, and `scripts/control_6chj/superpose.py --other` is what checks that. | `mafft --maxiterate 1000 --localpair` on the 483-sequence subset, then read the Ma1 columns in each alignment |
