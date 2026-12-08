@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import csv
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ACTIVITY_VALUES = {"yes", "weak", "no", "uncertain", "unknown", "nd", ""}
@@ -32,6 +32,14 @@ class CuratedData:
     enzymes: list[dict]
     activities: list[dict]
     mutations: list[dict]
+    #: Substrate profiles: several values per variant, one row per substrate.
+    #: A magnitude in `mutations` is one number; a profile is a distribution,
+    #: and a mutant whose whole effect is a shift in shape has no single
+    #: number to put there. Rows carry their own `provenance`, which is
+    #: `leido_de_figura` when a person read the value off a published plot,
+    #: and `verified_against_text`, which says whether anyone checked it
+    #: against the paper's prose.
+    profiles: list[dict] = field(default_factory=list)
 
     @property
     def n_proteins(self) -> int:
@@ -92,6 +100,7 @@ def load(data_dir: str | Path | None = None) -> CuratedData:
         enzymes=_read(d / "enzymes.csv"),
         activities=_read(d / "activities.csv"),
         mutations=_read(d / "mutations.csv"),
+        profiles=_read(p) if (p := d / "substrate_profiles.csv").exists() else [],
     )
 
 
@@ -141,7 +150,8 @@ def validate(data: CuratedData) -> list[str]:
         if not _split(r["source_ids"]):
             problems.append(f"enzymes: {eid} cites no source")
 
-    for table, rows in (("activities", data.activities), ("mutations", data.mutations)):
+    for table, rows in (("activities", data.activities), ("mutations", data.mutations),
+                        ("substrate_profiles", data.profiles)):
         for r in rows:
             if r["enzyme_id"] not in enzyme_ids:
                 problems.append(f"{table}: unknown enzyme_id {r['enzyme_id']}")
@@ -168,6 +178,39 @@ def validate(data: CuratedData) -> list[str]:
                 problems.append(f"mutations: {r['mutation']} gives a magnitude "
                                 f"with no unit, so the number means nothing")
 
+    # Substrate profiles. The arithmetic check is the only one available for a
+    # value somebody read off a plot: a profile is a share of the total, so it
+    # has to add up to about 100. It cannot catch a value read 3 points off,
+    # and it is not a substitute for checking the paper.
+    PROVENANCE = {"leido_de_figura", "tabla_del_paper", "texto_del_paper",
+                  "fuente_secundaria"}
+    by_profile: dict[tuple, float] = {}
+    for r in data.profiles:
+        key = (r["source_id"], r["figure"], r["panel"], r["variant"])
+        if r["provenance"] not in PROVENANCE:
+            problems.append(f"substrate_profiles: {key} has provenance "
+                            f"{r['provenance']!r}, not one of {sorted(PROVENANCE)}")
+        if r["verified_against_text"] not in {"si", "no"}:
+            problems.append(f"substrate_profiles: {key} does not say whether it "
+                            f"was verified against the text")
+        if not r["unit"]:
+            problems.append(f"substrate_profiles: {key} gives a value with no unit")
+        try:
+            v = float(r["value"])
+        except ValueError:
+            problems.append(f"substrate_profiles: {key} has a non-numeric value "
+                            f"{r['value']!r}")
+            continue
+        if r["unit"] == "percent of total esters":
+            if not 0 <= v <= 100:
+                problems.append(f"substrate_profiles: {key} {r['alcohol']} is "
+                                f"{v}, outside 0-100 for a percentage")
+            by_profile[key] = by_profile.get(key, 0.0) + v
+    for key, total in sorted(by_profile.items()):
+        if not 95 <= total <= 105:
+            problems.append(f"substrate_profiles: {key} sums to {total:.1f}%, "
+                            f"which a share of the total cannot")
+
     return problems
 
 
@@ -182,6 +225,10 @@ def summary(data: CuratedData) -> str:
         f"{data.n_proteins} characterized proteins from {len(data.sources)} publications",
         f"{with_uniprot} have a UniProt accession ({data.n_proteins - with_uniprot} still to resolve)",
         f"{len(data.activities)} quantitative measurements, {len(data.mutations)} point mutants",
+        (f"{len({(r['figure'], r['panel'], r['variant']) for r in data.profiles})} substrate "
+         f"profiles over {len(data.profiles)} values"
+         + (f", {len([r for r in data.profiles if r['verified_against_text'] == 'no'])} "
+            f"not yet verified against the paper's text" if data.profiles else "")),
         f"{both} report both WS and DGAT activity",
         f"{len(single_domain)} lack the C-terminal PF06974 domain: {', '.join(single_domain)}",
     ])

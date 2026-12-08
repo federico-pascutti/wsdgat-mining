@@ -418,6 +418,17 @@ def _effect_of(data, enzyme_id: str, position: int) -> tuple[str, list[str]]:
         return "ninguno", []
     quantified = [f"{r['mutation']} = {r['magnitude']} {r['unit']}".strip()
                   for r in muts if r["magnitude"].strip() and r["unit"].strip()]
+    # A profile counts as quantified too, and it is the commoner case: a
+    # mutant whose effect is a shift in the shape of the product distribution
+    # has no single number, which is why `magnitude` is empty for it.
+    names = {r["mutation"] for r in muts}
+    profiled: dict[str, set[str]] = {}
+    for r in data.profiles:
+        if r["enzyme_id"] == enzyme_id and r["variant"] in names:
+            profiled.setdefault(r["variant"], set()).add(
+                f"figure {r['figure']}{r['panel']}")
+    for mut in sorted(profiled):
+        quantified.append(f"{mut} profile ({', '.join(sorted(profiled[mut]))})")
     if quantified:
         return "cuantificado", quantified
     return "solo_posicion_mutada", [r["mutation"] for r in muts]

@@ -692,10 +692,48 @@ def test_a_quantified_effect_is_not_the_same_as_a_mutated_position(tmp_path):
     data = curated.load()
     assert _effect_of(data, "ma1_maquaeolei", 144)[0] == "cuantificado"
     assert _effect_of(data, "ma1_maquaeolei", 25)[0] == "cuantificado"
-    # barney2013 reports a direction for A360, never a number.
-    assert _effect_of(data, "ma1_maquaeolei", 360)[0] == "solo_posicion_mutada"
-    assert _effect_of(data, "ma1_maquaeolei", 356)[0] == "solo_posicion_mutada"
+    # A substrate profile is a magnitude too: a mutant whose effect is a shift
+    # in the shape of the product distribution has no single number, so
+    # `magnitude` is empty and the profile is where the numbers are.
+    effect, detail = _effect_of(data, "ma1_maquaeolei", 360)
+    assert effect == "cuantificado"
+    assert any("profile" in d for d in detail), detail
+    # barney2013 reports a direction for AtfA G355 and never a number, and no
+    # profile was digitised for it.
+    assert _effect_of(data, "atfa_abaylyi", 355)[0] == "solo_posicion_mutada"
+    # Q27F and T132F are in mancipe2022's survey but in no digitised figure.
+    assert _effect_of(data, "ma1_maquaeolei", 27)[0] == "solo_posicion_mutada"
+    assert _effect_of(data, "ma1_maquaeolei", 132)[0] == "solo_posicion_mutada"
     assert _effect_of(data, "ma1_maquaeolei", 1)[0] == "ninguno"
+
+
+def test_a_substrate_profile_adds_up_and_says_it_was_read_off_a_plot(tmp_path):
+    """A value a person read off a published figure is the weakest kind of
+    datum in these tables, so it carries its own provenance and whether
+    anybody checked it against the paper. The only automatic check available
+    is arithmetic: a share of the total has to add up to about 100."""
+    from wsdgat import curated
+    data = curated.load()
+    assert data.profiles, "substrate_profiles.csv is empty"
+    assert all(r["provenance"] == "leido_de_figura" for r in data.profiles)
+    assert all(r["verified_against_text"] in {"si", "no"} for r in data.profiles)
+    totals: dict[tuple, float] = {}
+    for r in data.profiles:
+        key = (r["figure"], r["panel"], r["variant"])
+        totals[key] = totals.get(key, 0.0) + float(r["value"])
+    assert totals and all(95 <= v <= 105 for v in totals.values()), \
+        {k: round(v, 1) for k, v in totals.items() if not 95 <= v <= 105}
+    # Every panel carries its own wild-type control, which is why Ma1's own
+    # numbers differ between panels and must never be pooled.
+    wt = {k for k in totals if k[2] == "wild_type"}
+    assert len(wt) == len({k[:2] for k in totals}), wt
+    # A profile that does not sum to 100 must be caught by validate(), not
+    # only by this test.
+    broken = curated.CuratedData(
+        sources=data.sources, enzymes=data.enzymes, activities=data.activities,
+        mutations=data.mutations,
+        profiles=[dict(r, value="0.0") for r in data.profiles])
+    assert any("sums to" in p for p in curated.validate(broken))
 
 
 # ------------------------------------------------------------ motif census ---
