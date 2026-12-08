@@ -1,189 +1,195 @@
-enzyme_id,variant,source_id,figure,panel,alcohol,alcohol_carbons,value,unit,provenance,verified_against_text
-ma1_maquaeolei,wild_type,mancipe2022,1,A,octanol,8,2.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,A,nonanol,9,9.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,A,decanol,10,21,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,A,undecanol,11,21.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,A,dodecanol,12,22,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,A,tridecanol,13,12.4,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,A,tetradecanol,14,8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,A,hexadecanol,16,2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,A,heptadecanol,17,1,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,A,octadecanol,18,0.4,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L14V,mancipe2022,1,A,octanol,8,0.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L14V,mancipe2022,1,A,nonanol,9,2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L14V,mancipe2022,1,A,decanol,10,11.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L14V,mancipe2022,1,A,undecanol,11,30.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L14V,mancipe2022,1,A,dodecanol,12,31.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L14V,mancipe2022,1,A,tridecanol,13,12.7,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L14V,mancipe2022,1,A,tetradecanol,14,6.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L14V,mancipe2022,1,A,hexadecanol,16,2.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L14V,mancipe2022,1,A,heptadecanol,17,1.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L14V,mancipe2022,1,A,octadecanol,18,0.7,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,B,octanol,8,1.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,B,nonanol,9,6.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,B,decanol,10,20.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,B,undecanol,11,24.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,B,dodecanol,12,21.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,B,tridecanol,13,14.6,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,B,tetradecanol,14,8.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,B,hexadecanol,16,1.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,B,heptadecanol,17,0.6,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,B,octadecanol,18,0.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L363F,mancipe2022,1,B,octanol,8,1.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L363F,mancipe2022,1,B,nonanol,9,4,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L363F,mancipe2022,1,B,decanol,10,17,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L363F,mancipe2022,1,B,undecanol,11,26,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L363F,mancipe2022,1,B,dodecanol,12,24.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L363F,mancipe2022,1,B,tridecanol,13,17.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L363F,mancipe2022,1,B,tetradecanol,14,6.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L363F,mancipe2022,1,B,hexadecanol,16,1.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L363F,mancipe2022,1,B,heptadecanol,17,0.4,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L363F,mancipe2022,1,B,octadecanol,18,0.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,C,octanol,8,1.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,C,nonanol,9,5.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,C,decanol,10,20,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,C,undecanol,11,25.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,C,dodecanol,12,21.7,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,C,tridecanol,13,15.1,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,C,tetradecanol,14,8.7,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,C,hexadecanol,16,1.7,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,C,heptadecanol,17,0.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,C,octadecanol,18,0.1,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,A360I,mancipe2022,1,C,octanol,8,8.9,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,A360I,mancipe2022,1,C,nonanol,9,22.6,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,A360I,mancipe2022,1,C,decanol,10,24.7,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,A360I,mancipe2022,1,C,undecanol,11,22.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,A360I,mancipe2022,1,C,dodecanol,12,12.9,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,A360I,mancipe2022,1,C,tridecanol,13,5.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,A360I,mancipe2022,1,C,tetradecanol,14,2.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,A360I,mancipe2022,1,C,hexadecanol,16,0.1,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,A360I,mancipe2022,1,C,heptadecanol,17,0,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,A360I,mancipe2022,1,C,octadecanol,18,0,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,D,octanol,8,2.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,D,nonanol,9,8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,D,decanol,10,21.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,D,undecanol,11,22.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,D,dodecanol,12,19.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,D,tridecanol,13,14.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,D,tetradecanol,14,8.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,D,hexadecanol,16,1.9,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,D,heptadecanol,17,0.9,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,D,octadecanol,18,0.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,1,D,octanol,8,1.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,1,D,nonanol,9,5.6,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,1,D,decanol,10,17.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,1,D,undecanol,11,21.4,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,1,D,dodecanol,12,19.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,1,D,tridecanol,13,16.7,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,1,D,tetradecanol,14,11.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,1,D,hexadecanol,16,3.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,1,D,heptadecanol,17,1.6,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,1,D,octadecanol,18,0.9,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M21L,mancipe2022,1,D,octanol,8,1.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M21L,mancipe2022,1,D,nonanol,9,3.6,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M21L,mancipe2022,1,D,decanol,10,15.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M21L,mancipe2022,1,D,undecanol,11,30.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M21L,mancipe2022,1,D,dodecanol,12,22.4,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M21L,mancipe2022,1,D,tridecanol,13,11.9,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M21L,mancipe2022,1,D,tetradecanol,14,8.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M21L,mancipe2022,1,D,hexadecanol,16,3.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M21L,mancipe2022,1,D,heptadecanol,17,1.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M21L,mancipe2022,1,D,octadecanol,18,1,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,F,octanol,8,2.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,F,nonanol,9,9,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,F,decanol,10,20.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,F,undecanol,11,21.4,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,F,dodecanol,12,21.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,F,tridecanol,13,12.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,F,tetradecanol,14,8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,F,hexadecanol,16,2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,F,heptadecanol,17,1,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,1,F,octadecanol,18,0.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,1,F,octanol,8,1.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,1,F,nonanol,9,4.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,1,F,decanol,10,18.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,1,F,undecanol,11,23.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,1,F,dodecanol,12,25,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,1,F,tridecanol,13,14,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,1,F,tetradecanol,14,9.4,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,1,F,hexadecanol,16,2.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,1,F,heptadecanol,17,1,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,1,F,octadecanol,18,0.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,1,F,octanol,8,1.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,1,F,nonanol,9,7.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,1,F,decanol,10,16.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,1,F,undecanol,11,19.7,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,1,F,dodecanol,12,22.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,1,F,tridecanol,13,16.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,1,F,tetradecanol,14,11,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,1,F,hexadecanol,16,2.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,1,F,heptadecanol,17,1,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,1,F,octadecanol,18,0.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,B,ethanol,2,14.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,B,isoamyl alcohol,5,37.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,B,hexanol,6,20.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,B,2-phenylethanol,8,27.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,F11W,mancipe2022,2,B,ethanol,2,50.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,F11W,mancipe2022,2,B,isoamyl alcohol,5,13.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,F11W,mancipe2022,2,B,hexanol,6,12.2,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,F11W,mancipe2022,2,B,2-phenylethanol,8,24,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,C,ethanol,2,22.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,C,isoamyl alcohol,5,29,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,C,hexanol,6,20.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,C,2-phenylethanol,8,28,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L356A,mancipe2022,2,C,ethanol,2,55.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L356A,mancipe2022,2,C,isoamyl alcohol,5,15,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L356A,mancipe2022,2,C,hexanol,6,11,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L356A,mancipe2022,2,C,2-phenylethanol,8,18.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L356F,mancipe2022,2,C,ethanol,2,49.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L356F,mancipe2022,2,C,isoamyl alcohol,5,18.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L356F,mancipe2022,2,C,hexanol,6,13.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L356F,mancipe2022,2,C,2-phenylethanol,8,18.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,D,ethanol,2,12.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,D,isoamyl alcohol,5,38,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,D,hexanol,6,22,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,D,2-phenylethanol,8,28,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403A,mancipe2022,2,D,ethanol,2,15,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403A,mancipe2022,2,D,isoamyl alcohol,5,16,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403A,mancipe2022,2,D,hexanol,6,15.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403A,mancipe2022,2,D,2-phenylethanol,8,54,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,2,D,ethanol,2,73,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,2,D,isoamyl alcohol,5,9,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,2,D,hexanol,6,3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403F,mancipe2022,2,D,2-phenylethanol,8,14.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403L,mancipe2022,2,D,ethanol,2,26,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403L,mancipe2022,2,D,isoamyl alcohol,5,51.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403L,mancipe2022,2,D,hexanol,6,12,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,I403L,mancipe2022,2,D,2-phenylethanol,8,10.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,E,ethanol,2,22.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,E,isoamyl alcohol,5,29,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,E,hexanol,6,20.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,E,2-phenylethanol,8,28,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405F,mancipe2022,2,E,ethanol,2,18,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405F,mancipe2022,2,E,isoamyl alcohol,5,67,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405F,mancipe2022,2,E,hexanol,6,6.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405F,mancipe2022,2,E,2-phenylethanol,8,9,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405W,mancipe2022,2,E,ethanol,2,54,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405W,mancipe2022,2,E,isoamyl alcohol,5,33,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405W,mancipe2022,2,E,hexanol,6,1.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405W,mancipe2022,2,E,2-phenylethanol,8,11.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405A,mancipe2022,2,E,ethanol,2,24.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405A,mancipe2022,2,E,isoamyl alcohol,5,40.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405A,mancipe2022,2,E,hexanol,6,20.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,M405A,mancipe2022,2,E,2-phenylethanol,8,15,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,F,ethanol,2,14.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,F,isoamyl alcohol,5,38,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,F,hexanol,6,21,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,wild_type,mancipe2022,2,F,2-phenylethanol,8,28.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,2,F,ethanol,2,8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,2,F,isoamyl alcohol,5,61.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,2,F,hexanol,6,8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,L408F,mancipe2022,2,F,2-phenylethanol,8,23,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,F292M,mancipe2022,2,F,ethanol,2,10,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,F292M,mancipe2022,2,F,isoamyl alcohol,5,32,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,F292M,mancipe2022,2,F,hexanol,6,21.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,F292M,mancipe2022,2,F,2-phenylethanol,8,37.8,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,2,F,ethanol,2,47.5,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,2,F,isoamyl alcohol,5,20.3,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,2,F,hexanol,6,11,percent of total esters,leido_de_figura,no
-ma1_maquaeolei,V377L,mancipe2022,2,F,2-phenylethanol,8,22,percent of total esters,leido_de_figura,no
+enzyme_id,variant,source_id,figure,panel,substrate_varied,substrate,substrate_carbons,value,unit,profile_complete,provenance,verified_against_text,notes
+ma1_maquaeolei,wild_type,mancipe2022,1,A,alcohol,octanol,8,2.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,A,alcohol,nonanol,9,9.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,A,alcohol,decanol,10,21,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,A,alcohol,undecanol,11,21.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,A,alcohol,dodecanol,12,22,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,A,alcohol,tridecanol,13,12.4,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,A,alcohol,tetradecanol,14,8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,A,alcohol,hexadecanol,16,2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,A,alcohol,heptadecanol,17,1,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,A,alcohol,octadecanol,18,0.4,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L14V,mancipe2022,1,A,alcohol,octanol,8,0.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L14V,mancipe2022,1,A,alcohol,nonanol,9,2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L14V,mancipe2022,1,A,alcohol,decanol,10,11.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L14V,mancipe2022,1,A,alcohol,undecanol,11,30.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L14V,mancipe2022,1,A,alcohol,dodecanol,12,31.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L14V,mancipe2022,1,A,alcohol,tridecanol,13,12.7,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L14V,mancipe2022,1,A,alcohol,tetradecanol,14,6.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L14V,mancipe2022,1,A,alcohol,hexadecanol,16,2.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L14V,mancipe2022,1,A,alcohol,heptadecanol,17,1.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L14V,mancipe2022,1,A,alcohol,octadecanol,18,0.7,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,B,alcohol,octanol,8,1.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,B,alcohol,nonanol,9,6.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,B,alcohol,decanol,10,20.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,B,alcohol,undecanol,11,24.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,B,alcohol,dodecanol,12,21.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,B,alcohol,tridecanol,13,14.6,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,B,alcohol,tetradecanol,14,8.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,B,alcohol,hexadecanol,16,1.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,B,alcohol,heptadecanol,17,0.6,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,B,alcohol,octadecanol,18,0.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L363F,mancipe2022,1,B,alcohol,octanol,8,1.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L363F,mancipe2022,1,B,alcohol,nonanol,9,4,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L363F,mancipe2022,1,B,alcohol,decanol,10,17,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L363F,mancipe2022,1,B,alcohol,undecanol,11,26,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L363F,mancipe2022,1,B,alcohol,dodecanol,12,24.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L363F,mancipe2022,1,B,alcohol,tridecanol,13,17.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L363F,mancipe2022,1,B,alcohol,tetradecanol,14,6.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L363F,mancipe2022,1,B,alcohol,hexadecanol,16,1.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L363F,mancipe2022,1,B,alcohol,heptadecanol,17,0.4,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L363F,mancipe2022,1,B,alcohol,octadecanol,18,0.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,C,alcohol,octanol,8,1.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,C,alcohol,nonanol,9,5.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,C,alcohol,decanol,10,20,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,C,alcohol,undecanol,11,25.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,C,alcohol,dodecanol,12,21.7,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,C,alcohol,tridecanol,13,15.1,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,C,alcohol,tetradecanol,14,8.7,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,C,alcohol,hexadecanol,16,1.7,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,C,alcohol,heptadecanol,17,0.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,C,alcohol,octadecanol,18,0.1,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A360I,mancipe2022,1,C,alcohol,octanol,8,8.9,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A360I,mancipe2022,1,C,alcohol,nonanol,9,22.6,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A360I,mancipe2022,1,C,alcohol,decanol,10,24.7,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A360I,mancipe2022,1,C,alcohol,undecanol,11,22.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A360I,mancipe2022,1,C,alcohol,dodecanol,12,12.9,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A360I,mancipe2022,1,C,alcohol,tridecanol,13,5.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A360I,mancipe2022,1,C,alcohol,tetradecanol,14,2.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A360I,mancipe2022,1,C,alcohol,hexadecanol,16,0.1,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A360I,mancipe2022,1,C,alcohol,heptadecanol,17,0,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A360I,mancipe2022,1,C,alcohol,octadecanol,18,0,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,D,alcohol,octanol,8,2.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,D,alcohol,nonanol,9,8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,D,alcohol,decanol,10,21.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,D,alcohol,undecanol,11,22.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,D,alcohol,dodecanol,12,19.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,D,alcohol,tridecanol,13,14.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,D,alcohol,tetradecanol,14,8.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,D,alcohol,hexadecanol,16,1.9,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,D,alcohol,heptadecanol,17,0.9,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,D,alcohol,octadecanol,18,0.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,1,D,alcohol,octanol,8,1.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,1,D,alcohol,nonanol,9,5.6,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,1,D,alcohol,decanol,10,17.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,1,D,alcohol,undecanol,11,21.4,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,1,D,alcohol,dodecanol,12,19.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,1,D,alcohol,tridecanol,13,16.7,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,1,D,alcohol,tetradecanol,14,11.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,1,D,alcohol,hexadecanol,16,3.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,1,D,alcohol,heptadecanol,17,1.6,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,1,D,alcohol,octadecanol,18,0.9,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M21L,mancipe2022,1,D,alcohol,octanol,8,1.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M21L,mancipe2022,1,D,alcohol,nonanol,9,3.6,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M21L,mancipe2022,1,D,alcohol,decanol,10,15.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M21L,mancipe2022,1,D,alcohol,undecanol,11,30.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M21L,mancipe2022,1,D,alcohol,dodecanol,12,22.4,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M21L,mancipe2022,1,D,alcohol,tridecanol,13,11.9,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M21L,mancipe2022,1,D,alcohol,tetradecanol,14,8.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M21L,mancipe2022,1,D,alcohol,hexadecanol,16,3.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M21L,mancipe2022,1,D,alcohol,heptadecanol,17,1.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M21L,mancipe2022,1,D,alcohol,octadecanol,18,1,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,F,alcohol,octanol,8,2.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,F,alcohol,nonanol,9,9,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,F,alcohol,decanol,10,20.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,F,alcohol,undecanol,11,21.4,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,F,alcohol,dodecanol,12,21.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,F,alcohol,tridecanol,13,12.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,F,alcohol,tetradecanol,14,8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,F,alcohol,hexadecanol,16,2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,F,alcohol,heptadecanol,17,1,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,1,F,alcohol,octadecanol,18,0.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,1,F,alcohol,octanol,8,1.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,1,F,alcohol,nonanol,9,4.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,1,F,alcohol,decanol,10,18.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,1,F,alcohol,undecanol,11,23.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,1,F,alcohol,dodecanol,12,25,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,1,F,alcohol,tridecanol,13,14,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,1,F,alcohol,tetradecanol,14,9.4,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,1,F,alcohol,hexadecanol,16,2.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,1,F,alcohol,heptadecanol,17,1,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,1,F,alcohol,octadecanol,18,0.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,1,F,alcohol,octanol,8,1.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,1,F,alcohol,nonanol,9,7.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,1,F,alcohol,decanol,10,16.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,1,F,alcohol,undecanol,11,19.7,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,1,F,alcohol,dodecanol,12,22.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,1,F,alcohol,tridecanol,13,16.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,1,F,alcohol,tetradecanol,14,11,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,1,F,alcohol,hexadecanol,16,2.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,1,F,alcohol,heptadecanol,17,1,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,1,F,alcohol,octadecanol,18,0.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,B,alcohol,ethanol,2,14.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,B,alcohol,isoamyl alcohol,5,37.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,B,alcohol,hexanol,6,20.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,B,alcohol,2-phenylethanol,8,27.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,F11W,mancipe2022,2,B,alcohol,ethanol,2,50.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,F11W,mancipe2022,2,B,alcohol,isoamyl alcohol,5,13.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,F11W,mancipe2022,2,B,alcohol,hexanol,6,12.2,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,F11W,mancipe2022,2,B,alcohol,2-phenylethanol,8,24,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,C,alcohol,ethanol,2,22.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,C,alcohol,isoamyl alcohol,5,29,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,C,alcohol,hexanol,6,20.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,C,alcohol,2-phenylethanol,8,28,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L356A,mancipe2022,2,C,alcohol,ethanol,2,55.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L356A,mancipe2022,2,C,alcohol,isoamyl alcohol,5,15,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L356A,mancipe2022,2,C,alcohol,hexanol,6,11,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L356A,mancipe2022,2,C,alcohol,2-phenylethanol,8,18.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L356F,mancipe2022,2,C,alcohol,ethanol,2,49.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L356F,mancipe2022,2,C,alcohol,isoamyl alcohol,5,18.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L356F,mancipe2022,2,C,alcohol,hexanol,6,13.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L356F,mancipe2022,2,C,alcohol,2-phenylethanol,8,18.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,D,alcohol,ethanol,2,12.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,D,alcohol,isoamyl alcohol,5,38,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,D,alcohol,hexanol,6,22,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,D,alcohol,2-phenylethanol,8,28,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403A,mancipe2022,2,D,alcohol,ethanol,2,15,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403A,mancipe2022,2,D,alcohol,isoamyl alcohol,5,16,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403A,mancipe2022,2,D,alcohol,hexanol,6,15.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403A,mancipe2022,2,D,alcohol,2-phenylethanol,8,54,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,2,D,alcohol,ethanol,2,73,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,2,D,alcohol,isoamyl alcohol,5,9,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,2,D,alcohol,hexanol,6,3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403F,mancipe2022,2,D,alcohol,2-phenylethanol,8,14.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403L,mancipe2022,2,D,alcohol,ethanol,2,26,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403L,mancipe2022,2,D,alcohol,isoamyl alcohol,5,51.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403L,mancipe2022,2,D,alcohol,hexanol,6,12,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,I403L,mancipe2022,2,D,alcohol,2-phenylethanol,8,10.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,E,alcohol,ethanol,2,22.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,E,alcohol,isoamyl alcohol,5,29,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,E,alcohol,hexanol,6,20.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,E,alcohol,2-phenylethanol,8,28,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405F,mancipe2022,2,E,alcohol,ethanol,2,18,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405F,mancipe2022,2,E,alcohol,isoamyl alcohol,5,67,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405F,mancipe2022,2,E,alcohol,hexanol,6,6.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405F,mancipe2022,2,E,alcohol,2-phenylethanol,8,9,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405W,mancipe2022,2,E,alcohol,ethanol,2,54,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405W,mancipe2022,2,E,alcohol,isoamyl alcohol,5,33,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405W,mancipe2022,2,E,alcohol,hexanol,6,1.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405W,mancipe2022,2,E,alcohol,2-phenylethanol,8,11.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405A,mancipe2022,2,E,alcohol,ethanol,2,24.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405A,mancipe2022,2,E,alcohol,isoamyl alcohol,5,40.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405A,mancipe2022,2,E,alcohol,hexanol,6,20.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,M405A,mancipe2022,2,E,alcohol,2-phenylethanol,8,15,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,F,alcohol,ethanol,2,14.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,F,alcohol,isoamyl alcohol,5,38,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,F,alcohol,hexanol,6,21,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,wild_type,mancipe2022,2,F,alcohol,2-phenylethanol,8,28.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,2,F,alcohol,ethanol,2,8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,2,F,alcohol,isoamyl alcohol,5,61.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,2,F,alcohol,hexanol,6,8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,L408F,mancipe2022,2,F,alcohol,2-phenylethanol,8,23,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,F292M,mancipe2022,2,F,alcohol,ethanol,2,10,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,F292M,mancipe2022,2,F,alcohol,isoamyl alcohol,5,32,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,F292M,mancipe2022,2,F,alcohol,hexanol,6,21.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,F292M,mancipe2022,2,F,alcohol,2-phenylethanol,8,37.8,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,2,F,alcohol,ethanol,2,47.5,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,2,F,alcohol,isoamyl alcohol,5,20.3,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,2,F,alcohol,hexanol,6,11,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,V377L,mancipe2022,2,F,alcohol,2-phenylethanol,8,22,percent of total esters,si,leido_de_figura,no,
+ma1_maquaeolei,A148I,mancipe2022,3,A,acil-CoA,palmitoyl-CoA (C16:0),16,14,percent of total esters,no,leido_de_figura,no,"Figure 3A varies the acyl-CoA. The five values given sum to 79.4 %, so about a fifth of the esters are in species the figure does not show or the panel is not a share of the total; the values are recorded as read and are NOT renormalised, because renormalising would invent the missing fifth"
+ma1_maquaeolei,A148I,mancipe2022,3,A,acil-CoA,myristoyl-CoA (C14:0),14,22.2,percent of total esters,no,leido_de_figura,no,"Figure 3A varies the acyl-CoA. The five values given sum to 79.4 %, so about a fifth of the esters are in species the figure does not show or the panel is not a share of the total; the values are recorded as read and are NOT renormalised, because renormalising would invent the missing fifth"
+ma1_maquaeolei,A148I,mancipe2022,3,A,acil-CoA,lauroyl-CoA (C12:0),12,9.9,percent of total esters,no,leido_de_figura,no,"Figure 3A varies the acyl-CoA. The five values given sum to 79.4 %, so about a fifth of the esters are in species the figure does not show or the panel is not a share of the total; the values are recorded as read and are NOT renormalised, because renormalising would invent the missing fifth"
+ma1_maquaeolei,A148I,mancipe2022,3,A,acil-CoA,decanoyl-CoA (C10:0),10,16.7,percent of total esters,no,leido_de_figura,no,"Figure 3A varies the acyl-CoA. The five values given sum to 79.4 %, so about a fifth of the esters are in species the figure does not show or the panel is not a share of the total; the values are recorded as read and are NOT renormalised, because renormalising would invent the missing fifth"
+ma1_maquaeolei,A148I,mancipe2022,3,A,acil-CoA,octanoyl-CoA (C8:0),8,16.6,percent of total esters,no,leido_de_figura,no,"Figure 3A varies the acyl-CoA. The five values given sum to 79.4 %, so about a fifth of the esters are in species the figure does not show or the panel is not a share of the total; the values are recorded as read and are NOT renormalised, because renormalising would invent the missing fifth"
+ma1_maquaeolei,wild_type,mancipe2022,3,A,acil-CoA,octanoyl-CoA (C8:0),8,4.1,percent of total esters,no,leido_de_figura,no,"Only the C8 value of this panel's Ma1 control was supplied; the other four acyl-CoAs of the wild type in figure 3A are not digitised, so A148I can be compared with its own control at C8 and at no other chain length"

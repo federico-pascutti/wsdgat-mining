@@ -201,11 +201,26 @@ def validate(data: CuratedData) -> list[str]:
             problems.append(f"substrate_profiles: {key} has a non-numeric value "
                             f"{r['value']!r}")
             continue
+        if r["profile_complete"] not in {"si", "no"}:
+            problems.append(f"substrate_profiles: {key} does not say whether the "
+                            f"profile is complete")
+        if r["substrate_varied"] not in {"alcohol", "acil-CoA"}:
+            problems.append(f"substrate_profiles: {key} varies "
+                            f"{r['substrate_varied']!r}, which is neither alcohol "
+                            f"nor acil-CoA")
         if r["unit"] == "percent of total esters":
             if not 0 <= v <= 100:
-                problems.append(f"substrate_profiles: {key} {r['alcohol']} is "
+                problems.append(f"substrate_profiles: {key} {r['substrate']} is "
                                 f"{v}, outside 0-100 for a percentage")
-            by_profile[key] = by_profile.get(key, 0.0) + v
+            # Only a profile that declares itself complete has to add up. One
+            # marked incomplete says the figure shows part of the esters, and
+            # the values are left as read rather than renormalised, because
+            # renormalising would invent the part that is missing.
+            if r["profile_complete"] == "si":
+                by_profile[key] = by_profile.get(key, 0.0) + v
+            if r["profile_complete"] == "no" and not r["notes"].strip():
+                problems.append(f"substrate_profiles: {key} is marked incomplete "
+                                f"and says nothing about why")
     for key, total in sorted(by_profile.items()):
         if not 95 <= total <= 105:
             problems.append(f"substrate_profiles: {key} sums to {total:.1f}%, "

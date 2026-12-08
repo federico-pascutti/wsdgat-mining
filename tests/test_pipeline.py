@@ -719,6 +719,8 @@ def test_a_substrate_profile_adds_up_and_says_it_was_read_off_a_plot(tmp_path):
     assert all(r["verified_against_text"] in {"si", "no"} for r in data.profiles)
     totals: dict[tuple, float] = {}
     for r in data.profiles:
+        if r["profile_complete"] != "si":
+            continue
         key = (r["figure"], r["panel"], r["variant"])
         totals[key] = totals.get(key, 0.0) + float(r["value"])
     assert totals and all(95 <= v <= 105 for v in totals.values()), \
@@ -727,6 +729,35 @@ def test_a_substrate_profile_adds_up_and_says_it_was_read_off_a_plot(tmp_path):
     # numbers differ between panels and must never be pooled.
     wt = {k for k in totals if k[2] == "wild_type"}
     assert len(wt) == len({k[:2] for k in totals}), wt
+    # A profile that does not add up is allowed only if it says it is partial
+    # and says why, and it is never renormalised to make it add up.
+    partial = [r for r in data.profiles if r["profile_complete"] == "no"]
+    assert partial, "figure 3A of mancipe2022 sums to 79.4 % and must be marked"
+    assert all(r["notes"].strip() for r in partial)
+    broken_partial = curated.CuratedData(
+        sources=data.sources, enzymes=data.enzymes, activities=data.activities,
+        mutations=data.mutations,
+        profiles=[dict(r, notes="") if r["profile_complete"] == "no" else r
+                  for r in data.profiles])
+    assert any("marked incomplete" in p for p in curated.validate(broken_partial))
+
+
+def test_the_acyl_coa_figure_is_not_filed_as_an_alcohol_profile():
+    """Figure 3 of mancipe2022 varies the acyl-CoA and Figures 1 and 2 vary the
+    alcohol. Filing them in one column called `alcohol` would make a test of
+    alcohol specificity silently pick up acyl-CoA measurements."""
+    from wsdgat import curated
+    data = curated.load()
+    varied = {r["substrate_varied"] for r in data.profiles}
+    assert varied == {"alcohol", "acil-CoA"}, varied
+    a148 = [r for r in data.profiles if r["variant"] == "A148I"]
+    assert a148, "A148I has no profile"
+    assert all(r["substrate_varied"] == "acil-CoA" for r in a148)
+    assert all(r["figure"] == "3" for r in a148)
+    # Its own panel control, so A148I is never compared against another panel.
+    ctrl = [r for r in data.profiles
+            if r["figure"] == "3" and r["panel"] == "A" and r["variant"] == "wild_type"]
+    assert ctrl, "figure 3A has no wild-type control"
     # A profile that does not sum to 100 must be caught by validate(), not
     # only by this test.
     broken = curated.CuratedData(
@@ -982,6 +1013,8 @@ def test_a_position_only_speaks_about_the_substrate_it_was_assayed_against():
     from wsdgat.cli import _governs
     assert _governs("ma1_maquaeolei", 25, "substrate channel") == "acil-CoA"
     assert _governs("ma1_maquaeolei", 144, "active site") == "acil-CoA"
+    # A148 comes from figure 3A, which varies the acyl-CoA.
+    assert _governs("ma1_maquaeolei", 148, "acyl-CoA binding pocket") == "acil-CoA"
     assert _governs("ma1_maquaeolei", 356, "substrate pocket") == "alcohol"
     assert _governs("atfa_abaylyi", 355, "alcohol-binding pocket") == "alcohol"
     # The motif is not a substrate-binding position.

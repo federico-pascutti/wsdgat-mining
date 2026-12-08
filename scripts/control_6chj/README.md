@@ -70,13 +70,12 @@ repository's environment, or anywhere with Python 3.
   position, because then the numbering does not line up and no deviation
   measured would mean anything.
 
-## There is no threshold in angstrom, and there is a floor
+## There is no threshold in angstrom, and the floor is a floor of the floor
 
 A pass/fail cutoff in angstrom would be a number with no derivation, and
-this repository does not accept one of those. The script measures the floor
-from the data instead: **6CHJ holds two copies of the protein**, chains A and
-B, so the A-against-B deviation at the same positions is what the experiment
-reproduces for the same protein under the same conditions.
+this repository does not accept one of those. The script measures a floor
+from the data instead — **6CHJ holds two copies of the protein**, chains A
+and B:
 
 ```bash
 python superpose.py --baseline
@@ -90,10 +89,36 @@ Measured on 2026-12-08:
 | the thirteen, CA | median **0.20 Å**, worst 0.82 Å (L14) |
 | the thirteen, side-chain centroid | median 0.27 Å, worst 0.61 Å (L14) |
 
-So a prediction deviating by a few tenths of an angstrom at these positions
-is as close as the crystal is to itself. One deviating by several angstrom is
-not, whatever the global RMSD says. The comparison is reported; the verdict
-is a person's.
+### ⚠️ 0.20 Å is not a pass mark, and using it as one would break the control
+
+**The two chains are not independent replicates.** They come from the same
+crystal, the same unit cell and the same diffraction data, and two copies in
+one asymmetric unit are commonly restrained towards each other during
+refinement, which makes them resemble each other by construction. 6CHJ's
+entry declares no NCS restraints, but it does not declare their absence
+either. So 0.20 Å is **the smallest deviation these data can show**, not the
+reproducibility of the experiment.
+
+**A good AlphaFold model of a protein this size lands around 1 Å on the CA
+and worse on the side chains** — several times this floor — **and that is a
+correct prediction, not a failure.** Judged against 0.20 Å, a perfectly good
+model would be thrown out, and a control that discards correct predictions is
+worse than no control at all. The script prints this warning with every run,
+so the number cannot travel without it.
+
+**There is no independent second floor, and that is a real limitation.** A
+second crystal of Ma1, solved from different data, would give one. Searching
+the PDB on 2026-12-08 for UniProt **A1TX06** returns **exactly one entry**,
+6CHJ — and a full-text search for a wax ester synthase of *Marinobacter*
+returns the same single entry. So the independent floor this control wants
+**does not exist**, and there is nothing to substitute for it.
+
+### What the floor is actually good for
+
+A position that deviates by tens of angstrom, or a pocket that deviates far
+more than the global RMSD does, has a problem the global number hid. **That**
+is what this control catches, and it is why the control is worth running. The
+comparison is reported; the verdict is a person's.
 
 In `--baseline` the confidence column is the crystal's **B-factor**, not a
 pLDDT. They are different quantities and the header says which one it is.

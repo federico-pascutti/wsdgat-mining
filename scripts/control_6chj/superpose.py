@@ -11,10 +11,17 @@ control exists to catch.
 No threshold is hardcoded, because a threshold in angstrom would be a
 number with no derivation. Instead the script offers a floor measured from
 the data itself: 6CHJ holds two copies of the protein, chains A and B, so
-the A-against-B deviation at the same positions is what the experiment
-reproduces for the same protein under the same conditions. A prediction
-that deviates by about that much is as close as the crystal is to itself;
-one that deviates by much more is not. Run with --baseline to print it.
+--baseline measures the A-against-B deviation at the same positions.
+
+READ THE WARNING THAT FLOOR PRINTS. The two chains are NOT independent
+replicates: same crystal, same unit cell, same diffraction data, and
+possibly restrained towards each other during refinement. Their agreement
+(0.20 A median at the pocket) is a floor of the floor, not the
+reproducibility of the experiment, and a prediction must NOT be judged
+against it. A good AlphaFold model of a protein like this lands around
+1 A on the CA and worse on the side chains, several-fold above 0.20, and
+THAT IS NOT A FAILURE. Used as a pass mark, 0.20 A would throw away a
+correct prediction, which would be a worse error than having no control.
 
 Stdlib only, so it runs in Colab, here, or anywhere.
 
@@ -31,6 +38,30 @@ import subprocess
 import sys
 import urllib.request
 from pathlib import Path
+
+#: Printed with --baseline, and with every prediction, because the number it
+#: qualifies is easy to misuse as a pass mark.
+FLOOR_WARNING = """FLOOR OF THE FLOOR: 6CHJ chain {a} against chain {b}.
+
+  These two chains are NOT independent replicates. They come from the same
+  crystal, the same unit cell and the same diffraction data, and two copies
+  in one asymmetric unit are often restrained towards each other while the
+  structure is refined, which makes them resemble each other by
+  construction. (6CHJ's entry declares no NCS restraints, but it does not
+  declare their absence either.) So what follows is the smallest deviation
+  the data can show, not the reproducibility of the experiment.
+
+  DO NOT USE IT AS A PASS MARK. A good AlphaFold model of a protein of this
+  size lands around 1 A on the CA and worse on the side chains, several
+  times this floor, and that is a correct prediction and not a failure.
+  There is no second crystal of Ma1 to give an independent floor: a search
+  of the PDB on 2026-12-08 for UniProt A1TX06 returns exactly one entry,
+  6CHJ, so the independent second floor this control would want does not
+  exist.
+
+  What the floor is good for: a prediction deviating by tens of angstrom at
+  a position, or one whose pocket deviates far more than its global RMSD,
+  has a problem the global number hid. That is what this control catches."""
 
 CIF_URL = "https://files.rcsb.org/download/6CHJ.cif"
 
@@ -240,6 +271,13 @@ def compare(model, crystal, label, out_path=None, confidence_is="pLDDT"):
     print("  El RMSD global no es la respuesta. El ajuste 'nucleo, sin las 13'")
     print("  es el honesto para el bolsillo: si se ajusta incluyendo las 13,")
     print("  parte del error del bolsillo se absorbe en la rotacion.")
+    if confidence_is == "pLDDT":
+        print("\n  Para leer los desvios: un modelo bueno de AlphaFold de una "
+              "proteina de\n  este tamano anda por el orden de 1 A en CA y peor "
+              "en cadena lateral.\n  El piso de 0,20 A que da --baseline son dos "
+              "cadenas del MISMO cristal,\n  no replicas independientes: es un "
+              "piso del piso y NO es una nota de\n  aprobacion. Un desvio de ~1 A "
+              "aca es una prediccion correcta.")
 
     rot, cm, cr, _, _ = fits["nucleo, sin las 13"]
     rows = []
@@ -339,11 +377,7 @@ def main():
         if len(chains) < 2:
             sys.exit("error: 6CHJ has only one chain here, no floor to measure")
         a, b = sorted(chains)[:2]
-        return compare(chains[a], chains[b],
-                       f"FLOOR: 6CHJ chain {a} against chain {b}. Two copies of the "
-                       f"same protein in the same crystal, so this is what the\n"
-                       f"experiment reproduces for itself. A prediction deviating "
-                       f"by about this much is as close as the crystal is to itself.",
+        return compare(chains[a], chains[b], FLOOR_WARNING.format(a=a, b=b),
                        args.output, confidence_is="B-factor")
 
     if not args.model:

@@ -414,6 +414,7 @@ GOVERNS = {
     ("ma1_maquaeolei", 27): "acil-CoA",
     ("ma1_maquaeolei", 132): "acil-CoA",
     ("ma1_maquaeolei", 144): "acil-CoA",
+    ("ma1_maquaeolei", 148): "acil-CoA",
     # Figures 1 and 2 of mancipe2022, plus barney2013: the alcohol site.
     ("ma1_maquaeolei", 11): "alcohol",
     ("ma1_maquaeolei", 14): "alcohol",
