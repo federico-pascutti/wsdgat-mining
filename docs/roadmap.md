@@ -104,7 +104,66 @@ Röttig & Steinbüchel 2013 reportan el motivo modificado en 3 de 15 homólogos 
 
 **Qué haría.** Modelar las candidatas, describir el bolsillo de sustrato (volumen, residuos que lo tapizan) y ubicar cada una respecto de las caracterizadas.
 
-**Cómo, sin GPU.** AlphaFold DB ya tiene estructuras predichas para las entradas de UniProt: se descargan en lugar de calcularse. Solo haría falta GPU para secuencias que no están en UniProt.
+**AlphaFold DB no alcanza, y es una corrección al plan anterior.** AFDB solo cubre entradas de UniProt. Las secuencias que importan para esta tesis vienen de MAGs y metagenomas, **no están en UniProt y por lo tanto no están en AFDB**. Bajar modelos hechos resuelve el caso que menos importa. El método tiene que funcionar sobre secuencias arbitrarias desde el principio, o no sirve para el objetivo.
+
+**Orden del pipeline: la estructura es el instrumento caro y va último, sobre pocas.** Lo que reduce de miles a una lista corta es el nivel de secuencia, el censo del motivo y la posición en el árbol — los tres baratos y los tres ya corriendo. **No se predicen estructuras para tamizar**: tamizar es lo que hace la secuencia, y la estructura solo responde la pregunta que la secuencia no puede plantear, que es qué residuo ocupa físicamente un sitio donde el alineamiento calla. Un pipeline que predice miles de estructuras para después descartarlas gastó el instrumento caro en el paso barato.
+
+**La máquina no puede correr ninguna de las tres rutas. Medido el 2026-12-08:**
+
+| | medido |
+|---|---|
+| GPU | **ninguna**. Sin `nvidia-smi`, sin `/dev/nvidia*`, sin `/dev/dri`. La integrada es una Radeon Vega móvil del Ryzen 5 3550H, que ROCm no soporta |
+| RAM | **7,6 GB totales y 791 MB disponibles**; 23 GB de swap |
+| CPU | 8 hilos (4 núcleos × 2) |
+| disco libre | 95 GB |
+| instalado | nada: ni torch, ni jax, ni PyMOL, ni TM-align, ni foldseek, ni MODELLER, ni `colabfold_batch` |
+
+Los 791 MB disponibles son el límite que decide, antes que la falta de GPU: ESMFold necesita del orden de 16-20 GB de RAM para una cadena de 455 aa en CPU, y AlphaFold2 en CPU para 455 aa necesita más. Correrlo contra los 23 GB de swap no es una medición, es un número de disco.
+
+**Pesos de descarga, medidos por `Content-Length` el 2026-12-08** (no bajado nada; los que pasan de 5 GB quedan sin bajar y a la espera de una decisión):
+
+| ruta | qué hay que bajar | peso medido |
+|---|---|---|
+| ColabFold, MSA por servidor público | parámetros AlphaFold2 (5 modelos) | **5,20 GB** |
+| ColabFold, MSA local | uniref30_2302 **95,9 GB** + colabfold_envdb_202108 **109,9 GB** + pdb100 foldseek **17,9 GB** | **223,7 GB comprimidos**, y después hay que descomprimir e indexar con mmseqs |
+| ESMFold | `esmfold_3B_v1.pt` 2,58 GB (+ `esm2_t36_3B_UR50D.pt` 5,29 GB si no viene embebido) | **2,58 a 7,87 GB** |
+| homología sobre 6CHJ | 6CHJ.cif **0,67 MB**; 7NXG para el caso sin molde propio | **< 1 MB** |
+
+El MSA local **no entra en el disco**: 223,7 GB comprimidos contra 95 GB libres, y eso antes de descomprimir. Esa ruta queda descartada por disco, no por GPU. La alternativa real es el servidor público de MSA de ColabFold, que no baja bases de datos pero manda la secuencia a un servicio externo — una decisión aparte, porque las candidatas de la tesis son secuencias no publicadas.
+
+**Tiempos por secuencia: no medidos, y no se estiman de memoria.** No se puede medir sin instalar, y no se puede instalar sin bajar lo que está arriba del corte. Quedan como **no medidos**. Lo único que se puede afirmar sin instalar nada es el orden de magnitud que la propia documentación de ColabFold y ESMFold da para CPU, que es de decenas de minutos a horas por cadena de este tamaño; eso es **estimado y no medido**, y no se usa para planificar hasta tener un número propio.
+
+**El control positivo del punto 3, y por qué una de las tres rutas no lo puede dar.** Antes de cualquier candidata: predecir Ma1 desde su secuencia como si 6CHJ no existiera, superponer contra 6CHJ y medir el desvío en ångström **de cada una de las 13 posiciones del bolsillo, no el RMSD global**, porque el RMSD global puede estar bien y el bolsillo mal, que es justo lo que importa. Si las 13 no caen donde van, ninguna predicción de ninguna candidata es confiable y hay que decirlo antes de seguir.
+
+Lo que ya se puede afirmar sobre ese control, medido sobre el cristal el 2026-12-08:
+
+- **Las 13 posiciones están todas resueltas en 6CHJ**, cadena B, con cadena lateral completa, así que el control es medible posición por posición. B-factor medio de la cadena 65,3; en las posiciones del bolsillo va de 42,5 (I403) a 71,2 (A144).
+- **6CHJ no resuelve tres lazos**: 169-189, 217-224 y 296-307, o sea 42 residuos de 455. El 296-307 está pegado a F292. El cristal también calla, y calla cerca del bolsillo.
+- **La ruta de homología sobre 6CHJ no puede dar este control.** Para Ma1 el molde *es* la respuesta: modelar Ma1 sobre 6CHJ es copiar las coordenadas que se quieren predecir, y el desvío daría ~0 Å por construcción, sin informar nada. Para esa ruta el control honesto es con molde ajeno —7NXG, AtfA— o no existe. El control del punto 3 es informativo para ColabFold y ESMFold, y vacío para la tercera ruta.
+
+**El escalonamiento por identidad del punto 2, resuelto con los datos y no con un número redondo.** Identidad a Ma1 de las 12.882 restantes, sobre las columnas donde las dos tienen residuo:
+
+| identidad a Ma1 | secuencias | del conjunto |
+|---|---|---|
+| ≥ 90 % | 1 | 0,0 % |
+| ≥ 70 % | 43 | 0,3 % |
+| ≥ 50 % | 92 | 0,7 % |
+| ≥ 40 % | 1.220 | 9,5 % |
+| ≥ 30 % | 4.509 | 35,0 % |
+
+**La mediana es 27,0 %** y el mínimo 13,8 %. El modelado por homología sobre un molde único es razonable arriba del 50 % de identidad y se degrada rápido abajo del 30 %. Con esta distribución, **la ruta de homología cubre a lo sumo el 0,7 % del conjunto**, y el 99,3 % cae en el régimen donde hace falta predicción *de novo*. El corte no hay que elegirlo: la distribución dice que esa ruta no es una ruta para este proyecto, es un caso borde para un puñado de secuencias. Y las candidatas de MAGs y metagenomas, que son las que importan, van a caer más abajo todavía, no más arriba.
+
+**El pLDDT, o la confianza local equivalente, viaja pegado a cada residuo leído, siempre.** Los lazos del bolsillo son las regiones variables de la familia, o sea la parte peor predicha con cualquiera de los tres métodos; para un modelo por homología el equivalente es la cobertura y la identidad local del molde en esa ventana, no un número global. **Un residuo leído sin su confianza al lado no se reporta.** Ya está medido en el modelo de AFDB de Ma1: las posiciones de las que más calla el alineamiento (L364 69,2; L363 71,6; A360 73,1; L356 78,8) son las de pLDDT más bajo, contra 94-98 para G25, Q27 o T132. El método es menos fiable justo donde se lo corre.
+
+**La validación de que la regla transfiere (punto 6), que es distinta del control del punto 3 y va después.** Las 13 posiciones están calibradas en una sola proteína, Ma1, y que transfieran es un supuesto. barney2012 midió cinco WS/DGAT bacterianas distintas, y las cinco ya están en `enzymes.csv`: AtfA de *A. baylyi*, Ma1 y Ma2 de *M. aquaeolei*, Rh1 de *R. jostii* y Ps1 de *P. cryohalolentis*. El test es: hacer el procedimiento estructural sobre esas cinco y ver si desde sus residuos en las 13 posiciones se predicen los perfiles que barney2012 midió. **No se corre hasta que pase el control del punto 3**: si la predicción no reproduce el bolsillo de Ma1, este test no significa nada.
+
+Tres cosas que acotan ese test y que conviene saber antes de montarlo, las tres medidas ya:
+
+1. **Son cuatro enzimas, no cinco, y tres independientes.** Rh1 es una de las dos sin accession de UniProt, así que no está en la descarga ni en la tabla de residuos; habría que alinearla aparte desde YP_701572. Y Ma1 es el conjunto de calibración, así que de las cinco quedan **tres enzimas verdaderamente independientes**.
+2. **Lo que barney2012 da hoy en las tablas son dos puntos por enzima, no un perfil**: palmitoil-CoA contra dodecanol (C12) y contra hexadecanol (C16), en nmol/min/mg de proteína purificada. La variable que se puede predecir es la razón C12/C16, que vale 54,9 en Ma1, 28,1 en Rh1, 20,7 en Ma2, 10,5 en AtfA y 10,4 en Ps1: un rango de 5,3 veces. Para predecir *perfiles* hay que digitalizar las figuras de barney2012, igual que se hizo con mancipe2022.
+3. **Trece predictores y tres observaciones independientes.** Eso no permite ajustar una regla ni validarla; es el problema del clasificador que `CLAUDE.md` prohíbe, en otra forma. El test sirve para **falsar** —si la regla predice mal estas cuatro, no transfiere y hay que decirlo antes de aplicarla a desconocidas— y no para calibrar. Con n=3 incluso la falsación es débil, y eso hay que escribirlo junto con el resultado, cualquiera sea.
+
+Y un dato que el nivel de secuencia ya regala, sin estructura y sin GPU: las cuatro que sí están en el alineamiento **difieren entre sí en 12 de las 13 posiciones** (la única compartida por las cuatro es M21), así que hay variación con la que trabajar. Pero AtfA y Ps1 tienen razones C12/C16 prácticamente iguales (10,5 y 10,4) difiriendo en cinco de las trece, lo que ya dice que las diferencias en esas cinco no mueven esa razón. Eso se midió leyendo la tabla de residuos, que es el paso barato, y es exactamente el motivo por el que la estructura va último.
 
 **Qué produce.** Un ranking de candidatas *para ensayar*, con el criterio explícito. No una predicción de especificidad.
 
