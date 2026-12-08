@@ -18,6 +18,7 @@ from .clades import (conservation, median, nested_clades, read_tree,
 from .cluster import Cluster, prefer_representatives, summarize
 from .fetch import parse_uniprot_tsv, read_fasta, write_fasta
 from .mapping import map_position, read_alignment, residue_to_column
+from . import motif as motif_module
 from .motif import KEPT_CHARACTERIZED, motif_class, screen
 from .provenance import read_table, write_table
 
@@ -372,9 +373,10 @@ def main(argv=None) -> int:
     s = sub.add_parser("screen", help="filter on length and ambiguity; report the motif")
     s.add_argument("fasta")
     s.add_argument("-o", "--output", default="screened.fasta")
-    s.add_argument("--min-length", type=int, default=250)
-    s.add_argument("--max-length", type=int, default=700)
-    s.add_argument("--max-ambiguity", type=float, default=0.02)
+    s.add_argument("--min-length", type=int, default=motif_module.MIN_LENGTH)
+    s.add_argument("--max-length", type=int, default=motif_module.MAX_LENGTH)
+    s.add_argument("--max-ambiguity", type=float, default=None,
+                   help="screen on the ambiguity fraction too; off by default")
     s.add_argument("--no-keep-curated", action="store_true",
                    help="screen characterized enzymes like any other sequence")
     s.add_argument("--data-dir", default=None)

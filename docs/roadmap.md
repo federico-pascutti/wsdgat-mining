@@ -10,7 +10,9 @@ Este documento existe para separar lo que el pipeline puede afirmar de lo que no
 
 **El orden importa.** Primero se buscan los dominios, después se colapsa. InterPro ya corrió PF03007 contra todo UniProtKB, así que el conjunto base no cuesta cómputo. Correr HMMER tiene sentido solo sobre lo que *no* está en UniProt: MAGs y catálogos de metagenomas, que es donde puede aparecer algo de ambientes extremos.
 
-**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 54 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
+**Validación.** Cada paso es objetivo y verificable: el motivo está o no está, la identidad está por encima o por debajo del umbral. Hay 59 tests. Esta es la única etapa que se puede dejar corriendo sin supervisión.
+
+**Los parámetros.** Cada número del que depende el pipeline tiene una fila en `data/parameters.csv` con su procedencia. Hoy ocho están marcados `SIN_JUSTIFICAR`, y eso se lee como lo que es: no son umbrales validados. El piso de longitud sí está derivado: 263 es el largo del HMM de PF03007 (modelo WS_DGAT_cat), así que una proteína más corta no puede llevar el dominio catalítico completo. El techo de 700 no tiene derivación y el criterio que lo reemplazaría es la arquitectura de dominios, que UniProt ya anota y que no necesita ningún número.
 
 **Límite.** Una proteína PF03007 con el motivo intacto es una candidata. No es una WS/DGAT demostrada.
 

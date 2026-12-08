@@ -67,7 +67,7 @@ wsdgat clade-support ...             # per-clade IQ-TREE branch support
 
 ### The screening step
 
-A PF03007 hit is kept when it is between 250 and 700 aa and has under 2% ambiguous residues. **The catalytic motif is not a criterion**: PF03007 decides membership and the download is already filtered on it. Röttig & Steinbüchel 2013 (Table 1) report the motif modified in 3 of 15 characterized homologues, Tgs3 among them — second histidine replaced by glutamine, and significant DGAT *and* WS activity. Filtering on it would throw away one in five enzymes with measured activity.
+A PF03007 hit is kept when it is between 263 and 700 aa. The floor is derived: 263 is the length of the PF03007 HMM (Pfam model WS_DGAT_cat), so a shorter protein cannot carry a complete catalytic domain, and the shortest characterized enzyme (Tgs3, 271 aa) is above it. The ceiling has no derivation and is recorded as unjustified in `data/parameters.csv`. Ambiguous residues are screened where they are read — an X inside the motif fails — rather than as a global fraction, which was removing 4 sequences out of 14,930 and so doing no work. **The catalytic motif is not a criterion**: PF03007 decides membership and the download is already filtered on it. Röttig & Steinbüchel 2013 (Table 1) report the motif modified in 3 of 15 characterized homologues, Tgs3 among them — second histidine replaced by glutamine, and significant DGAT *and* WS activity. Filtering on it would throw away one in five enzymes with measured activity.
 
 Instead the seven observed positions travel as the `motif` column of the provenance table, empty when neither pattern matches, so a later analysis can group on the residues rather than on a pattern written before the family was understood. The canonical pattern is `HH[A-Z]{3}DG`; the relaxed one allows only the glutamine that Tgs3 actually has.
 
@@ -94,10 +94,12 @@ Papers number mutations against whichever protein they studied: A360 of Ma1 is t
 
 ## Status
 
+Every number the pipeline depends on is listed in [`data/parameters.csv`](data/parameters.csv) with its provenance, including the eight still marked `SIN_JUSTIFICAR`. A test fails if a default in the code is missing from that table.
+
 | Part | State |
 |---|---|
 | Curated dataset of characterized enzymes | 24 proteins (22 with a UniProt accession), 21 papers, 17 quantitative measurements, 25 mutants |
-| Screening, clustering, provenance, motif recording | Implemented and tested (54 tests) |
+| Screening, clustering, provenance, motif recording | Implemented and tested (59 tests) |
 | Alignment, trimming, phylogeny | Run end to end over the full UniProt PF03007 set |
 | Residue mapping across enzymes | Implemented and tested |
 | The download step | Executed: 14,930 PF03007 entries from UniProtKB |

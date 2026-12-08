@@ -40,6 +40,15 @@ RELAXED = re.compile(r"H[HQ][A-Z]{3}DG")
 
 AMBIGUOUS = set("XBZJUO*")
 
+#: Length of the PF03007 HMM (Pfam model WS_DGAT_cat, LENG 263). A protein
+#: shorter than the model cannot hold a complete catalytic domain, which makes
+#: this a derived floor rather than a chosen one.
+MIN_LENGTH = 263
+
+#: No derivation behind this one; see `data/parameters.csv`, where it is
+#: recorded as unjustified, and the docstring of `screen`.
+MAX_LENGTH = 700
+
 
 @dataclass
 class MotifHit:
@@ -99,18 +108,32 @@ class ScreenResult:
 KEPT_CHARACTERIZED = "characterized enzyme, kept despite: "
 
 
-def screen(accession: str, sequence: str, *, min_length: int = 250, max_length: int = 700,
-           max_ambiguity: float = 0.02, relaxed_motif: bool = True,
+def screen(accession: str, sequence: str, *, min_length: int = MIN_LENGTH,
+           max_length: int = MAX_LENGTH, max_ambiguity: float | None = None,
+           relaxed_motif: bool = True, require_unambiguous_motif: bool = True,
            characterized: bool = False) -> ScreenResult:
     """Decide whether one sequence belongs in the main set, and say why not.
 
-    The default length window spans the characterized family: the shortest
-    characterized member is Tgs3 at 271 aa and the longest is PhWS1 at 521 aa
-    (see data/characterized/enzymes.csv). Widen it when searching for divergent
-    members; a hit outside the window is not wrong, only unusual.
+    The motif is reported and never screened on; see the module docstring.
 
-    The motif is reported in the result and never screened on; see the module
-    docstring. Length and ambiguity are the only criteria.
+    `min_length` defaults to the length of the PF03007 HMM, 263 positions
+    (Pfam/InterPro, model WS_DGAT_cat): a protein shorter than the model
+    cannot carry a complete catalytic domain. It is derived, not chosen, and
+    the shortest characterized enzyme, Tgs3 at 271 aa, is above it.
+
+    `max_length` has no derivation behind it and is recorded as unjustified in
+    `data/parameters.csv`. It is kept because the long tail of the PF03007
+    download holds proteins where this domain sits beside unrelated ones — a
+    leucyl-tRNA synthetase and an importin subunit are in there — and those
+    belong to a different question. The criterion that would replace it is
+    domain architecture, which UniProt annotates and which needs no number.
+
+    Ambiguity is reported, and by default no global fraction is screened on:
+    the 2% rule it replaces removed 4 sequences out of 14,930, so it was not
+    doing any work. What matters is ambiguity at the positions being analysed,
+    so a motif with an X in it fails. The pocket positions cannot be checked
+    here, because they are only defined through an alignment, which does not
+    exist yet at this step. Pass `max_ambiguity` to screen on the fraction.
 
     `characterized=True` marks a sequence from the curated set. It is never
     dropped: the criteria are built from what is typical of the family, and a
@@ -118,14 +141,16 @@ def screen(accession: str, sequence: str, *, min_length: int = 250, max_length: 
     against the enzyme. It passes, and the reason records what it failed.
     """
     r = _screen(accession, sequence, min_length=min_length, max_length=max_length,
-                max_ambiguity=max_ambiguity, relaxed_motif=relaxed_motif)
+                max_ambiguity=max_ambiguity, relaxed_motif=relaxed_motif,
+                require_unambiguous_motif=require_unambiguous_motif)
     if characterized and not r.passed:
         r.passed, r.reason = True, KEPT_CHARACTERIZED + r.reason
     return r
 
 
 def _screen(accession: str, sequence: str, *, min_length: int, max_length: int,
-            max_ambiguity: float, relaxed_motif: bool) -> ScreenResult:
+            max_ambiguity: float | None, relaxed_motif: bool,
+            require_unambiguous_motif: bool) -> ScreenResult:
     seq = sequence.strip().replace("*", "")
     n = len(seq)
     hits = find_motif(seq, relaxed=relaxed_motif)
@@ -136,9 +161,14 @@ def _screen(accession: str, sequence: str, *, min_length: int, max_length: int,
         return ScreenResult(accession, n, motif, amb, False, f"shorter than {min_length} aa")
     if n > max_length:
         return ScreenResult(accession, n, motif, amb, False, f"longer than {max_length} aa")
-    if amb > max_ambiguity:
+    if max_ambiguity is not None and amb > max_ambiguity:
         return ScreenResult(accession, n, motif, amb, False,
                             f"ambiguous residues {amb:.1%} above {max_ambiguity:.1%}")
+    if require_unambiguous_motif and motif is not None:
+        bad = sorted(set(motif.matched.upper()) & AMBIGUOUS)
+        if bad:
+            return ScreenResult(accession, n, motif, amb, False,
+                                f"ambiguous residue {''.join(bad)} inside the motif")
     return ScreenResult(accession, n, motif, amb, True, "")
 
 

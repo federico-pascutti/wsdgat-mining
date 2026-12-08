@@ -16,7 +16,10 @@ OUT="${1:-results}"
 PFAM="${PFAM:-PF03007}"
 IDENTITY="${IDENTITY:-0.99}"     # redundancy threshold
 COVERAGE="${COVERAGE:-0.80}"     # guards short paralogs against absorption
-MIN_LEN="${MIN_LEN:-250}"
+# Derived: the PF03007 HMM is 263 positions long (Pfam model WS_DGAT_cat), so
+# a shorter protein cannot carry a complete catalytic domain.
+MIN_LEN="${MIN_LEN:-263}"
+# No derivation; recorded as unjustified in data/parameters.csv.
 MAX_LEN="${MAX_LEN:-700}"
 GAP_THRESHOLD="${GAP_THRESHOLD:-0.5}"
 # Compute budget for the per-clade IQ-TREE runs, in seconds. It is a budget,

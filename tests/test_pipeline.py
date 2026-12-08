@@ -70,11 +70,35 @@ def test_screen_accepts_a_plausible_member():
 @pytest.mark.parametrize("seq,expected", [
     (random_seq(100) + "HHIFADG", "shorter than"),
     (random_seq(800) + "HHIFADG", "longer than"),
-    ("X" * 50 + random_seq(300) + "HHIFADG", "ambiguous residues"),
+    (random_seq(200) + "HHXFADG" + random_seq(200), "inside the motif"),
 ])
 def test_screen_reports_why_it_dropped_a_sequence(seq, expected):
     r = screen("TEST", seq)
     assert not r.passed and expected in r.reason
+
+
+def test_the_length_floor_is_the_length_of_the_pfam_model():
+    """263 is the PF03007 HMM length (Pfam model WS_DGAT_cat), not a round
+    number someone liked: a protein shorter than the model cannot carry a
+    complete catalytic domain. Tgs3, the shortest characterized enzyme at
+    271 aa, is above it."""
+    from wsdgat.motif import MIN_LENGTH
+    assert MIN_LENGTH == 263
+    assert not screen("T", random_seq(262) + "").passed
+    assert screen("T", random_seq(271)).passed
+    data = curated.load()
+    lengths = [int(r["length_aa"]) for r in data.enzymes if r["length_aa"]]
+    assert min(lengths) >= MIN_LENGTH
+
+
+def test_ambiguity_is_screened_where_it_is_read_not_as_a_global_fraction():
+    """A global fraction removed 4 sequences out of 14,930, so it was doing no
+    work. What breaks an analysis is an X at a position being read, so an X in
+    the motif fails and the fraction alone does not."""
+    noisy = "X" * 50 + random_seq(300) + "HHIFADG"
+    assert screen("T", noisy).passed                      # fraction alone: in
+    assert not screen("T", noisy, max_ambiguity=0.02).passed   # unless asked for
+    assert not screen("T", random_seq(200) + "HHXFADG" + random_seq(200)).passed
 
 
 def test_the_motif_is_recorded_and_never_screened_on():
@@ -111,7 +135,7 @@ def test_the_motif_travels_in_the_provenance_table(tmp_path):
 @pytest.mark.parametrize("seq,failed", [
     (random_seq(100) + "HHIFADG", "shorter than"),
     (random_seq(800) + "HHIFADG", "longer than"),
-    ("X" * 50 + random_seq(300) + "HHIFADG", "ambiguous residues"),
+    (random_seq(200) + "HHXFADG" + random_seq(200), "inside the motif"),
 ])
 def test_a_characterized_enzyme_is_never_screened_out(seq, failed):
     """A criterion that rejects an enzyme with measured activity is wrong for
@@ -455,3 +479,87 @@ def test_support_is_read_from_the_clade_it_was_computed_on():
     assert sorted(support_values(parse_newick(iqtree))) == [72.0, 100.0]
     assert support_values(parse_newick(TREE)) == []
     assert median([72.0, 100.0]) == 86.0 and median([]) is None
+
+
+# -------------------------------------------------------------- parameters ---
+#: Names that are not parameters of the analysis: identifiers, paths, labels
+#: and the arguments that carry data rather than settings.
+NOT_A_PARAMETER = {
+    "accession", "sequence", "path", "reference", "enzyme_id", "leaf", "name",
+    "label", "prefix", "suffix", "url", "params", "text", "value", "column",
+    "position", "data_dir", "metadata_tsv", "taxon", "fields", "provenance",
+    "source_db", "genome_type", "organism", "taxid", "lineage", "strain",
+    "assembly", "biome", "source_url", "retrieved", "motif", "stop_reason",
+    "length", "children", "parent", "members", "leaves", "characterized",
+    "residues", "n",
+}
+
+
+def _scanned_parameters():
+    """Every numeric or string default in the package, with where it is.
+
+    Booleans and None are not scanned: they are switches, not quantities.
+    """
+    import inspect
+
+    from wsdgat import clades, cluster, curated as curated_mod, fetch, mapping, motif
+    from wsdgat import provenance as prov
+
+    found = {}
+    for mod in (motif, cluster, fetch, prov, mapping, clades, curated_mod):
+        members = list(vars(mod).items())
+        for _, obj in list(members):
+            if inspect.isclass(obj) and obj.__module__ == mod.__name__:
+                members += list(vars(obj).items())
+        for fname, fn in members:
+            if not (inspect.isfunction(fn) or inspect.ismethod(fn)):
+                continue
+            if getattr(fn, "__module__", None) != mod.__name__:
+                continue
+            for p in inspect.signature(fn).parameters.values():
+                if p.default is inspect.Parameter.empty or p.default is None:
+                    continue
+                if isinstance(p.default, bool) or not isinstance(p.default, (int, float, str)):
+                    continue
+                if p.name in NOT_A_PARAMETER:
+                    continue
+                found.setdefault(p.name, (mod.__name__, fname, p.default))
+    return found
+
+
+def _pipeline_parameters():
+    import re
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "pipeline.sh").read_text()
+    return {m.group(1): m.group(2)
+            for m in re.finditer(r'^(\w+)="\$\{\1:-([^}]*)\}"', text, re.M)}
+
+
+def test_every_parameter_of_the_code_is_in_the_parameters_table():
+    """A number in the pipeline with no recorded provenance is a result that
+    cannot be defended. The table may say SIN_JUSTIFICAR; it may not be
+    silent."""
+    table = {r["nombre"].lower() for r in curated.load_parameters()}
+    missing = {name: where for name, where in _scanned_parameters().items()
+               if name.lower() not in table}
+    missing |= {name: ("pipeline.sh", "", val)
+                for name, val in _pipeline_parameters().items()
+                if name.lower() not in table}
+    assert not missing, f"not in data/parameters.csv: {missing}"
+
+
+def test_the_parameters_table_only_uses_the_five_provenance_values():
+    allowed = {"usuario", "literatura", "default_de_la_herramienta",
+               "derivado_de_los_datos", "SIN_JUSTIFICAR"}
+    rows = curated.load_parameters()
+    assert rows and all(r["procedencia"] in allowed for r in rows), \
+        sorted({r["procedencia"] for r in rows} - allowed)
+
+
+def test_every_parameter_carries_a_reference_or_is_marked_unjustified():
+    """A provenance of literatura or default_de_la_herramienta with no
+    reference is an assertion, not a citation."""
+    for r in curated.load_parameters():
+        if r["procedencia"] in {"literatura", "default_de_la_herramienta",
+                                "derivado_de_los_datos"}:
+            assert r["referencia"].strip(), f"{r['nombre']} cites nothing"

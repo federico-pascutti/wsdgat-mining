@@ -63,6 +63,23 @@ class CuratedData:
         return out
 
 
+#: Provenance of every parameter of the pipeline; see data/parameters.csv.
+PARAMETERS = DATA_DIR.parent / "parameters.csv"
+
+PROVENANCE_VALUES = {"usuario", "literatura", "default_de_la_herramienta",
+                     "derivado_de_los_datos", "SIN_JUSTIFICAR"}
+
+
+def load_parameters(path: str | Path | None = None) -> list[dict]:
+    """The parameter table: one row per number the pipeline depends on.
+
+    A parameter with no recorded provenance is a result that cannot be
+    defended, so the table is allowed to say SIN_JUSTIFICAR and not allowed to
+    be silent. A test checks that every default in the code appears here.
+    """
+    return _read(Path(path) if path else PARAMETERS)
+
+
 def _read(path: Path) -> list[dict]:
     with open(path, newline="") as fh:
         return list(csv.DictReader(fh))
