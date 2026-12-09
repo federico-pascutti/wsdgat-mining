@@ -2230,3 +2230,64 @@ def test_relaxation_changes_the_cavity_less_than_the_model_to_model_spread():
                       and "rank_001" in r["object"])
         assert rel and unr, enz
         assert abs(rel - unr) / unr < 0.15, (enz, unr, rel)
+
+
+def test_the_separation_flag_is_known_to_be_decided_by_two_positions():
+    """The contradiction that had to be reconciled: the sweep said the
+    alcohol/acyl-CoA depth ordering does not hold at cut 75 and the
+    positive control said it does. It is neither the relaxation nor the
+    model: the flag compares one group's MAXIMUM with the other's MINIMUM,
+    so two positions of eighteen decide it, and L408 moved 15.5 percentile
+    points on relaxation while both group medians moved about one.
+
+    This test exists so that nobody later reads that flag as a result. It
+    asserts the medians agree and leaves the flag out of it."""
+    control = _derived("positive_control_depth.tsv")
+    key = {r["position"]: r for r in _derived("key_positions.tsv")
+           if r["reference_enzyme"] == "ma1_maquaeolei"}
+
+    at75 = {r["position"]: r for r in control
+            if r["reference_enzyme"] == "ma1_maquaeolei"
+            and r["state"].endswith("plddt_75")
+            and r["is_largest_cavity"] == "si"}
+    assert at75
+    import statistics
+    groups = collections.defaultdict(list)
+    for pos, r in at75.items():
+        groups[key[pos]["governs"]].append(
+            float(r["depth_percentile_in_cavity"]))
+    alcohol = groups["alcohol"]
+    acyl = groups["acil-CoA"]
+    assert len(alcohol) >= 10 and len(acyl) == 5, (len(alcohol), len(acyl))
+    # The medians agree with the unrelaxed object's (56.7 and 88.1): the
+    # distributions are the same object seen twice.
+    assert abs(statistics.median(alcohol) - 56.7) < 5, statistics.median(alcohol)
+    assert abs(statistics.median(acyl) - 88.1) < 5, statistics.median(acyl)
+    # And the gap that decides the flag is a handful of points, which is
+    # the whole point: it is not a separation with any margin.
+    assert abs(max(alcohol) - min(acyl)) < 15, (max(alcohol), min(acyl))
+
+    # No cut was adopted and no depth tolerance invented in the process.
+    names = {r["nombre"].lower() for r in curated.load_parameters()}
+    assert not [n for n in names if "depth" in n and
+                ("tol" in n or "cut" in n or "min" in n or "umbral" in n)]
+    _assert_the_plddt_row_is_a_range()
+
+
+def test_only_rank_001_was_relaxed_so_there_is_no_relaxed_quintuplet():
+    """num_relax = 1, so ColabFold relaxed rank_001 and nothing else: there
+    are two relaxed PDBs in the whole run, one per protein. Any question of
+    the form "do the five relaxed models agree" cannot be answered from
+    this run, and relaxing the other four would be a new run and a
+    decision. The manifest is where that is checked, because the models
+    themselves are not in git."""
+    rows = _derived("models_manifest.tsv")
+    relaxed = [r for r in rows if "_relaxed_rank_" in r["file"]
+               and "_unrelaxed_" not in r["file"]
+               and r["file"].endswith(".pdb")]
+    assert len(relaxed) == 2, [r["file"] for r in relaxed]
+    assert {r["protein"] for r in relaxed} == {"ma1_maquaeolei",
+                                               "atfa_abaylyi"}
+    unrelaxed = [r for r in rows if "_unrelaxed_rank_" in r["file"]
+                 and r["file"].endswith(".pdb")]
+    assert len(unrelaxed) == 10, len(unrelaxed)

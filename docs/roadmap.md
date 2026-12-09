@@ -1049,6 +1049,47 @@ Hidrógenos quitados **después** de relajar: la relajación agregó 3.591 (Ma1)
 
 `data/derived/positive_control_depth.tsv` tiene las 123 filas.
 
+#### La contradicción del corte 75, reconciliada midiendo: **la decide UNA posición**
+
+El barrido (cinco unrelaxed) dio 0 de 3 modelos con el orden en 75; el control positivo (relaxed rank_001) lo dio. Mismo corte, resultado opuesto, dos diferencias posibles: la relajación y el modelo.
+
+**Primero, un hecho que cierra la mitad de la pregunta antes de medirla: los cinco modelos relaxed no existen.** `num_relax = 1`, así que ColabFold relajó el rank_001 y nada más, y en todo el disco hay **dos** PDB relaxed, uno por proteína. Correr el orden en "los cinco relaxed" no se puede hacer; relajar los otros cuatro es una corrida nueva y una decisión, no un dato que ya esté ahí.
+
+**Lo que sí se puede separar, y lo que dice: no es la relajación ni es el modelo. Es que el criterio sí/no lo deciden dos posiciones sueltas.**
+
+| objeto | volumen | alcohol: mediana (máx) | acil-CoA: mediana (mín) | ¿separan? |
+|---|---|---|---|---|
+| unrelaxed p65 | 1557 Å³ | p80,8 (máx p98,7) | p65,4 (mín p47,4) | no |
+| **relaxed p65** | 1443 Å³ | p86,7 (máx p96,0) | p65,3 (mín p45,3) | no |
+| unrelaxed p70 | 1355 Å³ | p62,7 (máx p98,7) | p78,7 (mín p60,0) | no |
+| **relaxed p70** | 1245 Å³ | p70,4 (máx p91,5) | p85,9 (mín p62,0) | no |
+| unrelaxed p75 | 1099 Å³ | **p56,7** (máx p77,6) | **p88,1** (mín p71,6) | **no** |
+| **relaxed p75** | 997 Å³ | **p57,6** (máx p71,2) | **p90,9** (mín p75,8) | **sí** |
+
+**Las medianas son las mismas** —56,7 contra 57,6 en el alcohol, 88,1 contra 90,9 en el acil-CoA— **y la bandera es opuesta.** Porque la bandera compara el **máximo** de un grupo con el **mínimo** del otro, o sea dos posiciones de las dieciocho: en el unrelaxed el alcohol más profundo es **L408 a p77,6** contra **A144 a p71,6**, 6,0 puntos de solapamiento; en el relaxed **L408 cae a p62,1**, el alcohol más profundo pasa a ser A359 a p71,2 contra el mismo A144 a p75,8, y queda un hueco de 4,5 puntos. **Una posición se movió 15,5 puntos al relajar y dio vuelta la respuesta mientras las medianas se movieron 1 punto.**
+
+Así que **el resultado de 75 no existe como propiedad del corte**: existe como propiedad de dónde cae L408. Y de paso: **el criterio de "separan sin solapamiento" es frágil por construcción** y no sirve para decidir nada acá.
+
+**Y la tendencia monótona es del rank_001 sola.** Puesta la curva de los cinco, 40 a 90, con los dos percentiles y no con un sí/no:
+
+| corte | rank_001 | rank_002 | rank_003 | rank_004 | rank_005 |
+|---|---|---|---|---|---|
+| 40 | 91,7 / 68,8 | 92,9 / 88,1 | 28,6 / 85,7 | 18,8 / 81,2 **sí** | 35,2 / 93,2 **sí** |
+| 55 | 80,8 / 65,4 | 60,7 / 93,4 | 38,1 / 85,7 | 22,9 / 88,6 **sí** | 32,8 / 92,5 **sí** |
+| 65 | 80,8 / 65,4 | — / 75,0 (0 alcohol) | 38,5 / 92,3 | 23,5 / 88,2 **sí** | — / 83,9 (0) |
+| 70 | 62,7 / 78,7 | — / 61,5 (0) | 41,3 / 92,1 | 24,5 / 81,1 **sí** | — / 83,3 (0) |
+| 75 | 56,7 / 88,1 | — / 64,3 (0) | 40,0 / 91,7 | 24,5 / **75,5 → no** | — / 80,8 (0) |
+| 80 | 47,6 / — (0 acil-CoA) | 38,5 / — (0) | 23,4 / 83,0 **sí** | 0,0 / 77,8 no | — (0) |
+| cristal | 20,8 / 77,1 **sí** | 0,0 / 78,1 **sí** | 38,8 / 91,0 no | 21,6 / 78,4 **sí** | — (0) |
+
+**El rank_001 converge al cristal de forma monótona y es el único que lo hace.** El **rank_004 separaba de 40 a 70 y deja de separar justo en 75** — la tendencia contraria. El **rank_003** no separa nunca dentro de la cuenca y su mediana de alcohol **sube** (28,6 → 40,0) en vez de bajar. Los **rank_002 y rank_005 pierden las trece posiciones de alcohol** de la cavidad grande a partir de 65, porque su cavidad grande se desarma a 325 y 389 Å³: por eso el "0 de 3" contaba **un n distinto en cada corte**.
+
+**Y pasado 75 la pregunta no mejora ni empeora: se queda sin datos.** En 80 el rank_001 conserva las trece de alcohol y **ninguna** de acil-CoA, y el rank_002 igual; en 85 y 90 quedan uno o ningún grupo en casi todos. **Así que no se puede decir si la profundidad querría un corte mayor que el volumen: la medición se corta antes.** El rank_003 es el único que llega a 80 con los dos grupos y ahí sí separa (23,4 / 83,0), que es una observación sola.
+
+**Lo que queda establecido, y es un límite del método y no una nota al pie: LA CUENCA ES PLANA PARA VOLUMEN Y PERTENENCIA Y NO LO ES PARA PROFUNDIDAD.** Los tres cortes son equivalentes para dos de las tres variables. Eso acota para qué sirve la cuenca y para qué no, y no se arregla moviendo el rango.
+
+**La consecuencia para el entregable, sin elegir nada: la tabla por secuencia lleva la profundidad a los TRES cortes, igual que lleva la pertenencia a los tres.** Quien la lea ve p87 / p70 / p58 y ve que se mueve y hacia dónde; eso informa más que una bandera y no decide nada. **No se redefine la cuenca con la profundidad adentro** —quedarse con 75 porque da la respuesta linda es lo que la regla de trimAl prohíbe, y ahora además esa observación la contradicen tres modelos— **y no se descarta la profundidad por "depender del corte"**, porque la dirección en la que se mueve apunta al cristal y eso es información. **No hay tolerancia de profundidad y no se adoptó ningún corte nuevo.**
+
 ### Lo que falta para que haya una tabla por secuencia
 
 El mapeo necesita estructuras predichas, y **en esta máquina no se pueden predecir**: no hay GPU, y ColabFold corre en Colab. ESMFold tampoco entra — los pesos son del orden de los GB y la máquina tiene 7,43 GB de RAM en un solo módulo. Así que los pasos (a) y (c) del pipeline de mapeo esperan una decisión de cómputo, y los dos controles de arriba se corrieron sobre los cristales, que es donde se podían correr.
