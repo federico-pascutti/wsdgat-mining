@@ -2291,3 +2291,132 @@ def test_only_rank_001_was_relaxed_so_there_is_no_relaxed_quintuplet():
     unrelaxed = [r for r in rows if "_unrelaxed_rank_" in r["file"]
                  and r["file"].endswith(".pdb")]
     assert len(unrelaxed) == 10, len(unrelaxed)
+
+
+# --------------------- the verified reference-position table, docs/
+
+def _reference_positions():
+    from pathlib import Path
+    return (Path(__file__).resolve().parents[1] / "docs"
+            / "reference_positions.md").read_text()
+
+
+def _reference_rows():
+    """The 22 pocket rows of docs/reference_positions.md, parsed."""
+    rows = {}
+    for line in _reference_positions().splitlines():
+        if not line.startswith("| "):
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) != 6 or cells[1] not in (
+                "Leu", "Phe", "Met", "Gly", "Gln", "Thr", "Ala", "Val",
+                "Ile", "Asn"):
+            continue
+        rows[cells[0]] = {"wt": cells[1], "pocket": cells[2],
+                          "mutants": cells[3], "evidence": cells[4],
+                          "source": cells[5]}
+    return rows
+
+
+def test_the_reference_table_has_its_twentytwo_positions():
+    rows = _reference_rows()
+    assert len(rows) == 22, sorted(rows)
+    # The motif is a separate block and is never a pocket position.
+    assert not {"H135", "H136", "D140", "G141"} & set(rows)
+    assert "H135, H136, D140, G141" in _reference_positions()
+    # D8 was deliberately not invented.
+    assert "D8 queda PENDIENTE DE VERIFICAR" in _reference_positions()
+
+
+def test_position_403_is_isoleucine_and_not_alanine():
+    """Mancipe's lining-residue sentence reads "A403" and everything else in
+    the same paper says I403: the plasmids are pWEMBa1-I403A/-I403F/-I403L,
+    the body says I403 throughout, and 6CHJ carries ILE at 403 in both
+    chains. The typo is recorded with its evidence so that nobody
+    "corrects" it the other way round."""
+    row = _reference_rows()["I403"]
+    assert row["wt"] == "Ile"
+    assert row["mutants"] == "I403A, I403F, I403L"
+    doc = _reference_positions()
+    assert "error de imprenta" in doc and "pWEMBa1-I403A" in doc
+
+    # And the curated table already agrees, by an independent route.
+    import csv
+    from pathlib import Path as _P
+    with (_P(__file__).resolve().parents[1] / "data" / "characterized"
+          / "cavities.csv").open() as fh:
+        cavities = list(csv.DictReader(fh))
+    cav = [r for r in cavities
+           if r["protein"] == "ma1_maquaeolei" and r["position"] == "403"]
+    assert cav and {r["residue"] for r in cav} == {"I"}, cav
+    muts = {r["mutation"] for r in curated.load().mutations
+            if r["enzyme_id"] == "ma1_maquaeolei" and r["position"] == "403"}
+    assert muts == {"I403A", "I403F", "I403L"}, muts
+    assert not [m for m in muts if m.startswith("A403")]
+
+
+def test_l356_and_m405_point_at_barney_and_not_at_mancipe():
+    """Mancipe's plasmid table marks both "see reference 28", which is a
+    THIRD Barney paper that sources.csv does not have -- not barney2012
+    (AEM 78) and not barney2013 (AEM 79). Citing them as mancipe2022 is
+    wrong, and the table says so rather than quietly keeping it."""
+    rows = _reference_rows()
+    for pos in ("L356", "M405"):
+        assert "barney2015" in rows[pos]["source"], rows[pos]
+    doc = _reference_positions()
+    assert "10.1007/s00253-015-6783-y" in doc
+    assert "99**:9675-9684" in doc
+    assert "TERCER paper de Barney" in doc
+
+    # The source does not exist yet, and that is the state being asserted:
+    # the day it is added, this test says so instead of silently passing.
+    known = {r["source_id"] for r in curated.load().sources}
+    assert "barney2015" not in known, \
+        ("barney2015 now exists in sources.csv, so the attribution of L356 "
+         "and M405 in mutations.csv can be corrected and difference D1/D2 "
+         "of docs/reference_positions.md can be closed")
+    # Meanwhile mutations.csv still attributes them to mancipe2022, which is
+    # exactly difference D1 and D2.
+    wrong = {r["mutation"] for r in curated.load().mutations
+             if r["position"] in ("356", "405")
+             and r["enzyme_id"] == "ma1_maquaeolei"
+             and r["source_id"] == "mancipe2022"}
+    assert wrong, "D1/D2 appear fixed; update the difference list"
+
+
+def test_m405a_is_recorded_as_a_discrepancy_and_not_as_a_mancipe_mutant():
+    """The only mutants of 405 are M405F and M405W. M405A appears nowhere in
+    Mancipe, yet the repository holds a row for it and a digitised profile
+    citing that paper. It is reported and NOT deleted, so the test asserts
+    the discrepancy is marked -- not that the row is gone."""
+    assert "M405A" not in _reference_rows()["M405"]["mutants"]
+    assert "M405A no existe en Mancipe" in _reference_positions()
+
+    data = curated.load()
+    row = next((r for r in data.mutations if r["mutation"] == "M405A"), None)
+    assert row is not None, \
+        "M405A was deleted; the instruction was to report it, not remove it"
+    assert "DISCREPANC" in row["notes"].upper(), row["notes"]
+    assert any(r["variant"] == "M405A" for r in data.profiles), \
+        "the digitised profile that cites it is part of the discrepancy"
+
+
+def test_a357_is_present_and_marked_as_absent_from_the_other_paper():
+    """Mancipe mutated A357 (pWEMBa1-A357V, "this study") and groups it with
+    A359 and L364. The sixteen-position alcohol list of the project owner's
+    own paper does not include it. The difference is marked, and A357 is NOT
+    removed from the table."""
+    rows = _reference_rows()
+    assert "A357" in rows
+    assert rows["A357"]["mutants"] == "A357V"
+    assert "SIN cambio significativo" in rows["A357"]["evidence"]
+    doc = _reference_positions()
+    assert "no** en el paper de Federico" in doc or \
+           "no en el paper de Federico" in doc
+    assert "las 22 de arriba menos A357" in doc
+
+    # And it is still in the curated tables, with the measured negative that
+    # is not the same thing as an unassayed position.
+    row = next(r for r in curated.load().mutations
+               if r["mutation"] == "A357V")
+    assert row["effect_type"] == "specificity_unchanged_data_not_shown"
