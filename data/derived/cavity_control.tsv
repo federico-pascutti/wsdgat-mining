@@ -1,0 +1,62 @@
+enzyme	position	governs	evidence	effect	source_id	published_cavity	object	conformational_state	resolved_in_structure	residue_in_structure	residue_matches_table	lines_n_cavities	cavities_lined	volumes_a3	largest_cavity_lined	largest_volume_a3
+atfa_abaylyi	D137	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	D	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	G138	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	G	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	V139	sin_asignar	medida_en_laboratorio	ver mutations.csv	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	V	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	M142	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	M	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	R143	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	R	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	E146	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	E	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	R293	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	R	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	N294	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	N	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	V299	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	V	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	S300	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	S	si	0				
+atfa_abaylyi	N301	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	N	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	R302	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	R	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	I303	sin_asignar	medida_en_laboratorio	ver mutations.csv	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	I	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	R337	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	R	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	G355	alcohol	medida_en_laboratorio	solo_posicion_mutada	barney2013		7nxg_A	cerrada, con acido miristico	si	G	si	0				
+atfa_abaylyi	N375	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	N	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	V376	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	V	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	P377	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	P	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	G378	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	G	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	P379	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	P	si	1	KAG	907.6	KAG	907.6
+atfa_abaylyi	R380	sin_asignar	cavidad_publicada_nunca_medida	ninguno	vollheyde2022	C4	7nxg_A	cerrada, con acido miristico	si	R	si	0				
+ma1_maquaeolei	F11	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	F	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	F11	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	F	si	1	KAL	6.3	KAL	6.3
+ma1_maquaeolei	L14	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	L	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	L14	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	L	si	2	KAC;KAH	434.4;30.7	KAC	434.4
+ma1_maquaeolei	M21	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	M	si	2	KAB;KAD	476.9;31.5	KAB	476.9
+ma1_maquaeolei	M21	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	M	si	2	KAP;KAL	43.4;6.3	KAP	43.4
+ma1_maquaeolei	G25	acil-CoA	medida_en_laboratorio	cuantificado	petronikolou2018		6chj_A	abierta, sin acil-CoA	si	G	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	G25	acil-CoA	medida_en_laboratorio	cuantificado	petronikolou2018		6chj_B	abierta, sin acil-CoA	si	G	si	1	KAM	301.3	KAM	301.3
+ma1_maquaeolei	Q27	acil-CoA	medida_en_laboratorio	solo_posicion_mutada	mancipe2022		6chj_A	abierta, sin acil-CoA	si	Q	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	Q27	acil-CoA	medida_en_laboratorio	solo_posicion_mutada	mancipe2022		6chj_B	abierta, sin acil-CoA	si	Q	si	1	KAM	301.3	KAM	301.3
+ma1_maquaeolei	T132	acil-CoA	medida_en_laboratorio	solo_posicion_mutada	mancipe2022		6chj_A	abierta, sin acil-CoA	si	T	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	T132	acil-CoA	medida_en_laboratorio	solo_posicion_mutada	mancipe2022		6chj_B	abierta, sin acil-CoA	si	T	si	1	KAM	301.3	KAM	301.3
+ma1_maquaeolei	H136	catalisis	medida_en_laboratorio	cuantificado	petronikolou2018		6chj_A	abierta, sin acil-CoA	si	H	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	H136	catalisis	medida_en_laboratorio	cuantificado	petronikolou2018		6chj_B	abierta, sin acil-CoA	si	H	si	1	KAM	301.3	KAM	301.3
+ma1_maquaeolei	D140	catalisis	medida_en_laboratorio	cuantificado	petronikolou2018		6chj_A	abierta, sin acil-CoA	si	D	si	0				
+ma1_maquaeolei	D140	catalisis	medida_en_laboratorio	cuantificado	petronikolou2018		6chj_B	abierta, sin acil-CoA	si	D	si	0				
+ma1_maquaeolei	A144	acil-CoA	medida_en_laboratorio	cuantificado	petronikolou2018		6chj_A	abierta, sin acil-CoA	si	A	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	A144	acil-CoA	medida_en_laboratorio	cuantificado	petronikolou2018		6chj_B	abierta, sin acil-CoA	si	A	si	1	KAM	301.3	KAM	301.3
+ma1_maquaeolei	A148	acil-CoA	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	A	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	A148	acil-CoA	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	A	si	1	KAM	301.3	KAM	301.3
+ma1_maquaeolei	F292	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	F	si	0				
+ma1_maquaeolei	F292	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	F	si	0				
+ma1_maquaeolei	L356	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	L	si	1	KAI	24.2	KAI	24.2
+ma1_maquaeolei	L356	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	L	si	2	KAC;KAA	434.4;45.1	KAC	434.4
+ma1_maquaeolei	A360	alcohol	medida_en_laboratorio	cuantificado	barney2013		6chj_A	abierta, sin acil-CoA	si	A	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	A360	alcohol	medida_en_laboratorio	cuantificado	barney2013		6chj_B	abierta, sin acil-CoA	si	A	si	1	KAC	434.4	KAC	434.4
+ma1_maquaeolei	L363	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	L	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	L363	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	L	si	1	KAH	30.7	KAH	30.7
+ma1_maquaeolei	L364	sin_asignar	medida_en_laboratorio	solo_posicion_mutada	mancipe2022		6chj_A	abierta, sin acil-CoA	si	L	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	L364	sin_asignar	medida_en_laboratorio	solo_posicion_mutada	mancipe2022		6chj_B	abierta, sin acil-CoA	si	L	si	2	KAC;KAH	434.4;30.7	KAC	434.4
+ma1_maquaeolei	V377	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	V	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	V377	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	V	si	0				
+ma1_maquaeolei	I403	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	I	si	2	KAB;KAD	476.9;31.5	KAB	476.9
+ma1_maquaeolei	I403	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	I	si	3	KAM;KAP;KAL	301.3;43.4;6.3	KAM	301.3
+ma1_maquaeolei	M405	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	M	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	M405	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	M	si	1	KAH	30.7	KAH	30.7
+ma1_maquaeolei	L408	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_A	abierta, sin acil-CoA	si	L	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	L408	alcohol	medida_en_laboratorio	cuantificado	mancipe2022		6chj_B	abierta, sin acil-CoA	si	L	si	0				
+ma1_maquaeolei	N411	sin_asignar	medida_en_laboratorio	solo_posicion_mutada	mancipe2022		6chj_A	abierta, sin acil-CoA	si	N	si	1	KAB	476.9	KAB	476.9
+ma1_maquaeolei	N411	sin_asignar	medida_en_laboratorio	solo_posicion_mutada	mancipe2022		6chj_B	abierta, sin acil-CoA	si	N	si	1	KAL	6.3	KAL	6.3

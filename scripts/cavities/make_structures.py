@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Write one hydrogen-free PDB per chain, which is what every cavity tool
+reads here.
+
+THE HYDROGEN POLICY, which is settled and applies to everything: hydrogens
+are removed from EVERY structure, crystal or model, before any cavity
+detection. 6CHJ has none at all, so removing is the only treatment that
+does not force hydrogens to be modelled somewhere; and at 2.43 A they are
+not observed, so 7NXG's 3,059 are riding hydrogens added during refinement
+-- a decision of the depositors rather than a measurement. Running two
+objects as deposited compares refinement choices. This is recorded as a
+deliberate deviation from "as deposited", not as the file speaking for
+itself.
+
+For a relaxed ColabFold or ESMFold model the same applies, and the order
+matters: relaxation fixes the side chains and the hydrogens it adds come
+off AFTERWARDS. They are two independent steps and are not merged.
+
+HETATM is not read at all, so waters, the six chlorides of 6CHJ and the
+myristic acid of 7NXG are out. That is the same selection CAVER got from
+include_residue_names 20_AA: the question is where the ligand GOES, so the
+cavity must not be filled by the ligand that occupies it. It also means
+7NXG's cavities are measured on a chain whose pocket is empty, while the
+protein is in the CLOSED conformation it adopts with the ligand bound.
+
+Usage:
+    python make_structures.py 6CHJ.cif A B :: 7NXG.cif A
+    python make_structures.py --out DIR 6CHJ.cif A
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "control_6chj"))
+import superpose  # noqa: E402
+
+#: Elements that are hydrogen. Deuterium is included because a neutron or
+#: joint refinement deposits D, and it is a hydrogen by any question this
+#: pipeline asks.
+HYDROGEN = {"H", "D"}
+
+
+def strip_hydrogens(chain):
+    """Drop every hydrogen atom, returning (chain, kept, removed).
+
+    The element comes from the file's type_symbol and is never guessed from
+    the atom name: an atom named HG is mercury in one residue and a gamma
+    hydrogen in another.
+    """
+    out, kept, removed = {}, 0, 0
+    for num, (aa, atoms, b, elements) in chain.items():
+        keep_atoms, keep_el = {}, {}
+        for atom, xyz in atoms.items():
+            el = elements.get(atom, "")
+            if el.upper() in HYDROGEN:
+                removed += 1
+                continue
+            keep_atoms[atom] = xyz
+            keep_el[atom] = el
+            kept += 1
+        if keep_atoms:
+            out[num] = (aa, keep_atoms, b, keep_el)
+    return out, kept, removed
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("spec", nargs="+",
+                    help="CIF path followed by its chains; groups split by ::")
+    ap.add_argument("--out", default=".", help="directory for the PDB files")
+    args = ap.parse_args()
+
+    groups, current = [], []
+    for token in args.spec:
+        if token == "::":
+            if current:
+                groups.append(current)
+            current = []
+            continue
+        current.append(token)
+    if current:
+        groups.append(current)
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for group in groups:
+        cif, chains = Path(group[0]), group[1:]
+        if not chains:
+            sys.exit(f"error: no chain named for {cif}")
+        parsed = superpose.read_cif_chains(cif)
+        for chain in chains:
+            if chain not in parsed:
+                sys.exit(f"error: {cif} has no chain {chain}; it has "
+                         f"{sorted(parsed)}")
+            residues, kept, removed = strip_hydrogens(parsed[chain])
+            path = out_dir / f"{cif.stem.lower()}_{chain}.pdb"
+            n = superpose.write_pdb(residues, path, chain=chain)
+            print(f"{path}: {len(residues)} residues, {kept} atoms written, "
+                  f"{removed} hydrogens removed")
+            assert n == kept, (n, kept)
+
+
+if __name__ == "__main__":
+    main()

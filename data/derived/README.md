@@ -25,3 +25,11 @@ entropy threshold and no occupancy threshold anywhere in the code: the 50 % and
 not filters, which is why neither has a row in `data/parameters.csv`.
 
 | `alignment_residues_barney2012.tsv` | What residue the sequence alignment assigns to Ma2, AtfA and Ps1 at each of the 20 Ma1 literature positions, in three alignments: `--auto` over 12,883, and `--auto` and L-INS-i over the same 483 diversity-covering sequences. All 60 assignments agree in all three and none falls in a gap, so the correspondence is stable to the algorithm — which is not the same as being spatially right, and `scripts/control_6chj/superpose.py --other` is what checks that. | `mafft --maxiterate 1000 --localpair` on the 483-sequence subset, then read the Ma1 columns in each alignment |
+
+| `cavities_pykvfinder.tsv` | Every cavity pyKVFinder found in each of the three objects — 6CHJ chain A, 6CHJ chain B, 7NXG chain A — with its volume, its area and its **complete** interface residue list, not only the positions that carry published evidence. The complete list is the point: a cavity-lining residue nobody has mutated is where a new position would come from, so trimming it to the known ones would close that door before it is opened. 61 cavities over the three. | `conda run -n kvfinder python -I scripts/cavities/run_pykvfinder.py --out results/cavities results/structures/*.pdb` then `scripts/cavities/control_published_cavities.py` |
+| `cavity_control.tsv` | The gate: for every position with published biochemical evidence, every cavity of every object that lines it, with volumes. 61 rows, 21 positions over three objects. Carries the residue read **from the structure** and not from the cavity lists, so that a position lining no cavity reads as a measurement and not as missing data. It does **not** say which detected cavity is C2 or C4 — detected ids (KAA, KAB, …) and published ids (C4) live in two columns and no row merges them, because that equivalence has not been measured. | `scripts/cavities/control_published_cavities.py` |
+
+Run of 2026-12-09: pyKVFinder 0.9.7, every parameter at the tool's default,
+hydrogens removed from all three objects first. Neither file is pooled across
+objects or conformational states, and a test enforces that every row names
+both.

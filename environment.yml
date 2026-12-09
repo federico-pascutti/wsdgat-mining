@@ -18,9 +18,28 @@ dependencies:
                    # NOT in conda, it is caver.cz/fil/download/caver30/303/
                    # caver_3.0.3.zip (33 MB), the same version vollheyde2022
                    # used through the PyMOL plugin, so no plugin is needed
-  - fpocket        # cavity detection on 6CHJ; it holds no ligand to read a
-                   # pocket off, so the cavity has to be detected. Part 2 of
-                   # the pocket map, and it waits on the 6CHJ control
+  - fpocket        # cavity detection, kept as an INDEPENDENT control and
+                   # never as the criterion. It is also the only one of the
+                   # three that has not been run yet
   - setuptools>=68  # build backend for pip install -e .
   - pytest
   - pip
+
+# ---------------------------------------------------------------- pyKVFinder
+# pyKVFinder is the PRIMARY cavity tool and it is NOT in this env, on purpose.
+# It is pip-only (not in conda-forge, checked 2026-12-09) and it ships no
+# wheel for Python 3.15, which is what this env runs. It also pulls numpy,
+# matplotlib and plotly, and src/wsdgat must stay standard-library only, so
+# keeping it out of here is what protects that rule.
+#
+#   conda create -n kvfinder python=3.13
+#   conda install -n kvfinder numpy matplotlib-base plotly tomlkit
+#   pip install pyKVFinder        # 0.9.7, a 0.68 MB wheel
+#
+# If pip cannot resolve files.pythonhosted.org on this machine - it could not
+# on 2026-12-09, while curl could - fetch the wheel with curl, check its
+# sha256 against the PyPI metadata, and install it with
+# `pip install --no-deps --no-index ./<wheel>`.
+#
+# Then:
+#   conda run -n kvfinder python -I scripts/cavities/run_pykvfinder.py ...

@@ -2,6 +2,25 @@
 
 Este documento existe para separar lo que el pipeline puede afirmar de lo que no. Cada etapa dice qué produce, con qué se valida y cuál es su límite.
 
+## EL OBJETIVO, reformulado el 2026-12-09
+
+**Dada una secuencia nueva, decir qué aminoácidos suyos tapizan los bolsillos de unión de sustrato, y cuál es el residuo en cada posición que tiene evidencia bioquímica publicada.** Es un problema de **mapeo**, y la salida es una tabla por secuencia.
+
+Lo que esto saca del camino crítico, y por qué:
+
+| Fuera del camino crítico | Por qué |
+|---|---|
+| Clasificar en WS estricta / DGAT estricta / bifuncional | No hay con qué: 24 enzimas, y vollheyde2022 ya publicó que los residuos de C4 no separan las monofuncionales de las bifuncionales. El Control B de este repo dio lo mismo por otro camino. |
+| Entrenar cualquier modelo | Misma razón, más la homología que infla toda validación cruzada ordinaria. |
+| Estadística de grupos sobre alineamientos | Mide filogenia antes que especificidad. |
+| Entropía de Shannon por columna | Medido: las posiciones de la literatura quedan en el percentil 40,8 de 426 columnas, mid-pack. Un criterio de variabilidad se quedaría con casi toda la proteína. |
+
+**Nada de eso se borra** — está medido y el resultado negativo es un resultado — pero no se toca y no se usa como insumo de lo nuevo.
+
+**Objetivo secundario, y solo después de que el mapeo funcione:** un **score de similitud de bolsillo** contra las caracterizadas. No es un clasificador, no es una probabilidad de actividad y no se lo llama predicción: es correlativo y se declara correlativo. Si los vecinos más cercanos se contradicen entre sí, se reporta la contradicción y no se resuelve.
+
+**La política de hidrógenos, cerrada:** se quitan de **todas** las estructuras, cristales y modelos, antes de cualquier detección de cavidades. 6CHJ no tiene ninguno, así que quitar es el único tratamiento que no obliga a modelar hidrógenos en algún lado. En un modelo *relaxed* el orden es relajar primero y quitar después: son dos pasos independientes y no se mezclan. Queda anotado como desviación deliberada de «tal como se depositó», y `run_pykvfinder.py` **se niega a correr** sobre un archivo que todavía los tenga.
+
 ## Etapa A — Descubrimiento (en curso)
 
 **El sesgo de la fuente, que es la limitación mayor del alcance actual.** Hoy la única fuente es UniProtKB, y **UniProtKB está dominado por organismos cultivables**: sus entradas vienen en su enorme mayoría de genomas de aislamientos depositados en ENA/GenBank. La tesis es sobre WS/DGAT de **entornos inusuales**, y mientras la única fuente sea UniProt **el conjunto no representa lo que el proyecto dice buscar**. Esto no es un detalle de implementación: es una limitación del alcance, y cualquier afirmación sobre diversidad ambiental hecha sobre este conjunto está describiendo qué se cultivó, no qué existe.
@@ -544,6 +563,64 @@ Y las reglas de cómo se resuelve ese caso, decididas de antemano:
 **Los lazos que 6CHJ no resuelve van marcados como no determinables, nunca omitidos:** 169-189, 217-224 y 296-307, 42 residuos de 455, y el último pegado a F292. Donde el cristal calla no se puede afirmar si el residuo tapiza la cavidad ni si no, que es la misma regla que `sin_dato` en el alineamiento aplicada a la estructura. Omitirlos los convertiría en "no tapiza", que es un dato faltante presentado como medido.
 
 **Esta parte no empieza hasta que pase el control de `scripts/control_6chj/`.** Una cavidad leída de una estructura que nadie verificó no tiene respaldo, y si la predicción no reproduce el bolsillo de Ma1 nada de lo que salga de acá significa algo.
+
+### pyKVFinder pasa a herramienta primaria, y CAVER queda midiendo otra cosa
+
+**Por qué el cambio.** CAVER reporta túneles: una ruta desde un punto de partida hasta el solvente, con un radio de cuello y una longitud. **Nunca reporta volumen**, y no dice qué residuos tapizan una cavidad — para sacarlos de CAVER hay que elegir un corte de distancia de 4, 5 o 6 Å, que es justo el número por intuición que este proyecto no elige. pyKVFinder da **volumen, área y los residuos de interfaz directo**, así que el corte desaparece. Es paquete de Python, con salida en NumPy.
+
+**CAVER no se borra y el hallazgo de abierto contra cerrado queda donde está**, reescrito como lo que es: una afirmación sobre el **encierro de la ruta** (cuello de 3,79 Å en la forma abierta contra 1,70 Å en la cerrada), no sobre el tamaño del bolsillo. Encierro y volumen son dos preguntas distintas.
+
+**Los siete parámetros son defaults de pyKVFinder 0.9.7 y van a `parameters.csv` como `default_de_la_herramienta`, no como literatura.** Ningún paper publicó parámetros de pyKVFinder para 6CHJ ni para 7NXG, así que no hay nada que citar y no se afinó nada: los dos controles se corren contra los defaults y, si fallan, **los defaults no se mueven hasta que pasen**. `run_pykvfinder.py` verifica al arrancar que los defaults instalados sigan siendo los que la tabla dice, y para si cambiaron.
+
+**El que descarta algo es uno solo y hay que recordarlo:** `volume_cutoff 5.0` — por debajo de 5,0 Å³ una cavidad se reporta como espacio vacío y no como cavidad. La más chica que quedó en los tres objetos mide 5,4 Å³, así que hoy no recorta nada visible, pero una posición que tapizara **solo** una cavidad por debajo del umbral se leería como que no tapiza ninguna. Es el modo de falla a tener en cuenta cuando una posición sale vacía.
+
+**El ligando no entra, y eso tiene una consecuencia que hay que decir.** Solo se leen registros `ATOM`, así que quedan afuera las aguas, los 6 cloruros de 6CHJ y el ácido mirístico de 7NXG — la misma selección que `include_residue_names 20_AA` le daba a CAVER, y es la correcta para la pregunta: queremos la cavidad **donde entra** el ligando, no la cavidad tapada por él. Pero entonces **el volumen de 7NXG incluye el espacio que el mirístico realmente ocupa, y el de 6CHJ no incluye nada**, así que los 907,6 Å³ de 7NXG y los 476,9 Å³ de 6CHJ **no son comparables como «espacio disponible»**. Medir cuánto de esa cavidad es el ligando es una medición que falta y que se puede hacer.
+
+### El control de mancipe2022 sobre 6CHJ: ADMITE DOS LECTURAS y no elijo
+
+Corrido el 2026-12-09 con los defaults intactos sobre los tres objetos. Las 18 posiciones de bolsillo de Ma1 están **todas resueltas** en las dos cadenas y **todas con el residuo que la tabla declara** — 61 pares posición/objeto verificados contra el archivo, cero discrepancias de numeración.
+
+**Lo que salió, sin interpretar:**
+
+| | 6CHJ cadena A | 6CHJ cadena B | 7NXG cadena A |
+|---|---|---|---|
+| cavidades detectadas | 20 | 22 | 19 |
+| la más grande | KAB, 476,9 Å³, 53 residuos | KAC, 434,4 Å³, 26 residuos | KAG, 907,6 Å³, 59 residuos |
+| posiciones de alcohol (11) en la más grande | 9 | 3 | — |
+| posiciones de acil-CoA (5) en la más grande | 5 | 0 (las 5 en KAM, 301,3 Å³) | — |
+| H136 catalítica | en la más grande | en KAM | — |
+| de las 18 de la literatura, en la más grande | 16 | 4 | — |
+
+**La cadena A no separa el bolsillo del alcohol del de acil-CoA: es una sola cavidad.** KAB tapiza al mismo tiempo 9 de las 11 posiciones de alcohol, las 5 de acil-CoA y la histidina catalítica. Entonces **«cuántas caen en C2» no tiene respuesta en la cadena A**, porque no hay nada que sea C2 y no sea a la vez C1.
+
+Las dos lecturas, las dos compatibles con lo medido:
+
+1. **La cavidad grande es el canal entero (C1+C2 fusionadas).** Entonces el control pasa en el sentido que importa para el mapeo: 16 de las 18 posiciones medidas tapizan una cavidad detectada, L356 tapiza solo una propia de 24,2 Å³ y F292 no tapiza ninguna. La tabla por secuencia se puede construir.
+2. **Las cavidades que devuelve la herramienta son las cavidades.** Entonces hay que identificar una con C2, y en la cadena A no existe ninguna que tenga el conjunto del alcohol separado del de acil-CoA: el control **falla por falta de un C2 contra el que medir**. En la cadena B sí hay separación, y ahí, leyendo C2 = KAC, los tres números son **3 en C2, 5 en otra cavidad, 3 en ninguna** (F292, V377, L408).
+
+**Decidir cuál de las dos es la buena es decidir qué cuenta como equivalente a qué, y no lo hago solo.** Las dos cadenas del mismo cristal dan dos respuestas distintas, así que tampoco hay un desempate interno.
+
+**El G355I de 7NXG, de paso:** G355, la posición que vollheyde2022 mutó y que pierde la formación de TAG, **no tapiza ninguna cavidad en la forma cerrada**. Está resuelta y es una glicina, como dice la tabla. Es consistente con que C2 esté ausente en 7NXG, pero consistente no es demostrado.
+
+#### Por qué la diferencia entre cadena A y cadena B no es interpretable, con el número
+
+El test pre-registrado era si la cavidad junto a His136 difiere entre las dos cadenas, porque petronikolou2018 reporta densidad sin asignar ahí en una de las dos. Difiere: en la cadena A está fusionada con todo el canal y en la B es KAM, de 301,3 Å³, separada. **Pero el test está confundido y ahora se puede decir cuánto.**
+
+La cadena A **no resuelve 191-198 ni 341-348**, que la cadena B sí resuelve. Y de los 26 residuos de interfaz de KAC — la cavidad grande del lado del alcohol en la cadena B — **ocho son exactamente G191, L192, S193, G194, R195, Q196, L197 y G198**, los que a la cadena A le faltan. Es decir: casi un tercio de la pared de esa cavidad **no está modelada en la cadena A**. Con `probe_out` en 4,0 Å, un agujero así deja escapar la cavidad al solvente o la fusiona con la vecina. Los residuos que faltan quedan a 7,8-10,6 Å de las posiciones de bolsillo (F11 7,81; L356 8,18; L14 8,20; A360 8,92; H136 9,96; F292 10,60).
+
+**Así que la diferencia A contra B es igual de compatible con la densidad sin asignar que con dos modelos de distinta completitud, y no se puede separar con estos datos.** No es ruido del método —eso ya estaba retirado— pero tampoco es el efecto del ligando.
+
+### El control de vollheyde2022 sobre 7NXG: PASA LIMPIO
+
+**18 de los 20 residuos que el paper lista para C4 tapizan una sola cavidad, KAG, de 907,6 Å³ y 59 residuos de interfaz.** Incluye las dos posiciones que alguien mutó, V139 e I303. Las dos que no tapizan ninguna son **S300 y R380**, las dos resueltas y con el residuo correcto.
+
+Esto es lo más fuerte que hay hasta ahora a favor del método: una cavidad publicada por otro grupo, con otra herramienta y otros parámetros, sale como **una** cavidad de pyKVFinder con los defaults y sin tocar nada. Y el punto de partida que vollheyde2022 usó para CAVER, S374, también tapiza KAG.
+
+### Lo que falta para que haya una tabla por secuencia
+
+El mapeo necesita estructuras predichas, y **en esta máquina no se pueden predecir**: no hay GPU, y ColabFold corre en Colab. ESMFold tampoco entra — los pesos son del orden de los GB y la máquina tiene 7,43 GB de RAM en un solo módulo. Así que los pasos (a) y (c) del pipeline de mapeo esperan una decisión de cómputo, y los dos controles de arriba se corrieron sobre los cristales, que es donde se podían correr.
+
+**A359 no está en las tablas.** Figura en la lista de posiciones del bolsillo de alcohol que me pasaron, pero no tiene fila ni en `key_positions.tsv` ni en `mutations.csv`: los mutantes de mancipe2022 que sí están son L356A/F/V, L363F, L364F, V377L, I403A/F/L, M405A/F/W, L408F, N411V, F11W, L14V, F292M, M21L, G25V, Q27F, T132F y A148I, y A360 viene de barney2013. **No la agrego inventando una fila.** Si está en el paper y se me pasó, hace falta la figura o la tabla donde aparece.
 
 ### Parte 3 — el cruce, y el esquema que no se negocia
 

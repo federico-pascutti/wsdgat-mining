@@ -1465,3 +1465,117 @@ def test_cavity_detection_strips_hydrogens_from_every_structure():
         # Chain B is analysed as chain B: the whole point is the difference.
         if "6chj_B" in cfg.name:
             assert "starting_point_residue B:136 B:379" in text
+
+
+# --------------------------------------------------------------- pyKVFinder
+# The objective changed: the deliverable is now a MAPPING -- which amino
+# acids of a new sequence line the substrate pockets, and what residue sits
+# at each position that has published biochemical evidence. Cavity detection
+# is the instrument for that, so these tests are about the instrument not
+# quietly deciding the answer.
+
+def _cavities_dir():
+    from pathlib import Path
+    return Path(__file__).resolve().parents[1] / "scripts" / "cavities"
+
+
+def _derived(name):
+    import csv
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "data" / "derived" / name
+    with open(path) as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def test_hydrogens_come_off_every_structure_before_cavity_detection():
+    """The policy is settled and it is one policy for crystals and models.
+    6CHJ holds zero hydrogens and 7NXG 3,059, so running them as deposited
+    compares refinement decisions; at 2.43 A a hydrogen is not observed.
+    pyKVFinder must REFUSE a file that still holds them rather than measure
+    a cavity narrowed by atoms nobody saw."""
+    runner = (_cavities_dir() / "run_pykvfinder.py").read_text()
+    maker = (_cavities_dir() / "make_structures.py").read_text()
+    assert "still holds" in runner and "hydrogens" in runner
+    assert "sys.exit" in runner.split("still holds")[0].rsplit("\n", 3)[0]
+    # The element comes from the file, never guessed from the atom name: an
+    # atom called HG is mercury in one residue and a gamma hydrogen in
+    # another.
+    assert 'HYDROGEN = {"H", "D"}' in maker
+    assert "never guessed from" in maker
+    # And it is recorded as a deviation, with a provenance of usuario: it is
+    # a decision, not something the files say for themselves.
+    rows = {r["nombre"]: r for r in curated.load_parameters()}
+    assert rows["HYDROGENS_STRIPPED"]["procedencia"] == "usuario"
+
+
+def test_every_pykvfinder_parameter_is_recorded_as_the_tools_default():
+    """No paper publishes pyKVFinder settings for 6CHJ or 7NXG, so there is
+    nothing to cite and nothing was tuned. Recording them as `literatura`
+    would credit a paper with choices it never made -- the same error that
+    was caught for four of CAVER's seven settings. The values in the table
+    must also BE the installed tool's defaults, which the runner asserts at
+    run time; here the table is checked against the runner."""
+    import ast
+    text = (_cavities_dir() / "run_pykvfinder.py").read_text()
+    tree = ast.parse(text)
+    defaults = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and \
+                getattr(node.targets[0], "id", "") == "DEFAULTS":
+            defaults = ast.literal_eval(node.value)
+    assert defaults, "run_pykvfinder.py no longer records its defaults"
+
+    rows = {r["nombre"]: r for r in curated.load_parameters()
+            if r["nombre"].startswith("PYKVFINDER_")}
+    assert len(rows) == len(defaults), (sorted(rows), sorted(defaults))
+    for name, value in defaults.items():
+        row = rows[f"PYKVFINDER_{name}"]
+        assert row["procedencia"] == "default_de_la_herramienta", name
+        assert row["valor"] == str(value), (name, row["valor"], value)
+        assert row["referencia"].strip(), name
+
+
+def test_no_detected_cavity_is_declared_to_be_a_published_one():
+    """pyKVFinder names its cavities KAA, KAB, ...; vollheyde2022 names
+    theirs C1 to C4. Saying KAB IS C2 is an equivalence between two tools'
+    output, and this project does not assert one it has not measured -- it
+    already had to retract Ma1 A360 = AtfA G355. So the detected id and the
+    published id live in two columns and no row merges them."""
+    rows = _derived("cavity_control.tsv")
+    assert rows
+    published = {r["published_cavity"] for r in rows}
+    assert published <= {"", "C4"}, published
+    for r in rows:
+        for cav in filter(None, r["cavities_lined"].split(";")):
+            assert cav.startswith("K"), (r["position"], cav)
+            assert cav not in published
+
+
+def test_a_position_that_lines_no_cavity_is_not_reported_as_missing_data():
+    """The first version of the control read each position's residue off the
+    cavity lists, so a position lining NO cavity came out as "not resolved".
+    That turns a measurement into missing data, which is the same error as
+    reading an alignment gap as an absence. The residue is read from the
+    structure instead, independently of any cavity."""
+    rows = _derived("cavity_control.tsv")
+    empty = [r for r in rows if not r["cavities_lined"]]
+    assert empty, "the table no longer holds a position that lines nothing"
+    for r in empty:
+        assert r["resolved_in_structure"] == "si", r["position"]
+        assert r["residue_in_structure"] == r["position"][0], r["position"]
+        assert r["residue_matches_table"] == "si", r["position"]
+
+
+def test_every_cavity_number_says_which_object_and_which_state():
+    """Nothing is pooled between 6CHJ chain A, 6CHJ chain B and 7NXG: they
+    are three objects in two conformational states, and where a cavity
+    exists in one and not another THAT is the datum. So a volume with no
+    object and no state attached cannot be written at all."""
+    states = {"6chj_A": "abierta", "6chj_B": "abierta", "7nxg_A": "cerrada"}
+    for name in ("cavity_control.tsv", "cavities_pykvfinder.tsv"):
+        rows = _derived(name)
+        assert rows, name
+        for r in rows:
+            assert r["object"] in states, (name, r["object"])
+            assert r["conformational_state"].startswith(states[r["object"]]), \
+                (name, r["object"], r["conformational_state"])
