@@ -151,3 +151,112 @@ def validate_candidates(rows) -> list[str]:
                     f"{r['source_id']!r}; no paper reports it, this pipeline "
                     f"proposed it")
     return problems
+
+
+# ------------------------------------- the reference positions, from the doc
+
+#: The three-letter names, for reading the verified table's `WT` column.
+THREE_TO_ONE = {
+    "Ala": "A", "Arg": "R", "Asn": "N", "Asp": "D", "Cys": "C",
+    "Gln": "Q", "Glu": "E", "Gly": "G", "His": "H", "Ile": "I",
+    "Leu": "L", "Lys": "K", "Met": "M", "Phe": "F", "Pro": "P",
+    "Ser": "S", "Thr": "T", "Trp": "W", "Tyr": "Y", "Val": "V",
+}
+
+#: What `docs/reference_positions.md` is allowed to say in its evidence
+#: column. These are the paper's own four categories, transcribed; a fifth
+#: value appearing here means somebody wrote a category that was never
+#: verified, so the parser refuses it instead of passing it through.
+EVIDENCE_CATEGORIES = (
+    "selectividad alterada",
+    "SIN cambio significativo",
+    "ENZIMA INACTIVA, no ensayable",
+    "solo listado como tapizante, nunca mutado",
+)
+
+#: The catalytic motif of Ma1, as the verified table's own block gives it.
+#: It is NOT a pocket, it carries no evidence category and no source, because
+#: that block states positions and nothing else -- and H135 and G141 have no
+#: row in any curated table at all (difference D9 of that document). An empty
+#: cell is information; a category invented for them would not be.
+MOTIF_BLOCK = "motivo HHxxxDG"
+
+
+def _doc_path():
+    from pathlib import Path
+    return (Path(__file__).resolve().parents[2] / "docs"
+            / "reference_positions.md")
+
+
+def reference_positions(path=None) -> list[dict]:
+    """The reference positions of Ma1, read off the verified table.
+
+    `docs/reference_positions.md` is the single place those positions live,
+    transcribed from the text of the papers and carrying their provenance, so
+    this reads that file rather than keeping a second copy that could drift
+    from it. Nothing here interprets: the evidence category and the source
+    list are the document's own strings, and the motif block comes back with
+    both empty because the document gives it neither.
+
+    Raises if the table is not the shape it was verified in -- 22 pocket rows
+    and a motif of four -- because a silently short table would turn into a
+    silently short deliverable.
+    """
+    import re
+    text = (path or _doc_path()).read_text() if hasattr(
+        path or _doc_path(), "read_text") else open(
+            path or _doc_path()).read()
+    rows = []
+    for line in text.splitlines():
+        if not line.startswith("| "):
+            continue
+        # The document is written for a person, so its cells carry markdown
+        # emphasis. It is stripped here and nowhere else: the words are the
+        # data, the asterisks are typography.
+        cells = [c.strip().replace("**", "").strip()
+                 for c in line.strip("|").split("|")]
+        if len(cells) != 6 or cells[1] not in THREE_TO_ONE:
+            continue
+        label, wt, pocket_, mutants, evidence, sources = cells
+        if evidence not in EVIDENCE_CATEGORIES:
+            raise ValueError(
+                f"{label}: {evidence!r} is not one of the four verified "
+                f"evidence categories; the deliverable will not pass through "
+                f"a category nobody checked")
+        rows.append({
+            "label": label,
+            "position": int(label[1:]),
+            "residue_ma1": wt,
+            "one_letter": THREE_TO_ONE[wt],
+            "pocket": pocket_,
+            "mutants": mutants,
+            "evidence": evidence,
+            # The source column of that table is prose for a reader ("barney2013
+            # + barney2015", "**barney2015** (ver §2a)"); the ids are what
+            # travels, as a list, the same shape curated.cited_sources() gives.
+            "sources": sorted(set(re.findall(r"[a-z]+\d{4}", sources))),
+            "role": "bolsillo",
+        })
+    if len(rows) != 22:
+        raise ValueError(f"the verified table has {len(rows)} pocket rows, "
+                         f"not the 22 it was checked in")
+
+    m = re.search(r"\*\*(H\d+), (H\d+), (D\d+), (G\d+)\*\*", text)
+    if not m:
+        raise ValueError("the motif block of the verified table is missing")
+    for label in m.groups():
+        rows.append({
+            "label": label,
+            "position": int(label[1:]),
+            "residue_ma1": next(k for k, v in THREE_TO_ONE.items()
+                                if v == label[0]),
+            "one_letter": label[0],
+            "pocket": MOTIF_BLOCK,
+            "mutants": "",
+            # Empty, and deliberately: see MOTIF_BLOCK.
+            "evidence": "",
+            "sources": [],
+            "role": "motivo",
+        })
+    rows.sort(key=lambda d: d["position"])
+    return rows

@@ -219,3 +219,37 @@ F11, L14, M21, Q27, T132, A148, F292, A357, A359, L363, L364, V377, I403, L408,
 N411 (N411 sólo en el bolsillo, ver D10). **I403 ya estaba bien en el repo**, con
 residuo `I` y la discrepancia de "A403" anotada — §1 lo confirma por un camino
 independiente.
+
+---
+
+# El entregable: `wsdgat pocket-table`
+
+`results/14_pocket_table.tsv`, una fila por (secuencia, posición), y
+`results/15_pocket_by_sequence.txt`, un bloque por secuencia para leerla de un
+vistazo. **Van a `results/`, que no se commitea: un residuo de una secuencia
+minada es dato de secuencia.** Corrido el 2026-12-09 sobre `results/06_aln.fasta`:
+**334.958 filas = 12.883 secuencias × 26 posiciones.**
+
+Las posiciones, su bolsillo, su categoría de evidencia y sus fuentes salen de la
+tabla verificada de este archivo; la correspondencia sale de `mapping.map_position`,
+que es el alineamiento y nada más. **No lleva puntaje, probabilidad, ranking,
+predicción de actividad, categoría conservativo/no conservativo ni umbral de
+confianza**, y un test lo verifica contra el código.
+
+**Dos controles que salieron gratis y pasaron los dos: las 26 posiciones de
+referencia coinciden con A1TX06 en el alineamiento Y con 6CHJ cadena A.** Y Ma1
+contra sí misma da 26/26 con el mismo número en su propia numeración, que es el
+control de identidad.
+
+**Un gap no borra la fila**: va con `es_gap = si`, `residuo_secuencia` vacío y
+`numero_en_secuencia` vacío. **1.582 de 12.883 secuencias tienen las 26 posiciones
+leídas**; 11.301 tienen al menos un gap. Las peores son L356 (85,0 %) y L363
+(82,7 %) — el mismo silencio que ya estaba contado en `key_positions.tsv`, no un
+hallazgo nuevo.
+
+**Las cuatro filas del motivo llevan `evidencia` y `fuentes` vacías**, porque el
+bloque del motivo de la tabla verificada da posiciones y nada más, y H135 y G141 no
+tienen fila en ninguna tabla curada (D9). Una celda vacía es información; una
+categoría inventada para ellas no lo sería. **Si tienen que llevar la evidencia de
+mutagénesis de H136N y D140A (`petronikolou2018`), eso es una decisión y está sin
+tomar.**

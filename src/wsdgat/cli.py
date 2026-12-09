@@ -18,8 +18,9 @@ from .clades import (conservation, leaf_index, median, nested_clades, read_tree,
 from .cluster import Cluster, prefer_representatives, summarize
 from .fetch import parse_uniprot_tsv, read_fasta, write_fasta
 from .figure import clade_svg, not_drawn_svg
-from .mapping import (Condition, compare_conditions, map_position,
-                      read_alignment, read_column_map, residue_to_column)
+from .mapping import (Condition, column_occupancy, compare_conditions,
+                      map_position, read_alignment, read_column_map,
+                      residue_to_column)
 from . import motif as motif_module
 from .motif import KEPT_CHARACTERIZED, find_motif, motif_class, screen
 from . import pocket
@@ -648,6 +649,144 @@ def cmd_motif_census(args) -> int:
     return 0
 
 
+def _crystal_residues(path):
+    """The residue names of a PDB chain, by residue number.
+
+    Only ATOM records and only the highest-occupancy conformer, the same rule
+    the cavity work uses: an alternate conformation is not a second residue.
+    """
+    three = {}
+    best = {}
+    for line in open(path):
+        if not line.startswith("ATOM"):
+            continue
+        num = int(line[22:26])
+        occ = float(line[54:60] or 1.0)
+        if occ >= best.get(num, -1.0):
+            best[num] = occ
+            three[num] = line[17:20].strip().title()
+    return three
+
+
+def cmd_pocket_table(args) -> int:
+    """THE DELIVERABLE: what a new sequence carries at every Ma1 position with
+    published evidence.
+
+    One row per (sequence, position), and nothing else. There is no score, no
+    probability, no ranking, no prediction of activity, no conservative /
+    non-conservative call (that needs a substitution matrix and a cut-off, and
+    both are decisions), and no confidence threshold that drops a position.
+
+    A position that falls in a gap keeps its row with `es_gap = si`. The
+    alignment being silent there says only that no residue of that sequence is
+    aligned colinearly to the column; it does not say the site is empty in the
+    folded protein, which is the same rule as `sin_dato` everywhere else in
+    this repository. Dropping the row would turn missing data into a measured
+    absence.
+
+    The positions, their pocket, their evidence category and their sources come
+    from `docs/reference_positions.md`, transcribed from the papers' text; the
+    correspondence comes from `mapping.map_position`, which is the alignment
+    and nothing more.
+    """
+    aln = read_alignment(args.alignment)
+    data = curated.load(args.data_dir)
+    defs = pocket.reference_positions(args.positions)
+
+    ref = next((a for a in sorted(data.accessions(args.reference))
+                if a in aln), None)
+    if ref is None:
+        print(f"error: no accession of {args.reference} is in "
+              f"{args.alignment}; the deliverable cannot be numbered without "
+              f"its reference", file=sys.stderr)
+        return 1
+    occupancy = column_occupancy(aln)
+    crystal = _crystal_residues(args.crystal) if args.crystal else {}
+
+    header = ["secuencia_id", "posicion_ma1", "residuo_ma1", "bolsillo",
+              "evidencia", "fuentes", "residuo_secuencia",
+              "numero_en_secuencia", "es_gap", "ocupacion_columna"]
+    rows = []
+    disagreements = []
+    for d in defs:
+        m = map_position(aln, ref, d["position"])
+        # Two free controls, reported and never silently corrected: the
+        # alignment's reference residue and the crystal's residue must both be
+        # what the verified table declares for Ma1.
+        if m.reference_residue != d["one_letter"]:
+            disagreements.append(
+                f"{d['label']}: the verified table says "
+                f"{d['residue_ma1']} and {ref} has {m.reference_residue} "
+                f"in the alignment")
+        if crystal and crystal.get(d["position"]) != d["residue_ma1"]:
+            disagreements.append(
+                f"{d['label']}: the verified table says {d['residue_ma1']} "
+                f"and the crystal has "
+                f"{crystal.get(d['position'], 'no residue')}")
+        for sid, (pos_in_seq, aa) in sorted(m.residues.items()):
+            gap = aa == "-"
+            rows.append([
+                sid, d["position"], d["residue_ma1"], d["pocket"],
+                d["evidence"], ";".join(d["sources"]),
+                "" if gap else aa,
+                # Its own numbering, counted from its own residues, never the
+                # alignment column.
+                "" if gap else pos_in_seq,
+                "si" if gap else "no",
+                f"{occupancy[m.column]:.3f}",
+            ])
+
+    with open(args.output, "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(header)
+        w.writerows(rows)
+    print(f"    {len(rows)} rows = {len(aln)} sequences x {len(defs)} "
+          f"positions of {args.reference} -> {args.output}")
+    if disagreements:
+        print("    the reference residue does not agree everywhere:",
+              file=sys.stderr)
+        for d in disagreements:
+            print(f"      {d}", file=sys.stderr)
+    else:
+        print(f"    every one of the {len(defs)} reference residues agrees "
+              f"with {ref}" + (" and with the crystal" if crystal else ""))
+
+    # The per-sequence view: the same rows, grouped, so one sequence can be
+    # read at a glance. It is the same data and not a second table.
+    if args.by_sequence:
+        by = {}
+        for r in rows:
+            by.setdefault(r[0], []).append(r)
+        with open(args.by_sequence, "w") as fh:
+            for sid, group in by.items():
+                gaps = sum(1 for r in group if r[8] == "si")
+                fh.write(f"# {sid}  ({len(group) - gaps} leidas, "
+                         f"{gaps} en gap)\n")
+                for r in group:
+                    fh.write(f"  Ma1 {r[2]}{r[1]:<5} {r[3]:<14} "
+                             f"{(r[6] or '-'):<2} "
+                             f"{(str(r[7]) or '-'):<5} {r[4]}\n")
+                fh.write("\n")
+        print(f"    one block per sequence -> {args.by_sequence}")
+
+    # What was mapped and what fell in a gap. Counts, never a filter: no
+    # sequence and no position is dropped for having a gap.
+    per_seq = Counter()
+    per_pos = Counter()
+    for r in rows:
+        if r[8] == "si":
+            per_seq[r[0]] += 1
+            per_pos[f"{r[2]}{r[1]}"] += 1
+    whole = len(aln) - len(per_seq)
+    print(f"    {whole} of {len(aln)} sequences have all {len(defs)} "
+          f"positions read; {len(per_seq)} have at least one gap")
+    if per_pos:
+        print("    the positions most often in a gap:")
+        for label, n in per_pos.most_common(10):
+            print(f"      {label:<6}{n:>7} sequences ({n / len(aln):.1%})")
+    return 0
+
+
 def cmd_key_positions(args) -> int:
     """One row per literature position: the summary that is the finding.
 
@@ -1225,6 +1364,23 @@ def main(argv=None) -> int:
     kp.add_argument("--data-dir", default=None)
     kp.add_argument("-o", "--output", default="key_positions.tsv")
     kp.set_defaults(func=cmd_key_positions)
+
+    pt = sub.add_parser("pocket-table",
+                        help="THE DELIVERABLE: what every sequence carries at "
+                             "the Ma1 positions with published evidence")
+    pt.add_argument("alignment", help="the untrimmed alignment, 06_aln.fasta")
+    pt.add_argument("--positions", default=None,
+                    help="the verified table; docs/reference_positions.md")
+    pt.add_argument("--reference", default="ma1_maquaeolei",
+                    help="the enzyme whose numbering the table uses")
+    pt.add_argument("--crystal", default=None,
+                    help="a PDB of the reference, to check its residues")
+    pt.add_argument("--by-sequence", default=None,
+                    help="also write one block per sequence, to read at a "
+                         "glance")
+    pt.add_argument("--data-dir", default=None)
+    pt.add_argument("-o", "--output", default="pocket_table.tsv")
+    pt.set_defaults(func=cmd_pocket_table)
 
     mc = sub.add_parser("motif-census",
                         help="what the whole family has where the catalytic "

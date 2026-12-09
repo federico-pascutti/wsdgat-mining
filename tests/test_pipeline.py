@@ -2498,3 +2498,174 @@ def test_a357_is_present_and_marked_as_absent_from_the_other_paper():
     row = next(r for r in curated.load().mutations
                if r["mutation"] == "A357V")
     assert row["effect_type"] == "specificity_unchanged_data_not_shown"
+
+
+# ------------------------------------------- the deliverable: pocket-table
+
+def _synthetic_alignment():
+    """One alignment whose reference carries exactly what the table declares.
+
+    Built from the verified positions themselves rather than from a pasted
+    sequence, so the fixture cannot drift from the table it is testing.
+    """
+    from wsdgat import pocket
+    defs = pocket.reference_positions()
+    n = max(d["position"] for d in defs) + 5
+    ref = ["G"] * n
+    for d in defs:
+        ref[d["position"] - 1] = d["one_letter"]
+    ref = "".join(ref)
+    # A second sequence, identical but with a gap where Ma1 has N411: the
+    # alignment is silent there and the row must survive it.
+    gapped = ref[:410] + "-" + ref[411:]
+    return {"A1TX06": ref, "other": gapped}, defs
+
+
+def _run_pocket_table(tmp, alignment, **kw):
+    import argparse
+    import csv
+    from pathlib import Path
+    from wsdgat import cli
+    fasta = Path(tmp) / "aln.fasta"
+    fasta.write_text("".join(f">{k}\n{v}\n" for k, v in alignment.items()))
+    out = Path(tmp) / "pocket.tsv"
+    args = argparse.Namespace(
+        alignment=str(fasta), positions=None, reference="ma1_maquaeolei",
+        crystal=None, by_sequence=str(Path(tmp) / "by_seq.txt"),
+        data_dir=None, output=str(out))
+    for k, v in kw.items():
+        setattr(args, k, v)
+    code = cli.cmd_pocket_table(args)
+    with out.open() as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    return code, rows, Path(tmp) / "by_seq.txt"
+
+
+def test_the_deliverable_is_one_row_per_sequence_and_position():
+    """The whole grid, and a position in a gap keeps its row.
+
+    A gap says only that no residue of that sequence is aligned colinearly to
+    the column; it does not say the site is empty in the folded protein. So
+    `es_gap = si` is a mark and never a reason to drop the row -- the same
+    rule `sin_dato` follows everywhere else here."""
+    import tempfile
+    from wsdgat import pocket
+    aln, defs = _synthetic_alignment()
+    with tempfile.TemporaryDirectory() as tmp:
+        code, rows, by_seq = _run_pocket_table(tmp, aln)
+        assert code == 0
+        assert len(rows) == len(aln) * len(defs) == 2 * 26, len(rows)
+        seen = {(r["secuencia_id"], r["posicion_ma1"]) for r in rows}
+        assert len(seen) == len(rows), "a (sequence, position) pair is repeated"
+
+        # The reference maps onto itself: same residue, same number.
+        for r in [r for r in rows if r["secuencia_id"] == "A1TX06"]:
+            assert r["es_gap"] == "no", r
+            assert r["numero_en_secuencia"] == r["posicion_ma1"], r
+            assert r["residuo_secuencia"] == pocket.THREE_TO_ONE[
+                r["residuo_ma1"]], r
+
+        # The gapped sequence keeps all 26 rows, with one marked.
+        other = [r for r in rows if r["secuencia_id"] == "other"]
+        assert len(other) == 26
+        gapped = [r for r in other if r["es_gap"] == "si"]
+        assert [r["posicion_ma1"] for r in gapped] == ["411"], gapped
+        assert gapped[0]["residuo_secuencia"] == "", gapped
+        assert gapped[0]["numero_en_secuencia"] == "", gapped
+        # And its own numbering is its own, not the alignment column: the
+        # sequence has lost a residue, so everything after the gap shifts.
+        after = next(r for r in other if r["posicion_ma1"] == "411")
+        before = next(r for r in other if r["posicion_ma1"] == "408")
+        assert before["numero_en_secuencia"] == "408", before
+        assert after["numero_en_secuencia"] == "", after
+
+        assert by_seq.exists() and "# A1TX06" in by_seq.read_text()
+
+
+def test_the_deliverable_carries_no_score_and_no_threshold():
+    """What the table does NOT hold, asserted rather than trusted: no score,
+    no probability, no ranking, no activity prediction, no conservative /
+    non-conservative call -- that needs a substitution matrix and a cut-off,
+    and both are decisions -- and no confidence threshold that drops a
+    position."""
+    import inspect
+    import tempfile
+    from wsdgat import cli, curated
+    aln, _ = _synthetic_alignment()
+    with tempfile.TemporaryDirectory() as tmp:
+        _, rows, _ = _run_pocket_table(tmp, aln)
+    assert list(rows[0]) == [
+        "secuencia_id", "posicion_ma1", "residuo_ma1", "bolsillo", "evidencia",
+        "fuentes", "residuo_secuencia", "numero_en_secuencia", "es_gap",
+        "ocupacion_columna"], list(rows[0])
+
+    # The docstring NAMES what it refuses, so only the code is scanned.
+    src = inspect.getsource(cli.cmd_pocket_table).split('"""')[2]
+    for word in ("score", "probabil", "rank", "blosum", "pam",
+                 "conservativ", "min-occupancy", "min_occupancy",
+                 "threshold", "umbral", "plddt", "cavity", "depth"):
+        assert word not in src.lower(), word
+    names = {r["nombre"].lower() for r in curated.load_parameters()}
+    assert not [n for n in names if "pocket_table" in n], \
+        "the deliverable introduced a parameter; it has no numbers to justify"
+
+
+def test_the_reference_positions_come_from_the_verified_table():
+    """26 positions: the 22 of the pocket, with the papers' own four evidence
+    categories, plus the four of the motif as a separate block. The motif
+    carries no category and no source, because that block of the verified
+    table states positions and nothing else, and H135 and G141 have no row in
+    any curated table at all."""
+    import pathlib
+    import re
+    import tempfile
+    from wsdgat import curated, pocket
+    defs = pocket.reference_positions()
+    assert len(defs) == 26, len(defs)
+    pockets = [d for d in defs if d["role"] == "bolsillo"]
+    motif = [d for d in defs if d["role"] == "motivo"]
+    assert len(pockets) == 22 and len(motif) == 4
+    assert [d["label"] for d in motif] == ["H135", "H136", "D140", "G141"]
+    for d in motif:
+        assert d["evidence"] == "" and d["sources"] == [], d
+    for d in pockets:
+        assert d["evidence"] in pocket.EVIDENCE_CATEGORIES, d
+        assert d["sources"], d
+    # The sources are ids, as a list, and they all exist.
+    known = {r["source_id"] for r in curated.load().sources}
+    for d in pockets:
+        assert set(d["sources"]) <= known, d
+    assert next(d for d in pockets if d["label"] == "A360")["sources"] == \
+        ["barney2013", "barney2015"]
+    # A table that lost a row is refused rather than quietly delivered short.
+    text = (pathlib.Path(__file__).resolve().parents[1] / "docs"
+            / "reference_positions.md").read_text()
+    short = re.sub(r"\n\| L10 \|[^\n]*", "", text, count=1)
+    tmp = pathlib.Path(tempfile.mkdtemp()) / "short.md"
+    tmp.write_text(short)
+    try:
+        pocket.reference_positions(tmp)
+    except ValueError as exc:
+        assert "22" in str(exc), exc
+    else:
+        raise AssertionError("a short table was accepted")
+
+
+def test_the_reference_residue_is_checked_and_a_disagreement_is_reported():
+    """Two free controls in the command: the alignment's reference residue and
+    the crystal's residue must both be what the verified table declares. They
+    are reported, never corrected, and they do not stop the table."""
+    import tempfile
+    aln, defs = _synthetic_alignment()
+    ref = list(aln["A1TX06"])
+    ref[359] = "W"            # Ma1 A360 is Ala, so this must be reported
+    aln = dict(aln, A1TX06="".join(ref))
+    with tempfile.TemporaryDirectory() as tmp:
+        code, rows, _ = _run_pocket_table(tmp, aln)
+    assert code == 0, "a disagreement is reported, not fatal"
+    assert len(rows) == 2 * 26
+    row = next(r for r in rows
+               if r["secuencia_id"] == "A1TX06" and r["posicion_ma1"] == "360")
+    # The table still says what Ma1's verified residue is, and the sequence
+    # column still says what the alignment holds: neither is overwritten.
+    assert row["residuo_ma1"] == "Ala" and row["residuo_secuencia"] == "W"
