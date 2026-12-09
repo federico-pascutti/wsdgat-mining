@@ -478,9 +478,28 @@ Corrido el 2026-12-09 sobre los tres objetos, con los siete parámetros publicad
 
 **Tres explicaciones posibles, y no sé cuál es.** (1) Que "cavidad" en el paper no sea "cluster de túnel" de CAVER: pueden haber contado solo los significativos, o haber usado CAVER Analyst, que agrupa distinto. (2) Que falte algo de su configuración que el paper no reporta. (3) Una divergencia real. **Lo que no se puede hacer es elegir un corte que dé 4**, y hay uno a mano que es exactamente la trampa: en la cadena A los clusters 1, 2 y 3 tienen cuello de 3,79, 3,34 y 3,79 Å y el 4 se cae a **1,29 Å**, un acantilado limpio. Quedarse con "los anchos" daría 3, y moviendo el corte un poco daría 4. **Elegir el corte después de ver la respuesta es ajustar el método al resultado**, así que el número que queda reportado es 17.
 
-**Lo que sí sale de nuestra propia corrida y no depende de que las cuentas coincidan**, porque es una comparación interna entre los tres objetos medidos igual:
+#### Los hidrógenos: la comparación entre 6CHJ y 7NXG NO estaba medida igual
 
-**La forma abierta tiene túneles anchos y la cerrada no.** En 6CHJ el cuello más ancho es **3,79 Å** (cadena A) y **3,61 Å** (cadena B); en 7NXG el más ancho es **1,52 Å**. Eso es consistente con la historia de los dos estados conformacionales, y es la primera evidencia de eso que no viene del paper sino de una medición propia.
+**6CHJ no tiene ningún hidrógeno y 7NXG tiene 3.059**, la mitad de sus átomos. Y yo corrí los tres objetos con el mismo config y comparé las salidas como si fueran comparables. **No lo eran.** `include_residue_names 20_AA` filtra por nombre de **residuo**, no de átomo, así que los hidrógenos de los aminoácidos estándar pasan enteros, y un hidrógeno ocupa espacio y angosta un túnel.
+
+Y no es una diferencia de la biología sino del refinamiento: a 2,43 Å de resolución los hidrógenos **no se ven**, así que los de 7NXG son hidrógenos *riding* agregados en el refinamiento, una decisión de quien depositó, no un dato. **Comparar una estructura con hidrógenos riding contra una sin ellos es comparar decisiones de refinamiento.**
+
+Medido el 2026-12-09, volviendo a correr 7NXG con los hidrógenos quitados y nada más cambiado:
+
+| objeto | hidrógenos | clusters | cuello, top 3 |
+|---|---|---|---|
+| 6CHJ cadena A | 0 | 17 | 3,79 · 3,79 · 3,34 |
+| 6CHJ cadena B | 0 | 16 | 3,61 · 3,60 · 2,71 |
+| **7NXG, como se depositó** | **3.059** | **7** | **1,52** · 1,18 · 1,18 |
+| **7NXG, sin hidrógenos** | 0 | **15** | **1,70** · 1,33 · 1,28 |
+
+**Una de las dos cosas que te reporté era un artefacto y la otra sobrevivió.**
+
+**Mal: "7 clusters en 7NXG contra 17 en 6CHJ".** Medido igual son **15 contra 17 y 16**, o sea prácticamente lo mismo. El contraste de cuentas que reporté era casi todo hidrógeno. Y eso también afecta la comparación con vollheyde2022: **no sabemos si ellos quitaron los hidrógenos**, así que el "7 contra 3" tenía un confundido más del que dije.
+
+**Bien: la forma abierta tiene túneles anchos y la cerrada no.** 6CHJ llega a **3,79 Å** y 7NXG sin hidrógenos a **1,70 Å** — un factor de 2,2 — y quitar 3.059 hidrógenos movió ese número solo **0,18 Å**. Así que la diferencia de ancho **no es un artefacto de hidrógenos**, y esa parte queda en pie: es la primera evidencia de los dos estados que sale de una medición propia y no del paper.
+
+**Regla, de acá en adelante: los hidrógenos se quitan de todas las estructuras antes de detectar cavidades**, y queda anotado como desviación deliberada de "tal como se depositó". Es la misma clase de regla que no mezclar estados conformacionales: dos objetos solo se comparan si se midieron igual. La cuenta de 7 queda registrada arriba para que no parezca que la de 15 fue la única que se hizo.
 
 #### Las dos cadenas de 6CHJ difieren, pero el test queda confundido
 

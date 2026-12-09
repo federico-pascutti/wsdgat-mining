@@ -30,6 +30,13 @@
 set -euo pipefail
 
 CAVER_HOME="${CAVER_HOME:?set CAVER_HOME to the caver_3.0.3/caver directory}"
+JAVA="${JAVA:-$(command -v java || true)}"
+if [ -z "$JAVA" ]; then
+  echo "error: no java on PATH. CAVER is a Java tool; openjdk=8 is in" \
+       "environment.yml, so activate the env or set JAVA=/path/to/java." \
+       "Stopping rather than carrying on without the tool." >&2
+  exit 1
+fi
 CONFIG="${1:?usage: run_caver.sh config_6chj_A.txt input_dir output_dir}"
 PDB_DIR="${2:?}"
 OUT_DIR="${3:?}"
@@ -40,8 +47,29 @@ OUT_DIR="${3:?}"
 # a criterion. The machine has 7.43 GB of RAM in one DIMM, so 6000m is most
 # of it; if the run is killed, that is the reason, and the fix is the second
 # memory module, not a smaller pocket.
-java -Xmx6000m -cp "$CAVER_HOME/lib" -jar "$CAVER_HOME/caver.jar" \
-     -home "$CAVER_HOME" -pdb "$PDB_DIR" -conf "$CONFIG" -out "$OUT_DIR"
+# HYDROGENS ARE STRIPPED, and this is a deliberate deviation from "as
+# deposited". 6CHJ has none and 7NXG has 3,059 -- half its atoms -- so
+# running both as deposited compares a refinement decision, not biology: at
+# 2.43 A hydrogens are not observed, and 7NXG's are riding hydrogens added
+# during refinement. include_residue_names 20_AA does NOT remove them,
+# because it filters on RESIDUE names, so the hydrogens of standard amino
+# acids pass through and narrow every tunnel. Measured: 7NXG gives 7 tunnel
+# clusters as deposited and 15 with the hydrogens gone, against 17 and 16 for
+# 6CHJ -- so the cluster difference between the two crystals was almost
+# entirely hydrogen. (The bottleneck WIDTH difference survived: 1.52 to
+# 1.70 A, against 3.79 for 6CHJ.) Two objects are only comparable if they
+# were measured the same way.
+STRIPPED="$(mktemp -d)/in"
+mkdir -p "$STRIPPED"
+for f in "$PDB_DIR"/*.pdb; do
+  awk '/^ATOM/ && substr($0,77,2) !~ /H/ || /^END/' "$f" > "$STRIPPED/$(basename "$f")"
+  echo "  $(basename "$f"): $(grep -c '^ATOM' "$f") atoms ->" \
+       "$(grep -c '^ATOM' "$STRIPPED/$(basename "$f")") after removing hydrogens"
+done
+
+# -Xmx6000m is vollheyde2022's "maximum Java heap size 6000".
+"$JAVA" -Xmx6000m -cp "$CAVER_HOME/lib" -jar "$CAVER_HOME/caver.jar" \
+     -home "$CAVER_HOME" -pdb "$STRIPPED" -conf "$CONFIG" -out "$OUT_DIR"
 
 echo
 echo "CAVER finished. What to read, and what NOT to:"

@@ -1432,3 +1432,36 @@ def test_a_pdb_is_never_written_without_element_symbols():
             assert "element symbol" in str(exc)
         else:
             raise AssertionError("wrote a PDB with no element symbols")
+
+
+def test_cavity_detection_strips_hydrogens_from_every_structure():
+    """6CHJ has no hydrogens and 7NXG has 3,059 -- half its atoms. At 2.43 A
+    hydrogens are not observed, so 7NXG's are riding hydrogens added during
+    refinement: a decision of the depositors, not data. Running both as
+    deposited compares refinement choices, and
+    include_residue_names 20_AA does NOT help, because it filters on RESIDUE
+    names so the hydrogens of standard amino acids pass through and narrow
+    every tunnel. Measured: 7 tunnel clusters as deposited against 15 with
+    them gone. Two objects are comparable only if measured the same way."""
+    from pathlib import Path
+
+    runner = (Path(__file__).resolve().parents[1] / "scripts" / "cavities"
+              / "run_caver.sh").read_text()
+    # The strip happens, and CAVER is pointed at the stripped copy.
+    assert 'substr($0,77,2) !~ /H/' in runner
+    assert '-pdb "$STRIPPED"' in runner
+    assert '-pdb "$PDB_DIR"' not in runner, "CAVER still reads the raw input"
+    # It says it is a deviation from as-deposited, with the numbers.
+    assert "deliberate deviation" in runner and "3,059" in runner
+    # And it refuses to run without the tool rather than approximating.
+    assert "no java on PATH" in runner
+
+    # The configs compute tunnels rather than loading them: load_tunnels yes
+    # finishes "successfully" with an empty warnings.txt and no output at all.
+    for cfg in (Path(__file__).resolve().parents[1] / "scripts"
+                / "cavities").glob("config_*.txt"):
+        text = cfg.read_text()
+        assert "load_tunnels no" in text, cfg.name
+        # Chain B is analysed as chain B: the whole point is the difference.
+        if "6chj_B" in cfg.name:
+            assert "starting_point_residue B:136 B:379" in text
