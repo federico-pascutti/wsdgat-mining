@@ -19,6 +19,14 @@ Lo que esto saca del camino crítico, y por qué:
 
 **Objetivo secundario, y solo después de que el mapeo funcione:** un **score de similitud de bolsillo** contra las caracterizadas. No es un clasificador, no es una probabilidad de actividad y no se lo llama predicción: es correlativo y se declara correlativo. Si los vecinos más cercanos se contradicen entre sí, se reporta la contradicción y no se resuelve.
 
+**RIESGO DEL ENTREGABLE, medido el 2026-12-09, y es el más grave que tiene el plan nuevo.** El objetivo es decir **qué aminoácidos de una secuencia nueva tapizan los bolsillos**. Pero sobre los cinco modelos de Ma1 y los cinco de AtfA, **todas las posiciones de bolsillo tapizan una sola cavidad de 1.348 a 2.898 Å³**, y 19 de las 22 de Ma1 lo hacen en los cinco modelos. Si eso es lo que una estructura predicha devuelve, **la tabla por secuencia va a decir lo mismo para cualquier secuencia: "todas las posiciones tapizan la cavidad grande". Una salida que no discrimina no es una salida.**
+
+No es una limitación del control de validación, es un problema del producto. El control saturado es solo el síntoma por el que se notó.
+
+**El dato que lo confirma, y es el que no deja escaparse por la tangente:** **D140 y F292 tapizan la cavidad grande en los modelos y NO tapizan ninguna en el cristal.** O sea que **la cavidad del modelo incluye espacio que el cristal no tiene**. No es que el modelo encuentre más detalle: encuentra volumen que no está.
+
+Las dos cosas que se hacen al respecto, y ninguna es un umbral elegido a dedo: medir cuánto de ese volumen es pared que al cristal le falta (la truncación del modelo) y buscar una variable que sí separe posiciones dentro de una misma cavidad (la profundidad). Las dos están más abajo.
+
 **La política de hidrógenos, cerrada:** se quitan de **todas** las estructuras, cristales y modelos, antes de cualquier detección de cavidades. 6CHJ no tiene ninguno, así que quitar es el único tratamiento que no obliga a modelar hidrógenos en algún lado. En un modelo *relaxed* el orden es relajar primero y quitar después: son dos pasos independientes y no se mezclan. Queda anotado como desviación deliberada de «tal como se depositó», y `run_pykvfinder.py` **se niega a correr** sobre un archivo que todavía los tenga.
 
 ## Etapa A — Descubrimiento (en curso)
@@ -775,6 +783,27 @@ El modelo da entre **2,8 y 6,1 veces** el volumen del cristal. La dispersión en
 En `data/derived/model_cavity_noise.tsv`, con mínimo, máximo y media sobre los cinco. Va de **69,6** (AtfA V139) a **98,1** (Ma1 Q27); entre las de Ma1, D140 es la más baja con 73,5 de media y A144 le sigue con 80,8. **No hay umbral de pLDDT en ninguna parte y nada se descarta por confianza**, que es lo que pide la regla; el número se reporta y se sigue.
 
 **Tres de las 27 posiciones no tienen fila**, y es porque son de Ma2 (D145, H140, H141) y Ma2 no se predijo. Son 24 filas, no 27.
+
+### El test de truncación del MODELO, pre-registrado el 2026-12-09 ANTES de correrlo
+
+Mismo test ya validado entre las dos cadenas, ahora del modelo al cristal. **Qué se saca, dicho antes:**
+
+| modelo | referencia | residuos que quedan | se sacan | cuáles |
+|---|---|---|---|---|
+| Ma1 (455) | 6CHJ **cadena A** (396) | 396 | **59** | 1, 169-198, 219-225, 296-308, 341-348 |
+| Ma1 (455) | 6CHJ **cadena B** (411) | 411 | **44** | 169-190, 217-225, 296-308 |
+| AtfA (458) | 7NXG cadena A (385 con número ≥ 1) | 385 | **73** | 166-217, 295-298, 357-366, 452-458 |
+
+**Se trunca contra las dos cadenas de 6CHJ, no contra una.** Elegir cadena es justamente lo que está sin decidir, y cada comparación se hace contra la cadena a la que se compara, así que son dos columnas y no una elección. De 7NXG se descartan además los cinco residuos de la etiqueta de expresión (−4 a 0), que no existen en la proteína ni en el modelo.
+
+**Los cinco modelos de cada proteína, no el rank_001.** Y ningún parámetro de pyKVFinder se mueve: lo que se trunca es la entrada.
+
+**La dirección esperada, dicha antes del resultado:** al cristal le falta pared —169-198, 217-225, 296-308 y 341-348— y ya está medido que quitarle G191-G198 a la cadena B hace desaparecer una cavidad de 434 Å³, porque la cavidad drena al solvente y se achica. Entonces:
+
+1. **Si el modelo truncado baja hacia el rango del cristal**, la diferencia era pared faltante y no que el modelo infle.
+2. **Si NO baja**, el modelo infla por su cuenta, y eso es un problema distinto y peor.
+
+**Y lo que la truncación NO arregla, que hay que decir antes de que parezca una solución:** a una secuencia nueva **no se le puede truncar nada**, porque no hay cristal al cual truncarla. **La truncación valida; no produce.** El entregable sigue necesitando una variable que discrimine sin cristal de referencia, y para eso está la profundidad.
 
 ### Lo que falta para que haya una tabla por secuencia
 
