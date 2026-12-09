@@ -66,7 +66,21 @@ def classify(stem):
                          ("_trimN", "truncado_a_7NXG_A")):
         if stem.endswith(suffix):
             kind += f"_{what}"
-    return enz, "prediccion", kind, "sin_asignar"
+    # The relaxed model of the positive control. The hydrogens the
+    # relaxation adds are stripped AFTERWARDS -- two independent steps in
+    # that order, never merged -- and the suffix records it.
+    if "_relaxed_rank_" in stem and "_unrelaxed_" not in stem:
+        kind += "_relaxed"
+    if "_nohyd" in stem:
+        kind += "_sin_hidrogenos"
+    import re as _re
+    if (cut := _re.search(r"_p(\d+)$", stem)):
+        kind += f"_recortado_plddt_{cut.group(1)}"
+    # A predicted model carries no conformational state of its own -- except
+    # that this project MEASURED which one it is: both proteins' models put
+    # the mobile helix where the OPEN crystal has it, which is agreement for
+    # Ma1 and a 6-11 A disagreement for AtfA, whose crystal is closed.
+    return enz, "prediccion", kind, "abierto_medido_en_model_conformation"
 
 
 def read_atoms(path):
@@ -123,6 +137,7 @@ def main():
                          "whether they line a cavity is OUR measurement")
     args = ap.parse_args()
     roots = ["results/structures", "results/structures/trunc",
+             "results/structures/control", "results/structures/sweep",
              "results/models/*/*"]
 
     wanted = collections.defaultdict(dict)

@@ -1970,6 +1970,24 @@ def test_no_depth_cutoff_is_introduced_anywhere():
         assert all(r[key] != "" for r in rows), key
 
 
+def _assert_the_plddt_row_is_a_range():
+    rows = {r["nombre"]: r for r in curated.load_parameters()
+            if "PLDDT" in r["nombre"]}
+    row = rows["PLDDT_TRIM_RANGE"]
+    lo, hi = row["valor"].split("-")
+    assert (int(lo), int(hi)) == (65, 75), row["valor"]
+    # Derived, not chosen: the basin came out of the sweep against the
+    # crystal trim, and its WIDTH is the margin inside which the answer
+    # does not change.
+    assert row["procedencia"] == "derivado_de_los_datos", row
+    for must in ("65, 70 y 75", "MARCADA", "plddt_sweep.tsv",
+                 "no son replicas independientes"):
+        assert must in row["referencia"], must
+    # And no row anywhere is a single pLDDT cut on a residue or a position.
+    assert not [n for n in rows if n not in
+                ("PLDDT_TRIM_RANGE", "PLDDT_TRIM_STEP")], sorted(rows)
+
+
 def test_the_plddt_proxy_is_reported_without_a_threshold_being_chosen():
     """Whether pLDDT predicts which residues a crystal fails to resolve is
     the test that decides if the trim needs a crystal at all -- and it is
@@ -1998,10 +2016,12 @@ def test_the_plddt_proxy_is_reported_without_a_threshold_being_chosen():
                        if (r["reference_enzyme"], r["crystal"]) == key)
         assert ranks == ["001", "002", "003", "004", "005"], key
 
-    # No pLDDT cut has been adopted anywhere, and that is the whole point.
-    table = {r["nombre"].lower(): r for r in curated.load_parameters()}
-    assert not [n for n in table if "plddt" in n], sorted(table)[:0] or [
-        n for n in table if "plddt" in n]
+    # No single pLDDT CUT has been adopted, and that is the whole point.
+    # What the table holds is the RANGE, which is a different object: every
+    # structure is processed at all three of its values and anything that
+    # changes between them is flagged, the same way the five models, the
+    # two chains and the two trims are all carried rather than collapsed.
+    _assert_the_plddt_row_is_a_range()
 
 
 def test_the_unresolved_residue_sets_are_the_pre_registered_ones():
@@ -2048,10 +2068,9 @@ def test_the_plddt_trim_is_swept_and_no_cut_is_adopted():
         assert int(r["n_evidence_positions_in_largest"]) <= 22, r
         assert r["alcohol_shallower_than_acylcoa"] in ("si", "no", ""), r
 
-    # Still no pLDDT row in the parameters table: the sweep exists so that
-    # one never has to be invented.
-    assert not [r for r in curated.load_parameters()
-                if "plddt" in r["nombre"].lower()]
+    # The sweep is what the range was derived from, so the row must cite
+    # being derived and not chosen.
+    _assert_the_plddt_row_is_a_range()
 
 
 # ------------------------------- published conservation, and no DOI
@@ -2149,3 +2168,65 @@ def test_the_predicted_conformation_is_measured_per_residue():
     for pos in (356, 357, 359, 360, 363, 364):
         assert max(dev("ma1_maquaeolei", pos)) < 4.0, (pos,
                                                        dev("ma1_maquaeolei", pos))
+
+
+def test_the_positive_control_processes_the_whole_basin_not_one_cut():
+    """The rule the basin became: every structure at 65, 70 AND 75, with
+    anything that changes between them flagged. Collapsing to one cut here
+    would be inconsistent with carrying five models, two chains and two
+    trims everywhere else."""
+    rows = _derived("positive_control_depth.tsv")
+    cuts = {s.split("recortado_plddt_")[1] for r in rows
+            if "recortado_plddt_" in (s := r["state"])}
+    assert cuts == {"65", "70", "75"}, cuts
+    # And the untrimmed relaxed model too, which is what the trim is
+    # measured against.
+    assert any(r["state"].endswith("sin_hidrogenos") for r in rows)
+
+    # The hydrogens of the relaxation come off AFTER it, two steps in that
+    # order, and the state column says so on every row.
+    for r in rows:
+        assert "_relaxed" in r["state"] and "sin_hidrogenos" in r["state"], r
+        assert r["conformation"].startswith("abierto_medido"), r
+
+    # The finding: membership is stable across the basin and depth is not.
+    # Nothing here may silently become a threshold on depth.
+    by = collections.defaultdict(dict)
+    for r in rows:
+        if "recortado_plddt_" in r["state"] and r["is_largest_cavity"] == "si":
+            by[r["position"]][r["state"].split("plddt_")[1]] = r
+    ma1 = {p: v for p, v in by.items() if len(v) == 3}
+    assert ma1, by
+    moved = [p for p, v in ma1.items()
+             if max(float(x["depth_a"]) for x in v.values())
+             - min(float(x["depth_a"]) for x in v.values()) > 2.0]
+    assert moved, ("if no position's depth moved across the basin, the "
+                   "finding that membership is stable and depth is not has "
+                   "changed and the roadmap says otherwise")
+
+
+def test_relaxation_changes_the_cavity_less_than_the_model_to_model_spread():
+    """The free control of num_relax = 1. Relaxing rank_001 shrinks its
+    largest cavity by about 8 % and moves no position in or out of it --
+    against a factor of 2.15 between the five models of the same protein.
+    So the decision to relax one model is not what the cavity numbers rest
+    on, which is the only reason the five unrelaxed ones could be used as
+    the noise floor."""
+    control = _derived("positive_control_depth.tsv")
+    unrelaxed = _derived("pocket_depth.tsv")
+
+    def largest(rows, pred):
+        hit = [float(r["cavity_volume_a3"]) for r in rows
+               if pred(r) and r["is_largest_cavity"] == "si"]
+        return max(hit) if hit else None
+
+    for enz in ("ma1_maquaeolei", "atfa_abaylyi"):
+        rel = largest(control, lambda r, e=enz:
+                      r["reference_enzyme"] == e
+                      and r["state"].endswith("sin_hidrogenos"))
+        unr = largest(unrelaxed, lambda r, e=enz:
+                      r["reference_enzyme"] == e
+                      and r["state"] == "modelo_colabfold"
+                      and "rank_001" in r["object"])
+        assert rel and unr, enz
+        assert abs(rel - unr) / unr < 0.15, (enz, unr, rel)

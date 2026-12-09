@@ -905,6 +905,24 @@ Desacuerdo del recorte por pLDDT contra el recorte por cristal, por modelo y des
 
 **Y falta un número que la cuenca no cierra:** el recorte por cristal da una mediana de 667 Å³ contra los **476,9** del propio cristal, o sea un 40 % de más que la truncación nunca cerró. La cuenca reproduce **el modelo truncado por cristal**, que es la referencia que se pidió; **no** reproduce el cristal. Son dos cosas y la tabla las separa.
 
+**La cuenca se adopta ENTERA, no un punto de ella.** La regla no es "recortar a 70": **cada estructura se procesa a 65, 70 y 75, se reportan los tres, y toda posición cuya respuesta cambie entre ellos queda MARCADA.** Tres corridas en vez de una no cuestan nada y la incertidumbre viaja con el resultado en lugar de esconderse dentro de un parámetro — lo mismo que ya se hace con los cinco modelos, las dos cadenas y los dos recortes; colapsar justo acá sería inconsistente. En `parameters.csv` va como **rango, `derivado_de_los_datos`**, con la derivación escrita: la cuenca sale del barrido contra el recorte por cristal y **su ancho es el margen dentro del cual la respuesta no cambia.**
+
+**La cuenca contra cada cadena por separado, que es la réplica que faltaba reportar:**
+
+| corte | cadena A: volumen / posiciones | cadena B: volumen / posiciones |
+|---|---|---|
+| 60 | 134 % / 1 | 132 % / 1 |
+| **65** | **21 % / 0** | **26 % / 1** |
+| **70** | **12 % / 0** | **17 % / 1** |
+| **75** | **17 % / 0** | **17 % / 1** |
+| 80 | 54 % / 3 | 54 % / 3 |
+
+**Los tres mejores cortes son los mismos tres contra las dos cadenas**, con el mínimo en 70 contra A (12 %) y en 75 contra B (17 %). **Pero esto NO lleva la cuenca de n=1 a n=2**, y decirlo sería contradecir una regla que este proyecto ya tiene escrita: **las dos cadenas de 6CHJ no son réplicas independientes** — mismo cristal, misma celda, mismos datos de difracción y posiblemente restringidas una a la otra en el refinamiento. Lo que sí son es dos conjuntos distintos de residuos resueltos (396 contra 411) con coordenadas distintas, que en el test de truncación se comportaron **al revés** una de la otra, así que la coincidencia prueba que la cuenca no depende de cuál de los dos conjuntos se tome. **Sigue validada en una sola proteína**, y se va a aplicar a secuencias metagenómicas al 14-23 % de identidad.
+
+**Y el límite por modelo, que la mediana esconde: el rank_001 se desvía +134 %, +103 % y +65 % en los tres cortes de la cuenca**, mientras los otros cuatro quedan entre −23 % y +21 %. La cuenca es una propiedad de **la mediana de cinco modelos**, no de cada modelo — y el rank_001 es justamente el modelo sobre el que corre el control positivo.
+
+**LAS DOS APROXIMACIONES, JUNTAS, QUE ES LA ÚNICA FORMA HONESTA DE LEER EL 12 %:** el recorte por pLDDT reproduce **el recorte por cristal** con 12-21 % de error, y el recorte por cristal da una mediana de **667 Å³ contra los 476,9 Å³ del cristal** — o sea que reproduce bien algo que ya está un 40 % corrido, y los dos errores se suman en la misma dirección.
+
 `data/derived/plddt_sweep.tsv` tiene las 125 filas: 110 del barrido y 15 de referencia.
 
 
@@ -992,6 +1010,44 @@ Van en **`data/characterized/conservation_positions.csv`** y **no** en `cavities
 | **Pro395** | **la grande en los once**, 6,5-10,2 Å de profundidad, percentil 52 en el cristal y 74-94 en los modelos |
 
 Con la salvedad que ya estaba: **"near" no es "tapiza"**, y 7NXG es el estado cerrado, donde el bolsillo del alcohol está ausente — y ahora además sabemos que los modelos de AtfA están en el estado abierto, así que los once objetos son dos estados y no uno. Dicho eso, **que dos de las seis no toquen ninguna cavidad en ningún objeto es información sobre ese resultado**, y el manuscrito dice "most of these residues", no todas.
+
+### AtfA sí tiene salida computacional, y no es la que dije
+
+Escribí que un modelo cerrado de AtfA "requeriría predecir con ligando, que AF2 no hace". **Lo de AF2 es cierto y la conclusión era falsa: AlphaFold 3 predice con ligandos, es su función principal, y el AlphaFold Server es gratis para uso no comercial.** Así que AtfA no está sin salida: está sin esta corrida.
+
+**Lo que haría falta**, y es manual y lo decide el dueño del proyecto: predecir **AbWSD1 con ácido mirístico** en el AlphaFold Server, bajar el modelo, y repetir sobre él la truncación y el barrido. **Si ese modelo da la conformación cerrada, AtfA pasa de "causa identificada sin acción posible" a un segundo caso de prueba de la cuenca** — que es exactamente lo que falta, porque hoy está validada en una proteína sola.
+
+Dos cosas que van anotadas al lado, no después: los términos del AlphaFold Server dicen que su salida **no puede usarse en herramientas de docking o screening**, y la detección de cavidades no es ninguna de las dos **pero está cerca y hay que leer los términos antes de publicar, no antes de correr**; y ese modelo sería **AF3 mientras los diez actuales son AF2**, así que **no entra al mismo conjunto**: va como objeto aparte, etiquetado, igual que el cristal abierto y el cerrado no se promedian.
+
+### El control positivo, corrido el 2026-12-09 sobre el relaxed rank_001 recortado a 65, 70 y 75
+
+Hidrógenos quitados **después** de relajar: la relajación agregó 3.591 (Ma1) y 3.711 (AtfA), y se fueron todos leyendo el `type_symbol`. Dos pasos independientes, en ese orden.
+
+**Ma1 — y acá el control mide lo que debe medir, porque el modelo está en la conformación que su cristal tiene.**
+
+**Las 22 posiciones tapizan una cavidad en los tres cortes, y ninguna queda MARCADA**: la pertenencia es idéntica a 65, 70 y 75. Eso es la primera aplicación de la regla de la cuenca entera, y da cero posiciones marcadas.
+
+**Lo que el recorte NO arregla**: **D140 y F292 no tapizan ninguna cavidad en ninguna de las dos cadenas del cristal y sí tapizan una en el modelo, en los tres cortes.** Las dos discrepancias conocidas sobreviven al recorte.
+
+**Y lo que sí cambia con el corte es la profundidad, que es justo la variable que discrimina.** A360 pasa de 10,9 a 9,8 a 4,0 Å (percentil 84, 76, 41) entre 65, 70 y 75; L364 de 11,1 a 10,5 a 3,8 Å. **La pertenencia es estable en la cuenca y la profundidad no**, así que la regla "marcar lo que cambie" necesita, para la profundidad, una tolerancia — y una tolerancia es un criterio. **No la elijo.**
+
+**Y hay un resultado que obliga a parar antes de leerlo como bueno:**
+
+| objeto | alcohol | acil-CoA | ¿separan? |
+|---|---|---|---|
+| 6CHJ cadena A (cristal) | p32 (n=11) | p81 (n=5) | **sí, sin solapamiento** |
+| modelo, sin recortar | p93 (n=13) | p69 (n=5) | no, y **al revés** |
+| modelo a **65** | p87 | p65 | no, y al revés |
+| modelo a **70** | p70 | p86 | no, solapan |
+| modelo a **75** | **p58** | **p91** | **sí, sin solapamiento** |
+
+**El orden alcohol/acil-CoA del cristal aparece sólo en 75.** A 65 está invertido, a 70 solapa. **Los tres cortes de la cuenca no son equivalentes para esta variable**, y la cuenca se derivó de volumen y pertenencia, no de ésta. **Quedarse con 75 porque da la respuesta linda es exactamente lo que la regla de trimAl prohíbe**, así que lo reporto y no elijo.
+
+**AtfA — se lee aparte, y declarado: el modelo está en la conformación equivocada.** Sólo hay dos posiciones con evidencia. **V139** tapiza en el cristal y en los tres cortes. **G355 no tapiza ninguna cavidad en el cristal cerrado y tapiza una en el modelo en los tres cortes**, a 2,5 Å y percentil 34-44. Eso es **consistente con lo medido antes** —el modelo es el estado abierto, donde C2 existe, y el cristal es el cerrado, donde está ausente— y por eso **el control positivo de AtfA no mide si el modelo reproduce el cristal: mide la diferencia entre dos conformaciones.** No se promedia con el de Ma1 ni se cuenta en la misma línea.
+
+**El control gratis de `num_relax`, que sale limpio.** Relaxed contra unrelaxed del **mismo** modelo, sin recortar: la cavidad más grande baja **7,8 %** en Ma1 (2.408,2 → 2.219,8 Å³) y **8,3 %** en AtfA (2.588,3 → 2.373,2 Å³), **ninguna posición entra ni sale** de ella (21 y 2 en los dos casos) y la profundidad se mueve 0,68 Å de mediana (máximo 2,15 Å). **Un 8 % está por debajo del piso de la cuenca (12-21 %) y muy por debajo del factor 2,15 entre modelos**, así que la decisión de relajar uno solo **no es de lo que dependen estos números** — que es la única razón por la que los cinco unrelaxed servían como piso de ruido. Una diferencia menor que queda anotada: el modelo relajado trae un **OXT** terminal que el no relajado no tiene, y pyKVFinder le asigna un radio de O genérico (1,69 Å) con un aviso; es un átomo de 3.618.
+
+`data/derived/positive_control_depth.tsv` tiene las 123 filas.
 
 ### Lo que falta para que haya una tabla por secuencia
 
