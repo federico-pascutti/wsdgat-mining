@@ -610,6 +610,19 @@ La cadena A **no resuelve 191-198 ni 341-348**, que la cadena B sí resuelve. Y 
 
 **Así que la diferencia A contra B es igual de compatible con la densidad sin asignar que con dos modelos de distinta completitud, y no se puede separar con estos datos.** No es ruido del método —eso ya estaba retirado— pero tampoco es el efecto del ligando.
 
+#### El test de truncación, pre-registrado el 2026-12-09 ANTES de correrlo
+
+**Qué se saca, dicho antes:** la cadena B se trunca al conjunto exacto de residuos que resuelve la cadena A. Son **17 residuos**, y son estos: **MET1, GLY191, LEU192, SER193, GLY194, ARG195, GLN196, LEU197, GLY198, ARG341, HIS342, MET343, SER344, PRO345, GLU346, GLU347, ILE348**. Quedan 394 residuos y 3.140 átomos.
+
+**Queda una asimetría de 2 residuos que no se puede sacar:** la cadena A resuelve 217 y 218, que la B no resuelve. Así que el conjunto de la A es 396 y la intersección es 394. Por eso se corre **también** la cadena A truncada a esos mismos 394 — no es una lectura más, es quitar el último residuo de diferencia para que la única variable sea la cadena.
+
+**Ningún parámetro de pyKVFinder se mueve.** Lo que se trunca es la entrada.
+
+**Las dos lecturas, fijadas antes del resultado:**
+
+1. **Si la B truncada TAMBIÉN fusiona** → la fusión de la cadena A es el agujero, y la cadena B completa es la medición válida.
+2. **Si la B truncada SIGUE separando** → la fusión no es por los residuos faltantes, hay otra causa, y hay que encontrarla antes de confiar en ninguna de las dos.
+
 ### El control de vollheyde2022 sobre 7NXG: PASA LIMPIO
 
 **18 de los 20 residuos que el paper lista para C4 tapizan una sola cavidad, KAG, de 907,6 Å³ y 59 residuos de interfaz.** Incluye las dos posiciones que alguien mutó, V139 e I303. Las dos que no tapizan ninguna son **S300 y R380**, las dos resueltas y con el residuo correcto.

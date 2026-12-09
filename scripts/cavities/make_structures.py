@@ -41,6 +41,16 @@ import superpose  # noqa: E402
 HYDROGEN = {"H", "D"}
 
 
+def residues_of(pdb):
+    """The residue numbers one PDB resolves, for --restrict-to."""
+    nums = set()
+    with open(pdb) as fh:
+        for line in fh:
+            if line.startswith("ATOM"):
+                nums.add(int(line[22:26]))
+    return nums
+
+
 def strip_hydrogens(chain):
     """Drop every hydrogen atom, returning (chain, kept, removed).
 
@@ -69,6 +79,19 @@ def main():
     ap.add_argument("spec", nargs="+",
                     help="CIF path followed by its chains; groups split by ::")
     ap.add_argument("--out", default=".", help="directory for the PDB files")
+    ap.add_argument("--restrict-to", metavar="PDB",
+                    help="keep only the residues this PDB resolves. This is "
+                         "the truncation test and nothing else: the two "
+                         "chains of 6CHJ do not model the same residues, so "
+                         "comparing their cavities compares two models of "
+                         "different completeness as well as two chains. "
+                         "Truncating the fuller one to the sparser one's "
+                         "residue set removes that difference and leaves the "
+                         "chain identity as the only variable. It is the "
+                         "INPUT that is truncated; no pyKVFinder parameter "
+                         "moves")
+    ap.add_argument("--suffix", default="",
+                    help="appended to the output file name, e.g. _truncated")
     args = ap.parse_args()
 
     groups, current = [], []
@@ -94,7 +117,24 @@ def main():
                 sys.exit(f"error: {cif} has no chain {chain}; it has "
                          f"{sorted(parsed)}")
             residues, kept, removed = strip_hydrogens(parsed[chain])
-            path = out_dir / f"{cif.stem.lower()}_{chain}.pdb"
+            if args.restrict_to:
+                allowed = residues_of(args.restrict_to)
+                dropped = sorted(set(residues) - allowed)
+                # Said out loud, every one of them, before the file is
+                # written: a truncation that does not name what it removed
+                # is indistinguishable from a bug.
+                print(f"  --restrict-to {args.restrict_to}: dropping "
+                      f"{len(dropped)} residues "
+                      f"{', '.join(f'{residues[n][0]}{n}' for n in dropped)}")
+                missing = sorted(allowed - set(residues))
+                if missing:
+                    print(f"  NOTE: the reference resolves {len(missing)} "
+                          f"residues this chain does not "
+                          f"({', '.join(map(str, missing))}), so the two sets "
+                          f"are not identical even after truncation")
+                residues = {n: v for n, v in residues.items() if n in allowed}
+                kept = sum(len(v[1]) for v in residues.values())
+            path = out_dir / f"{cif.stem.lower()}_{chain}{args.suffix}.pdb"
             n = superpose.write_pdb(residues, path, chain=chain)
             print(f"{path}: {len(residues)} residues, {kept} atoms written, "
                   f"{removed} hydrogens removed")
