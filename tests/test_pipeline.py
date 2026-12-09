@@ -1020,8 +1020,13 @@ def test_a_position_only_speaks_about_the_substrate_it_was_assayed_against():
     # The motif is not a substrate-binding position.
     assert _governs("ma1_maquaeolei", 136,
                     "HHxxxDG catalytic motif, second histidine") == "catalisis"
-    # L364 and N411 are in the survey but in neither digitised figure.
-    assert _governs("ma1_maquaeolei", 364, "substrate pocket") == "sin_asignar"
+    # L364 used to be sin_asignar because it is in neither digitised figure.
+    # That was a fact about the digitisation, not about the assay: the text of
+    # mancipe2022 says its substitution "did not significantly alter substrate
+    # selectivity toward fatty alcohols", which names the assay. Same for the
+    # two measured negatives that came in with it.
+    for pos in (357, 359, 364):
+        assert _governs("ma1_maquaeolei", pos, "substrate pocket") == "alcohol"
     assert _governs("ma1_maquaeolei", 411, "substrate pocket") == "sin_asignar"
 
 
@@ -1322,18 +1327,30 @@ def test_the_c4_cavity_is_mapped_to_ma1_by_structure_and_says_where_it_cannot_be
 
     path = (Path(__file__).resolve().parents[1] / "data" / "characterized"
             / "cavities.csv")
-    rows = list(csv.DictReader(path.open()))
+    everything = list(csv.DictReader(path.open()))
+    # The AtfA cavity is what this test is about. mancipe2022's Ma1 lining
+    # residues live in the same file and are a different question: they need
+    # no mapping, because they are already in Ma1 numbering.
+    rows = [r for r in everything if r["protein"] == "atfa_abaylyi"]
     assert len(rows) == 20, len(rows)
     assert pocket.validate_candidates(
-        [r for r in rows if r["evidence"] == pocket.PUBLISHED_CAVITY]) == []
+        [r for r in everything if r["evidence"] == pocket.PUBLISHED_CAVITY]) == []
 
     # Every row says which structure and which conformational state it is
     # from, so a cavity of the closed form is never pooled with the open one.
-    for r in rows:
+    for r in everything:
         assert r["structure"] and r["conformational_state"], r
-        assert r["mapping"] in {"por_estructura", "ambiguo", "sin_dato"}, r
+        assert r["mapping"] in {"por_estructura", "ambiguo", "sin_dato",
+                                "misma_proteina"}, r
         if r["mapping"] == "por_estructura":
             assert r["ma1_position"] and float(r["distance_to_ma1_site_a"]) <= 4.0
+        elif r["mapping"] == "misma_proteina":
+            # Same protein: the counterpart is the residue itself, so there
+            # is no distance and no offset to report, and claiming either
+            # would invent a measurement.
+            assert r["ma1_position"] == r["position"], r
+            assert r["ma1_residue"] == r["residue"], r
+            assert float(r["distance_to_ma1_site_a"]) == 0.0, r
         else:
             # Silence, and it has to say why it is silent.
             assert not r["ma1_position"] and r["notes"].strip(), r
@@ -1435,8 +1452,8 @@ def test_a_pdb_is_never_written_without_element_symbols():
 
 
 def test_cavity_detection_strips_hydrogens_from_every_structure():
-    """6CHJ has no hydrogens and 7NXG has 3,059 -- half its atoms. At 2.43 A
-    hydrogens are not observed, so 7NXG's are riding hydrogens added during
+    """6CHJ has no hydrogens and 7NXG has 3,059 -- half its atoms. At 7NXG's
+    1.95 A hydrogens are not observed, so 7NXG's are riding hydrogens added during
     refinement: a decision of the depositors, not data. Running both as
     deposited compares refinement choices, and
     include_residue_names 20_AA does NOT help, because it filters on RESIDUE
@@ -1490,7 +1507,7 @@ def _derived(name):
 def test_hydrogens_come_off_every_structure_before_cavity_detection():
     """The policy is settled and it is one policy for crystals and models.
     6CHJ holds zero hydrogens and 7NXG 3,059, so running them as deposited
-    compares refinement decisions; at 2.43 A a hydrogen is not observed.
+    compares refinement decisions; at 7NXG's 1.95 A a hydrogen is not seen.
     pyKVFinder must REFUSE a file that still holds them rather than measure
     a cavity narrowed by atoms nobody saw."""
     runner = (_cavities_dir() / "run_pykvfinder.py").read_text()
@@ -1544,7 +1561,7 @@ def test_no_detected_cavity_is_declared_to_be_a_published_one():
     rows = _derived("cavity_control.tsv")
     assert rows
     published = {r["published_cavity"] for r in rows}
-    assert published <= {"", "C4"}, published
+    assert published <= {"", "C4", "bolsillo_alcohol"}, published
     for r in rows:
         for cav in filter(None, r["cavities_lined"].split(";")):
             assert cav.startswith("K"), (r["position"], cav)
@@ -1571,7 +1588,9 @@ def test_every_cavity_number_says_which_object_and_which_state():
     are three objects in two conformational states, and where a cavity
     exists in one and not another THAT is the datum. So a volume with no
     object and no state attached cannot be written at all."""
-    states = {"6chj_A": "abierta", "6chj_B": "abierta", "7nxg_A": "cerrada"}
+    states = {"6chj_A": "abierta", "6chj_B": "abierta",
+              "6chj_A_truncated": "abierta", "6chj_B_truncated": "abierta",
+              "7nxg_A": "cerrada"}
     for name in ("cavity_control.tsv", "cavities_pykvfinder.tsv"):
         rows = _derived(name)
         assert rows, name
@@ -1579,3 +1598,124 @@ def test_every_cavity_number_says_which_object_and_which_state():
             assert r["object"] in states, (name, r["object"])
             assert r["conformational_state"].startswith(states[r["object"]]), \
                 (name, r["object"], r["conformational_state"])
+
+
+# ------------------------------------------- a measured negative is evidence
+
+def _mutations():
+    import csv
+    from pathlib import Path
+    path = (Path(__file__).resolve().parents[1] / "data" / "characterized"
+            / "mutations.csv")
+    return {r["mutation"]: r for r in csv.DictReader(path.open())}
+
+
+def test_a_measured_negative_is_not_an_unassayed_position():
+    """mancipe2022 assayed A357V, A359I and L364F and they came back with no
+    significant change in selectivity toward fatty alcohols. That is a result
+    about those positions: `solo_posicion_mutada` would lose it and `ninguno`
+    would claim nobody looked. And the data are NOT published -- the paper
+    says "results not shown" -- so nothing about them can be verified, which
+    is why the marker is in effect_type and not in prose."""
+    from wsdgat import curated, pocket
+    from wsdgat.cli import _effect_of
+
+    muts = _mutations()
+    for name in ("A357V", "A359I", "L364F"):
+        r = muts[name]
+        assert r["effect_type"] == "specificity_unchanged_data_not_shown", r
+        assert r["source_id"] == "mancipe2022"
+        # A negative result has no magnitude, and inventing one would be the
+        # worst possible form of this error.
+        assert not r["magnitude"] and not r["unit"], r
+        assert "results not shown" in r["notes"], r
+
+    data = curated.load()
+    for pos in (357, 359, 364):
+        effect, detail = _effect_of(data, "ma1_maquaeolei", pos)
+        assert effect == pocket.NO_CHANGE, (pos, effect)
+        assert effect in pocket.EFFECTS
+        assert detail and "no significant change" in detail[0]
+
+
+def test_an_inactive_mutant_is_never_read_as_an_absence_of_effect():
+    """N411V "resulted in an inactive enzyme that could not be assayed". No
+    specificity measurement exists for that position at all, so it is neither
+    a null result nor a measured zero -- the same rule as `nd` in
+    enzymes.csv. It also stays `sin_asignar`, because no assay ever reported
+    on it and the structure's opinion is not an assay."""
+    from wsdgat import curated, pocket
+    from wsdgat.cli import _effect_of, _governs
+
+    r = _mutations()["N411V"]
+    assert r["effect_type"] == "not_assayable_inactive_enzyme", r
+    assert not r["magnitude"] and not r["unit"], r
+    assert "NOT AN ABSENCE OF EFFECT" in r["notes"].upper()
+
+    effect, detail = _effect_of(curated.load(), "ma1_maquaeolei", 411)
+    assert effect == pocket.NOT_ASSAYABLE, effect
+    assert effect in pocket.EFFECTS
+    assert "not assayable" in detail[0]
+    assert _governs("ma1_maquaeolei", 411, "substrate pocket") == "sin_asignar"
+
+
+def test_a_lining_residue_nobody_mutated_carries_no_effect():
+    """mancipe2022 lists seventeen residues lining the fatty alcohol pocket.
+    L10 and F374 have no mutant in any paper this repository cites, so they
+    are the published cavity's own evidence kind and carry no effect: lining
+    a cavity in a crystal is not an activity measurement."""
+    import csv
+    from pathlib import Path
+
+    from wsdgat import pocket
+
+    path = (Path(__file__).resolve().parents[1] / "data" / "characterized"
+            / "cavities.csv")
+    rows = [r for r in csv.DictReader(path.open())
+            if r["cavity_id"] == "bolsillo_alcohol"]
+    assert len(rows) == 17, len(rows)
+    never = {r["position"]: r for r in rows if not r["mutated_in"]}
+    assert sorted(never) == ["10", "374"], sorted(never)
+    for r in never.values():
+        assert r["evidence"] == pocket.PUBLISHED_CAVITY, r
+        assert r["effect"] == "ninguno", r
+        assert r["source_id"], r
+
+
+def test_the_a403_discrepancy_of_the_paper_is_recorded_not_hidden():
+    """mancipe2022's lining list reads "A403" while its own next sentence,
+    its plasmid table and 6CHJ all say I403. The residue loaded is I, and
+    the paper's literal wording stays in the note so the correction is
+    visible and reversible rather than silently applied."""
+    import csv
+    from pathlib import Path
+
+    path = (Path(__file__).resolve().parents[1] / "data" / "characterized"
+            / "cavities.csv")
+    row = next(r for r in csv.DictReader(path.open())
+               if r["cavity_id"] == "bolsillo_alcohol" and r["position"] == "403")
+    assert row["residue"] == "I", row
+    assert "A403" in row["notes"] and "6CHJ" in row["notes"]
+    assert "I403A" in row["notes"]
+
+
+def test_the_truncation_test_keeps_its_columns_apart():
+    """The two chains of 6CHJ do not model the same residues, so both are
+    truncated to the 394 they share and all four are reported side by side.
+    Averaging them would erase the result, which is that the same 394
+    residues merge in one chain and not in the other -- so the cause is in
+    the coordinates, not in what was modelled."""
+    rows = _derived("cavity_control.tsv")
+    objects = {r["object"] for r in rows}
+    assert {"6chj_A", "6chj_B", "6chj_A_truncated",
+            "6chj_B_truncated"} <= objects, objects
+    for r in rows:
+        if r["object"].endswith("_truncated"):
+            assert "394" in r["conformational_state"], r["conformational_state"]
+
+    maker = (_cavities_dir() / "make_structures.py").read_text()
+    # The truncation names every residue it removes before writing the file.
+    assert "dropping" in maker and "--restrict-to" in maker
+    # And it is the INPUT that is truncated: no parameter moves.
+    runner = (_cavities_dir() / "run_pykvfinder.py").read_text()
+    assert "check_defaults" in runner

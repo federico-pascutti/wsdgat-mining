@@ -50,7 +50,7 @@ OUT_DIR="${3:?}"
 # HYDROGENS ARE STRIPPED, and this is a deliberate deviation from "as
 # deposited". 6CHJ has none and 7NXG has 3,059 -- half its atoms -- so
 # running both as deposited compares a refinement decision, not biology: at
-# 2.43 A hydrogens are not observed, and 7NXG's are riding hydrogens added
+# 7NXG's 1.95 A hydrogens are not observed, and its are riding hydrogens added
 # during refinement. include_residue_names 20_AA does NOT remove them,
 # because it filters on RESIDUE names, so the hydrogens of standard amino
 # acids pass through and narrow every tunnel. Measured: 7NXG gives 7 tunnel

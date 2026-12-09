@@ -239,7 +239,11 @@ La pregunta era si un bolsillo toca la interfaz, porque entonces analizar una ca
 
 ### El estado oligomérico NO está demostrado en solución
 
-Es anotación de cristal, y conviene que quede escrito porque todo lo de arriba se apoya en qué es "la otra cadena":
+Es anotación de cristal, y conviene que quede escrito porque todo lo de arriba se apoya en qué es "la otra cadena".
+
+**Lo que sí dice petronikolou2018:** 6CHJ fue cristalizada **"as a dimer"** en P2₁ y las dos cadenas son un **"non-crystallographic dimer"** — dos copias en la unidad asimétrica relacionadas por simetría **no** cristalográfica. Eso es una descripción del cristal y nada más.
+
+**Que ese sea el homodímero biológico NO está medido.** Y el "biological assembly" que muestra el PDB lo genera **PISA**: es una **predicción**, no una observación.
 
 - **petronikolou2018** purificó con exclusión molecular y **no reporta el estado oligomérico**. La anotación de 6CHJ lo dice sin ambigüedad: `_pdbx_struct_assembly_auth_evidence.experimental_support = none`.
 - **vollheyde2022** intentó medirlo por **DLS y no pudo**, porque las partículas no eran homogéneas.
@@ -501,7 +505,7 @@ Corrido el 2026-12-09 sobre los tres objetos, con los siete parámetros publicad
 
 **6CHJ no tiene ningún hidrógeno y 7NXG tiene 3.059**, la mitad de sus átomos. Y yo corrí los tres objetos con el mismo config y comparé las salidas como si fueran comparables. **No lo eran.** `include_residue_names 20_AA` filtra por nombre de **residuo**, no de átomo, así que los hidrógenos de los aminoácidos estándar pasan enteros, y un hidrógeno ocupa espacio y angosta un túnel.
 
-Y no es una diferencia de la biología sino del refinamiento: a 2,43 Å de resolución los hidrógenos **no se ven**, así que los de 7NXG son hidrógenos *riding* agregados en el refinamiento, una decisión de quien depositó, no un dato. **Comparar una estructura con hidrógenos riding contra una sin ellos es comparar decisiones de refinamiento.**
+Y no es una diferencia de la biología sino del refinamiento: a 1,95 Å de resolución, que es la de 7NXG, los hidrógenos **no se ven** (hacen falta del orden de 1,2 Å o mejor), así que los de 7NXG son hidrógenos *riding* agregados en el refinamiento, una decisión de quien depositó, no un dato. **Comparar una estructura con hidrógenos riding contra una sin ellos es comparar decisiones de refinamiento.**
 
 Medido el 2026-12-09, volviendo a correr 7NXG con los hidrógenos quitados y nada más cambiado:
 
@@ -608,7 +612,38 @@ El test pre-registrado era si la cavidad junto a His136 difiere entre las dos ca
 
 La cadena A **no resuelve 191-198 ni 341-348**, que la cadena B sí resuelve. Y de los 26 residuos de interfaz de KAC — la cavidad grande del lado del alcohol en la cadena B — **ocho son exactamente G191, L192, S193, G194, R195, Q196, L197 y G198**, los que a la cadena A le faltan. Es decir: casi un tercio de la pared de esa cavidad **no está modelada en la cadena A**. Con `probe_out` en 4,0 Å, un agujero así deja escapar la cavidad al solvente o la fusiona con la vecina. Los residuos que faltan quedan a 7,8-10,6 Å de las posiciones de bolsillo (F11 7,81; L356 8,18; L14 8,20; A360 8,92; H136 9,96; F292 10,60).
 
-**Así que la diferencia A contra B es igual de compatible con la densidad sin asignar que con dos modelos de distinta completitud, y no se puede separar con estos datos.** No es ruido del método —eso ya estaba retirado— pero tampoco es el efecto del ligando.
+#### CORRECCIÓN del 2026-12-09: la densidad sin asignar no puede explicar esto, y la cuenta de residuos tampoco
+
+Escribí que la diferencia A contra B era "igual de compatible con la densidad sin asignar que con dos modelos de distinta completitud". **Eso estaba mal, y por una razón que no admite discusión:** petronikolou2018 intentó ajustar glicerol, MES y PEG a esa densidad y no pudo, así que **no modeló nada ahí**. No hay átomos en el archivo. pyKVFinder y CAVER leen **coordenadas**, así que una densidad sin asignar es **invisible** para esta medición, y lo es por igual en las dos cadenas. No podía ser una de las dos explicaciones porque no es una explicación disponible.
+
+**Pero la que quedaba tampoco sobrevivió.** La explicación por los residuos modelados —396 contra 411— la refuta el test de truncación de más abajo: con el **mismo** conjunto de 394 residuos, la cadena A sigue fusionando y la B sigue separando.
+
+**Lo que queda, dicho con precisión:** la diferencia está en las **coordenadas** de los 394 residuos que las dos cadenas comparten, no en qué residuos se modelaron. Y ahí hay dos causas posibles que estos datos **no** separan:
+
+1. **Variación conformacional ordinaria** entre dos copias de la unidad asimétrica.
+2. **Un ligando co-purificado que desplaza cadenas laterales.** La densidad en sí es invisible, pero los residuos que un ligando empujaría **sí están depositados**, así que el efecto *indirecto* no está excluido — solo lo está verlo directamente.
+
+**La medición que las separaría** y que no está hecha: desviación de centroide de cadena lateral entre A y B, residuo por residuo sobre los 394 compartidos, y ver si las desviaciones grandes se agrupan junto a His136 —compatible con un ligando ahí— o si están repartidas por toda la proteína.
+
+#### mancipe2022 ya había publicado este artefacto, sobre esta misma estructura
+
+Y lo dice de los mismos residuos. Texto literal del paper, leído del PDF el 2026-12-09:
+
+> "A large void at the top of the binding pocket may represent part of the residues near G191 that are missing from the structure, and might be further probed in the future to provide evidence about their role in the absence of structural information related to these residues."
+
+O sea: **los propios autores del control identificaron que los residuos que faltan cerca de G191 inflan el bolsillo en 6CHJ**. Y la cadena A es justamente la que no resuelve 191-198.
+
+Esto **no decide la lectura por sí solo** —y el test de truncación de más abajo muestra que no es la causa de la fusión—, pero significa que la medición de la cadena A tiene un problema **identificado y publicado** por el grupo que hizo las mutaciones.
+
+#### Vollheyde y Petronikolou tampoco promediaron las cadenas, y Vollheyde usó la B
+
+Contexto que faltaba, verificado contra los dos PDF el 2026-12-09:
+
+- **vollheyde2022 corrió las dos cadenas por separado y nunca las promedió**: la Figura 3 tiene un panel **c** para MaWSD1 cadena A y un panel **d** para la cadena B, y el texto reporta las dos superposiciones aparte ("48% identity … 355 aligned residues" para la cadena A, "49% … 356" para la B).
+- **Y para las figuras de superficie interna y del bolsillo de acil-CoA usó la cadena B**: Figura 2b, "Inner surfaces of AbWSD1 and MaWSD1 **chain B**", y Figura 4a, "Superimposition of AbWSD1 … and MaWSD1 **chain B**".
+- **petronikolou2018 muestra un monómero.**
+
+Nadie publicó un promedio de las dos cadenas, y el único grupo que eligió una para mirar el bolsillo eligió la **B**. Eso no decide nada por sí mismo —es una elección de otros, no una medición— pero es el antecedente.
 
 #### El test de truncación, pre-registrado el 2026-12-09 ANTES de correrlo
 
@@ -623,11 +658,77 @@ La cadena A **no resuelve 191-198 ni 341-348**, que la cadena B sí resuelve. Y 
 1. **Si la B truncada TAMBIÉN fusiona** → la fusión de la cadena A es el agujero, y la cadena B completa es la medición válida.
 2. **Si la B truncada SIGUE separando** → la fusión no es por los residuos faltantes, hay otra causa, y hay que encontrarla antes de confiar en ninguna de las dos.
 
+#### RESULTADO del test de truncación: se dio la lectura 2. La fusión NO es por los residuos que faltan
+
+Corrido el 2026-12-09, los defaults de pyKVFinder sin tocar. Cuatro columnas, nunca promediadas:
+
+| | 6CHJ cad. A (396 res.) | 6CHJ cad. A truncada (394) | 6CHJ cad. B (411 res.) | 6CHJ cad. B truncada (394) |
+|---|---|---|---|---|
+| cavidades | 20 | 21 | 22 | 20 |
+| la más grande | KAB **476,9 Å³** | KAB **460,9 Å³** | KAC **434,4 Å³** | KAL **301,3 Å³** |
+| cavidad compartida por una posición de alcohol **y** una de acil-CoA | KAB (476,9) | KAB (460,9) | KAM (301,3) | KAL (301,3) |
+| posiciones de alcohol (11) en la más grande | **9** | **9** | 3 | **1** |
+| posiciones de acil-CoA (5) en la más grande | **5** | **5** | 0 | 5 |
+| H136 catalítica | en la más grande | en la más grande | en KAM | en la más grande |
+
+**La cadena B truncada SIGUE SEPARANDO.** Su cavidad grande pasa a ser la de acil-CoA (301,3 Å³, las 5 posiciones de acil-CoA más H136 más I403, exactamente la KAM de la B completa), y el conjunto del alcohol sigue repartido fuera de ella. No se fusionó.
+
+**Y la cadena A truncada sigue fusionando**, con los mismos 9 de 11 de alcohol y 5 de 5 de acil-CoA en una sola cavidad. Quitarle ASP217 y PRO218 le bajó el volumen de 476,9 a 460,9 Å³ y no cambió nada más.
+
+**Las dos truncadas tienen el MISMO conjunto de 394 residuos y los mismos 3.140 átomos.** Misma herramienta, mismos parámetros, misma lista de residuos. Una fusiona y la otra no. **Así que la diferencia está en las coordenadas, no en qué se modeló**, y la explicación por completitud del modelo queda refutada por su propio test.
+
+**Lo que el test sí mostró de los residuos que faltan:** no producen la fusión, pero **destruyen la cavidad grande del lado del alcohol en la cadena B**. KAC, de 434,4 Å³ y tapizada en ocho de sus 26 residuos por G191-G198, **desaparece** al truncar: A360 pasa a no tapizar ninguna cavidad, y lo que queda de ese bolsillo son KAG (31 Å³) y KAA (45 Å³). Es exactamente el "large void at the top of the binding pocket" que mancipe2022 atribuye a esos residuos faltantes, medido.
+
+**Entonces, según lo pre-registrado: hay otra causa y hay que encontrarla antes de confiar en ninguna de las dos cadenas.** Ninguna de las dos mediciones está limpia: la A fusiona por una razón que todavía no sé, y la B tiene una cavidad de 434 Å³ que depende por completo de un lazo que la otra cadena no resuelve.
+
 ### El control de vollheyde2022 sobre 7NXG: PASA LIMPIO
 
 **18 de los 20 residuos que el paper lista para C4 tapizan una sola cavidad, KAG, de 907,6 Å³ y 59 residuos de interfaz.** Incluye las dos posiciones que alguien mutó, V139 e I303. Las dos que no tapizan ninguna son **S300 y R380**, las dos resueltas y con el residuo correcto.
 
 Esto es lo más fuerte que hay hasta ahora a favor del método: una cavidad publicada por otro grupo, con otra herramienta y otros parámetros, sale como **una** cavidad de pyKVFinder con los defaults y sin tocar nada. Y el punto de partida que vollheyde2022 usó para CAVER, S374, también tapiza KAG.
+
+### La compuerta con los negativos medidos: las tres categorías por separado
+
+Vuelta a correr el 2026-12-09 con las filas nuevas, defaults sin tocar. "En la más grande" es la cavidad de mayor volumen de cada objeto, que **no** es lo mismo que decir que esa cavidad es C2 — eso sigue sin decidirse.
+
+| categoría de mancipe2022 | cad. A | cad. A trunc. | cad. B | cad. B trunc. |
+|---|---|---|---|---|
+| **alteran selectividad (11)** | 9 / 1 / 1 | 9 / 1 / 1 | 3 / 5 / 3 | 1 / 6 / 4 |
+| **sin cambio significativo (3)** | 2 / 0 / 1 | 2 / 1 / 0 | 2 / 0 / 1 | 0 / 1 / 2 |
+| **no ensayable, enzima inactiva (1)** | 1 / 0 / 0 | 1 / 0 / 0 | 0 / 1 / 0 | 0 / 1 / 0 |
+| **tapiza y nunca se mutó (2)** | 1 / 0 / 1 | 1 / 0 / 1 | 1 / 0 / 1 | 0 / 0 / 2 |
+
+*(en la más grande / solo en otra cavidad / en ninguna)*
+
+**Los negativos medidos se comportan como los positivos**, que es la predicción que el control estaba hecho para chequear: 2 de 3 tapizan la cavidad grande en la cadena A y 2 de 3 en la cadena B, igual que los que sí alteran la selectividad. **Eso es información sobre el pipeline y no sobre la enzima**: un residuo puede tapizar una cavidad y no cambiar la especificidad al mutarlo, y el detector los encuentra igual. Si los negativos **no** hubieran aparecido, el detector estaría encontrando "lo que cambia la actividad" en vez de "lo que tapiza", que es otra cosa y sería un problema.
+
+**F292 no tapiza ninguna cavidad en ninguno de los cuatro objetos.** Es una posición medida y cuantificada (F292M, Figura 2F) y está resuelta en las dos cadenas con la fenilalanina correcta. Es la falla más robusta de la compuerta y no se explica por truncación, por cadena ni por hidrógenos.
+
+**Y los dos tapizantes que nadie mutó salen uno en cada cadena:** L10 no tapiza nada en la cadena A pero sí en la B, y F374 al revés. Las dos son las que mancipe2022 propuso desde la estructura y nunca se ensayaron.
+
+### Las filas que faltaban, leídas del texto de mancipe2022 el 2026-12-09
+
+El PDF del paper está en el disco del proyecto, así que el texto dejó de ser inaccesible y se pudo verificar. Lo que entró, y cómo:
+
+**Tres negativos MEDIDOS**, que la tabla no tenía. Texto literal: *"Substitutions to A357, A359, and L364 selected in this study did not significantly alter substrate selectivity toward fatty alcohols in comparison to other residues of the pocket (results not shown)."* Son **A357V** y **A359I** (plásmidos `pWEMBa1-A357V`, BBP1601/1602, y `pWEMBa1-A359I`, BBP1738/1739) y **L364F**, que ya estaba cargada como "Pocket survey" y perdía el resultado.
+
+**Un negativo medido no es lo mismo que una posición no ensayada.** Entraron con un valor de efecto propio, `sin_cambio_significativo`, y con la marca de que **los datos no están publicados** en `effect_type` (`specificity_unchanged_data_not_shown`), porque eso es lo que dice que no se pueden verificar contra nada.
+
+**Un `nd` de manual: N411.** *"Modification of N411 to a valine residue resulted in an inactive enzyme that could not be assayed."* Efecto `no_ensayable_enzima_inactiva`. **No se lee como ausencia de efecto sobre especificidad**: no existe ninguna medición de especificidad para esa posición. Es la misma regla que `nd` en `enzymes.csv`, en otro lugar. Y por eso N411 queda como la **única** posición `sin_asignar` que queda: ningún ensayo informó nunca sobre ella.
+
+**Y L364 dejó de ser `sin_asignar`.** Lo era porque no está en ninguna de las dos figuras digitalizadas — un hecho sobre la digitalización, no sobre el ensayo. El texto dice contra qué se ensayó.
+
+**Los diecisiete tapizantes que lista el paper**, en `cavities.csv`: L10, F11, L14, M21, F292, A359, L363, L364, F374, V377, A403, L408 y N411, más L356, A357, A360 y M405. Dieciséis de los diecisiete llevan el residuo que 6CHJ tiene en esa posición. **L10 y F374 no tienen mutante en ningún paper que este repositorio cite**, así que entran como `cavidad_publicada_nunca_medida` con `effect = ninguno` — el espejo de los veinte de C4.
+
+#### Dos discrepancias del propio paper: una se resuelve, la otra no
+
+**A403 se resuelve, y contra el paper mismo.** La lista de tapizantes dice "A403", pero (1) la oración siguiente lista el residuo mutado como "I403", (2) la Table 1 del mismo paper da los plásmidos `pWEMBa1-I403A`, `-I403F` y `-I403L`, y (3) 6CHJ tiene ILE en 403 en las dos cadenas. Así que "A403" es un error en esa lista y el residuo es I403. **El texto literal del paper queda en `notes`** para que la corrección sea visible y reversible, no aplicada en silencio.
+
+**M405A NO se resuelve.** Este repositorio tiene un perfil digitalizado para M405A citando mancipe2022, y **M405A no aparece en ninguna parte de ese paper**: ni en la Table 1, cuyos plásmidos para esa posición son `pWEMBa1-M405F` y `pWEMBa1-M405W` (los dos "see reference 28"), ni en el texto. O un panel está rotulado M405A y la Table 1 está incompleta, o la variante se leyó mal al digitalizar. **Hace falta la figura y queda marcado, no arreglado.**
+
+**A148I fue para el otro lado:** la Table 1 no lista plásmido, pero el texto dice *"only A148 to isoleucine and A144 to phenylalanine…"*, así que la incompleta es la Table 1 y la fila está bien.
+
+**Y la lista de acil-CoA quedó verificada sin cambios:** *"…that G25, Q27, T132, A144, and A148 constitute residues lining the binding pocket for fatty acyl-CoAs"* — son las cinco que ya estaban.
 
 ### Lo que falta para que haya una tabla por secuencia
 

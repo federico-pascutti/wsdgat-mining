@@ -5,8 +5,9 @@ reads here.
 THE HYDROGEN POLICY, which is settled and applies to everything: hydrogens
 are removed from EVERY structure, crystal or model, before any cavity
 detection. 6CHJ has none at all, so removing is the only treatment that
-does not force hydrogens to be modelled somewhere; and at 2.43 A they are
-not observed, so 7NXG's 3,059 are riding hydrogens added during refinement
+does not force hydrogens to be modelled somewhere; and at 7NXG's 1.95 A
+they are not observed -- that needs about 1.2 A or better -- so its 3,059
+are riding hydrogens added during refinement
 -- a decision of the depositors rather than a measurement. Running two
 objects as deposited compares refinement choices. This is recorded as a
 deliberate deviation from "as deposited", not as the file speaking for

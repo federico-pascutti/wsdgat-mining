@@ -42,9 +42,26 @@ PUBLISHED_CAVITY = "cavidad_publicada_nunca_medida"
 
 EVIDENCE = frozenset({MEASURED, STRUCTURAL_CANDIDATE, PUBLISHED_CAVITY})
 
+#: A position somebody mutated and assayed, where the assay came back with
+#: NO significant change. A measured negative is not the same thing as an
+#: unassayed position, and it is not the same thing as a position with no
+#: number: mancipe2022 reports that substitutions at A357, A359 and L364 did
+#: not significantly alter selectivity toward fatty alcohols, which is
+#: evidence about those positions. Filing it as `solo_posicion_mutada` would
+#: lose the result, and filing it as `ninguno` would claim nobody looked.
+NO_CHANGE = "sin_cambio_significativo"
+
+#: The mutant was made, and then no specificity could be measured because
+#: the enzyme was dead. mancipe2022's N411V "resulted in an inactive enzyme
+#: that could not be assayed". This must NEVER be read as an absence of
+#: effect on specificity -- the same rule as `nd` in enzymes.csv, in another
+#: place: a measurement that could not be taken is not a measured zero.
+NOT_ASSAYABLE = "no_ensayable_enzima_inactiva"
+
 #: The effect vocabulary of `key-positions`. A structural candidate may only
 #: ever carry `ninguno`.
-EFFECTS = frozenset({"cuantificado", "solo_posicion_mutada", "ninguno"})
+EFFECTS = frozenset({"cuantificado", "solo_posicion_mutada", "ninguno",
+                     NO_CHANGE, NOT_ASSAYABLE})
 
 
 def validate_candidates(rows) -> list[str]:

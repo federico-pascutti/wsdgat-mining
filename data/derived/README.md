@@ -33,3 +33,12 @@ Run of 2026-12-09: pyKVFinder 0.9.7, every parameter at the tool's default,
 hydrogens removed from all three objects first. Neither file is pooled across
 objects or conformational states, and a test enforces that every row names
 both.
+
+Run of 2026-12-09, second pass: `key_positions.tsv` went from 24 to **27**
+positions. A357 and A359 of Ma1 arrived with mancipe2022's measured
+negatives, and **V139 of AtfA had been in `mutations.csv` since vollheyde2022
+was loaded without ever reaching this table** — the derived file was one
+position stale and nothing said so. `control_published_cavities.py` now
+cross-checks itself against this file and refuses to run when the two
+disagree on a position's `governs` or `effect`, which is the check that would
+have caught it.

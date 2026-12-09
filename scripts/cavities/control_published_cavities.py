@@ -51,8 +51,21 @@ THREE_TO_ONE = {
 #: acyl-CoA and 7NXG the closed form with myristic acid bound; the state
 #: travels with every number because the two are not interchangeable.
 OBJECTS = {
-    "ma1_maquaeolei": [("6chj_A", "abierta, sin acil-CoA"),
-                       ("6chj_B", "abierta, sin acil-CoA")],
+    "ma1_maquaeolei": [
+        ("6chj_A", "abierta, sin acil-CoA"),
+        ("6chj_B", "abierta, sin acil-CoA"),
+        # The truncation test. The two chains do not model the same residues
+        # -- B resolves MET1, GLY191-GLY198 and ARG341-ILE348, which A does
+        # not, and A resolves ASP217 and PRO218, which B does not -- so
+        # comparing their cavities compares two models of different
+        # completeness as well as two chains. Both truncated to the
+        # intersection, 394 residues and 3,140 atoms each, leave the
+        # COORDINATES as the only variable. Four columns, never averaged.
+        ("6chj_B_truncated", "abierta, sin acil-CoA; truncada a los 394 "
+                             "residuos que resuelven las dos cadenas"),
+        ("6chj_A_truncated", "abierta, sin acil-CoA; truncada a los 394 "
+                             "residuos que resuelven las dos cadenas"),
+    ],
     "atfa_abaylyi": [("7nxg_A", "cerrada, con acido miristico")],
 }
 
@@ -100,26 +113,46 @@ def load_object(cavity_dir, obj):
 
 
 def measured_positions(repo):
-    """The positions that carry published biochemical evidence, read from
-    the curated tables. NO position is invented here: if a paper's residue
-    has no row, it is reported as absent from the tables and not added.
+    """The positions that carry published biochemical evidence.
+
+    Built from the curated tables and NOT from `key_positions.tsv`, which is
+    derived from a 12,883-sequence alignment: the gate is a question about
+    structure, and none of the alignment's columns (occupancy, residues seen,
+    trimming stability) enters it. Reading them would make a structural
+    control wait on an alignment run for nothing.
+
+    It is cross-checked against `key_positions.tsv` where that file has the
+    position, so the gate cannot quietly disagree with the deliverable.
+
+    NO position is invented here: every one comes from a row somebody wrote
+    citing a paper.
     """
-    rows = []
-    with open(repo / "data/derived/key_positions.tsv") as fh:
-        for r in csv.DictReader(fh, delimiter="\t"):
-            if r["reference_enzyme"] not in OBJECTS:
-                continue
-            rows.append({
-                "enzyme": r["reference_enzyme"],
-                "position": int(r["position"][1:]),
-                "wt": r["position"][0],
-                "governs": r["governs"],
-                "evidence": r["evidence"],
-                "effect": r["effect"],
-                "source_id": r["source_id"],
-                "published_cavity": "",
-            })
-    seen = {(r["enzyme"], r["position"]) for r in rows}
+    sys.path.insert(0, str(repo / "src"))
+    from wsdgat import curated, pocket  # noqa: E402
+    from wsdgat.cli import _effect_of, _governs  # noqa: E402
+
+    data = curated.load(repo / "data" / "characterized")
+    rows, seen = [], set()
+    for r in data.mutations:
+        enzyme, position = r["enzyme_id"], int(r["position"])
+        if enzyme not in OBJECTS or (enzyme, position) in seen:
+            continue
+        seen.add((enzyme, position))
+        effect, _detail = _effect_of(data, enzyme, position)
+        rows.append({
+            "enzyme": enzyme,
+            "position": position,
+            "wt": r["wt_aa"],
+            "governs": _governs(enzyme, position, r["region"]),
+            "evidence": pocket.MEASURED,
+            "effect": effect,
+            "source_id": r["source_id"],
+            "published_cavity": "",
+        })
+
+    # Cavity-lining residues a paper published. Where one is also a mutant it
+    # keeps its measured row and gains the published cavity's name; where
+    # nobody mutated it, it comes in as its own kind of evidence.
     with open(repo / "data/characterized/cavities.csv") as fh:
         for r in csv.DictReader(fh):
             key = (r["protein"], int(r["position"]))
@@ -133,20 +166,52 @@ def measured_positions(repo):
                 "enzyme": r["protein"],
                 "position": int(r["position"]),
                 "wt": r["residue"],
-                # sin_asignar, NOT "alcohol". C4 is the acyl-ACCEPTOR site
-                # of a DGAT reaction, and diacylglycerol is an alcohol, so
-                # the temptation is to file it with Ma1's alcohol pocket.
-                # That would assert the two are the same site, which nobody
+                # sin_asignar, NOT "alcohol". C4 is the acyl-ACCEPTOR site of
+                # a DGAT reaction and diacylglycerol is an alcohol, so the
+                # temptation is to file it with Ma1's alcohol pocket. That
+                # would assert the two are the same site, which nobody
                 # measured and which this project already refused once for
-                # Ma1 A360 against AtfA G355. The published cavity id travels
-                # in its own column instead.
+                # Ma1 A360 against AtfA G355. For a Ma1 lining residue
+                # nobody mutated there is no assay either, so the same
+                # applies. The published cavity id travels in its own column.
                 "governs": "sin_asignar",
                 "evidence": r["evidence"],
                 "effect": r["effect"],
                 "source_id": r["source_id"],
                 "published_cavity": r["cavity_id"],
             })
+
+    _cross_check(repo, rows)
     return sorted(rows, key=lambda r: (r["enzyme"], r["position"]))
+
+
+def _cross_check(repo, rows):
+    """Fail if the gate and key_positions.tsv disagree about a position.
+
+    Two tables that derive the same fact two ways must say the same thing, or
+    one of them is stale and there is no way to tell which from either alone.
+    """
+    path = repo / "data/derived/key_positions.tsv"
+    if not path.exists():
+        return
+    by_key = {(r["enzyme"], f"{r['wt']}{r['position']}"): r for r in rows}
+    bad = []
+    with open(path) as fh:
+        for r in csv.DictReader(fh, delimiter="\t"):
+            key = (r["reference_enzyme"], r["position"])
+            mine = by_key.get(key)
+            if mine is None:
+                continue
+            for col, got in (("governs", mine["governs"]),
+                             ("effect", mine["effect"])):
+                if r[col] != got:
+                    bad.append(f"{key}: {col} is {got!r} here and "
+                               f"{r[col]!r} in key_positions.tsv")
+    if bad:
+        sys.exit("error: the gate and the deliverable disagree. Regenerate "
+                 "key_positions.tsv (wsdgat map-residues, then "
+                 "wsdgat key-positions) rather than letting the two drift:\n  "
+                 + "\n  ".join(bad))
 
 
 def main():
@@ -237,15 +302,27 @@ def main():
         biggest = max(volume, key=lambda c: volume[c])
         print(f"\n{obj} ({state}); {len(volume)} cavities, largest "
               f"{biggest} at {volume[biggest]:.1f} A3")
-        for governs in ("alcohol", "acil-CoA", "catalisis", "sin_asignar"):
-            sel = [r for r in here if r["governs"] == governs]
+        # Two breakdowns of the same rows, because they answer two
+        # questions. By `governs`: does the pipeline find the site each assay
+        # was about. By `effect`: a residue CAN line a cavity and not change
+        # specificity when mutated, so whether the measured negatives line
+        # the pocket is information about the PIPELINE and not about the
+        # enzyme. Counting them together would hide that.
+        groups = [("governs", g) for g in
+                  ("alcohol", "acil-CoA", "catalisis", "sin_asignar")]
+        groups += [("effect", e) for e in
+                   ("cuantificado", "sin_cambio_significativo",
+                    "no_ensayable_enzima_inactiva", "solo_posicion_mutada",
+                    "ninguno")]
+        for column, governs in groups:
+            sel = [r for r in here if r[column] == governs]
             if not sel:
                 continue
             in_big = [r for r in sel if biggest in r["cavities_lined"].split(";")]
             other = [r for r in sel
                      if r["cavities_lined"] and r not in in_big]
             none = [r for r in sel if not r["cavities_lined"]]
-            print(f"  {governs:<12} {len(sel):>2} positions: "
+            print(f"  {column[:3]}/{governs:<30} {len(sel):>2} positions: "
                   f"{len(in_big)} line the largest cavity, "
                   f"{len(other)} line only another, "
                   f"{len(none)} line none "

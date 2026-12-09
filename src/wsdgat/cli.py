@@ -428,6 +428,15 @@ GOVERNS = {
     ("ma1_maquaeolei", 403): "alcohol",
     ("ma1_maquaeolei", 405): "alcohol",
     ("ma1_maquaeolei", 408): "alcohol",
+    # Measured NEGATIVES, and they are still alcohol-assay results:
+    # mancipe2022 reports that substitutions at A357, A359 and L364 "did not
+    # significantly alter substrate selectivity toward fatty alcohols", which
+    # names the assay. L364 used to be sin_asignar because it is in neither
+    # digitised figure; that was about the digitisation, not about what was
+    # assayed, and the paper's text settles it.
+    ("ma1_maquaeolei", 357): "alcohol",
+    ("ma1_maquaeolei", 359): "alcohol",
+    ("ma1_maquaeolei", 364): "alcohol",
     ("atfa_abaylyi", 355): "alcohol",
 }
 
@@ -437,10 +446,10 @@ def _governs(enzyme_id: str, position: int, region: str) -> str:
 
     `catalisis` for the motif: it is not a substrate-binding position.
     `sin_asignar` when no assay in the sources pins it to one substrate --
-    Ma1 L364 and N411 are in mancipe2022's survey but in neither digitised
-    figure, so which site they belong to is not recorded anywhere yet. An
-    unassigned position is not used in a test that is specific to one
-    substrate.
+    today that is Ma1 N411 alone: mancipe2022 made N411V and the enzyme was
+    inactive and could not be assayed, so no assay ever reported on that
+    position and the structure's opinion does not count. An unassigned
+    position is not used in a test that is specific to one substrate.
     """
     if "motif" in region:
         return "catalisis"
@@ -461,6 +470,13 @@ def _effect_of(data, enzyme_id: str, position: int) -> tuple[str, list[str]]:
             if r["enzyme_id"] == enzyme_id and int(r["position"]) == position]
     if not muts:
         return "ninguno", []
+    # A measured negative and an unassayable mutant are read off the
+    # effect_type column rather than off the prose of `effect`, so that a
+    # reworded sentence cannot silently change what the position counts as.
+    unchanged = [r for r in muts
+                 if r["effect_type"] == "specificity_unchanged_data_not_shown"]
+    dead = [r for r in muts
+            if r["effect_type"] == "not_assayable_inactive_enzyme"]
     quantified = [f"{r['mutation']} = {r['magnitude']} {r['unit']}".strip()
                   for r in muts if r["magnitude"].strip() and r["unit"].strip()]
     # A profile counts as quantified too, and it is the commoner case: a
@@ -476,6 +492,18 @@ def _effect_of(data, enzyme_id: str, position: int) -> tuple[str, list[str]]:
         quantified.append(f"{mut} profile ({', '.join(sorted(profiled[mut]))})")
     if quantified:
         return "cuantificado", quantified
+    # Order matters, and it is from stronger evidence to weaker. A measured
+    # negative outranks an unassayable mutant, which outranks "somebody
+    # mutated it and said nothing": the first is a result, the second says
+    # the question could not be asked, the third says nothing was reported.
+    if unchanged:
+        return pocket.NO_CHANGE, [
+            f"{r['mutation']}: no significant change (data not shown)"
+            for r in unchanged]
+    if dead:
+        return pocket.NOT_ASSAYABLE, [
+            f"{r['mutation']}: inactive enzyme, specificity not assayable"
+            for r in dead]
     return "solo_posicion_mutada", [r["mutation"] for r in muts]
 
 
@@ -727,7 +755,23 @@ def cmd_key_positions(args) -> int:
               f"{d['source_id']} ({d['effect_detail']})")
     only_position = [d for d in rows if d["effect"] == "solo_posicion_mutada"]
     print(f"    {len(only_position)} positions have a mutant but no magnitude: "
-          f"the position is known to matter in one scaffold and no more")
+          f"the position is known to matter in one scaffold and no more "
+          f"({', '.join(d['position'] for d in only_position)})")
+    # The two categories that are measurements and are NOT magnitudes. They
+    # are printed apart from the line above, because a measured negative is
+    # evidence about the position and an unassayable mutant is the absence of
+    # any measurement at all. Collapsing either into "no magnitude" would
+    # erase the difference.
+    for effect, what in ((pocket.NO_CHANGE,
+                          "assayed and NOT significantly changed (the data "
+                          "are not published, so unverifiable)"),
+                         (pocket.NOT_ASSAYABLE,
+                          "mutant made, enzyme inactive, specificity never "
+                          "assayed: NOT an absence of effect")):
+        sel = [d for d in rows if d["effect"] == effect]
+        if sel:
+            print(f"    {len(sel)} positions {what}: "
+                  f"{', '.join(d['position'] for d in sel)}")
     if len(short) < 5:
         print("    fewer than five: that is the ceiling on what stage 2 can say "
               "today, and it is a limit of the literature, not of this pipeline "
