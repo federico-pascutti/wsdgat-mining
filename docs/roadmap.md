@@ -929,6 +929,70 @@ El análisis rvET de ese manuscrito identificó diez posiciones, y **ninguna fue
 
 **Y lo que esto NO hace, que es lo que se esperaba de él.** No se puede traducir percentil de profundidad a "qué sitio gobierna", porque **el eje alcohol/acil-CoA se midió en Ma1 (6CHJ cadena A) y en AtfA no existe**: AtfA tiene dos posiciones con evidencia publicada, V139 y G355, y ninguna está asignada a un sustrato. Ponerlas en el eje de Ma1 exigiría equiparar posiciones de AtfA con posiciones de Ma1, que es precisamente lo que quedó refutado para A360/G355. **Tampoco verifica el "near the detected cavity" del manuscrito**, por dos razones: "near" no es "tapiza", y la cavidad del manuscrito es la de un modelo de AbWSD1 mientras 7NXG es el cristal **cerrado**, donde el bolsillo del alcohol está ausente. Que Glu15 y Arg107 no tapicen nada en seis objetos es compatible con estar cerca; "cerca" no se midió y necesitaría una distancia elegida.
 
+### Por qué AtfA da la lectura 2: **AlphaFold predijo la conformación ABIERTA de las dos proteínas**
+
+La candidata que faltaba en la lista. **7NXG es la conformación cerrada, con ácido mirístico unido, y AlphaFold predijo la proteína sin ligando.** Quitarle pared a una estructura abierta no la cierra, así que si el modelo está abierto ninguna truncación va a reproducir una cavidad cerrada. Ma1 calza: su cristal es el **abierto** y su truncación funcionó.
+
+**Medido de dos formas, y las dos dicen lo mismo.**
+
+**Primero, global, con US-align.** El modelo de AtfA contra **7NXG, que es su propia proteína** (94 % de identidad en el alineamiento): RMSD **2,54-2,59 Å**. Contra **6CHJ, que es otra proteína** (48 %): RMSD **1,79-2,22 Å**. **Ajusta mejor al cristal abierto de otra proteína que al cerrado de la suya**, en los cinco modelos. El TM-score va al revés y por poco (0,913-0,919 contra 7NXG, 0,888-0,910 contra 6CHJ), y esa discrepancia **es el dato**: el TM-score está normalizado por longitud y no se deja mover por unas pocas desviaciones grandes, el RMSD sí. Que uno diga "parecido" y el otro "peor" significa que el ajuste global es bueno **con regiones de desviación grande**, que es la firma de una diferencia conformacional local y no de un modelo malo.
+
+**Segundo, por residuo, sin alineamiento ninguno**, porque un modelo contra el cristal de su propia proteína se corresponde por número de residuo. Superposición de Kabsch sobre los CA de los residuos que las dos resuelven, y después la desviación de cada residuo:
+
+| | desviación mediana global | ventana de 10 residuos peor |
+|---|---|---|
+| AtfA contra 7NXG (cerrado) | **1,16 Å** | **290-299: 9,34 Å**, 350-359: 8,18 Å, 330-349: 7,5 Å |
+| Ma1 contra 6CHJ A (abierto) | 1,13 Å | 190-199: 18,00 Å, 200-219: 9,6-9,9 Å |
+| Ma1 contra 6CHJ B (abierto) | 1,22 Å | 190-199: 12,47 Å, 200-219: 9,3-9,8 Å |
+
+Las ventanas malas de Ma1 son **169-219**, que es justo el borde del lazo que el cristal no resuelve: ruido de una región desordenada, no un cambio de estado. Las de AtfA incluyen **350-359**, que es la hélice que vollheyde2022 reporta que se mueve entre los dos estados (α10 de AtfA / α9 de Ma1).
+
+**Y en las posiciones, que es donde se ve sin ambigüedad:**
+
+| posición | desviación modelo-cristal (mediana de 5) |
+|---|---|
+| AtfA V139 (centro catalítico) | **1,10 Å** |
+| AtfA 352 | 6,18 Å |
+| **AtfA G355** (la de G355I que pierde TAG) | **8,33 Å** |
+| AtfA 356 | **11,06 Å** |
+| Ma1 H136 (centro catalítico) | 1,07 Å |
+| **Ma1 L356, A357, A359, A360, L363, L364** | **1,46 - 2,13 Å** |
+
+**El modelo de AtfA coincide con su cristal en todas partes menos en esa hélice, donde se va 6 a 11 Å; el modelo de Ma1 coincide con su cristal también ahí, 1,5 a 2,1 Å.** Las dos predicciones pusieron la hélice donde la tiene el cristal **abierto**. En Ma1 eso es acertar; en AtfA es predecir el estado que no sirve para la pregunta.
+
+**Eso explica la lectura 2 completa**, y de paso por qué ningún corte de pLDDT la arregla: el problema no es pared de más, es que la hélice está en otro lugar. **Y es una limitación general que hay que escribir sin suavizarla: AlphaFold predice UNA conformación, y para una proteína con estados abierto y cerrado puede predecir el que no responde la pregunta.** Para el entregable significa que una secuencia nueva va a venir con la conformación que el predictor elija, sin aviso y sin forma de saber cuál es sin un cristal de esa misma proteína. `data/derived/model_conformation.tsv` tiene las 5.960 filas por residuo.
+
+Dos salvedades: 7NXG no resuelve 357-366, así que **parte de la hélice que se mueve falta en el cristal cerrado** y la ventana 350-359 se mide sobre 7 residuos de cada modelo, no 10; y la ventana 290-299 de AtfA, que desvía más todavía (9,34 Å), **no** es esa hélice y no tiene explicación por ahora.
+
+### La correspondencia de posiciones contra las dos cadenas de 6CHJ: **coinciden 22 de 22, en los cinco modelos**
+
+El test que pediste antes de construir la tabla encima: si el modelo de la **misma** proteína ya discrepa entre cadenas, una secuencia nueva va a discrepar más. Los cinco modelos de Ma1, superpuestos con US-align sobre 6CHJ cadena A y sobre 6CHJ cadena B, y las correspondencias comparadas posición por posición.
+
+**No discrepa ninguna.** Las 22 posiciones de Ma1 que tienen estructura — las otras dos de las 24 son de Ma2, que no tiene — dan **el mismo residuo contra las dos cadenas en los cinco modelos**, y las 22 caen sobre **su propio número de residuo**, que es lo que debe dar para un modelo de la misma proteína. Las distancias medianas son 0,66-1,33 Å y la máxima 3,15 Å.
+
+**Una sola marca, y es la regla de empate funcionando:** en el rank_003, H136 tiene su propio residuo a 3,02 Å y F11 a 3,16 Å, o sea dos residuos dentro de 0,5 Å, así que el script la deja **sin asignar** en vez de elegir. Pasa igual contra las dos cadenas, así que no es una discrepancia entre cadenas sino el criterio de ambigüedad disparando donde corresponde.
+
+**Lo que esto NO dice:** que la correspondencia de una secuencia **nueva** vaya a coincidir entre cadenas. Un modelo de Ma1 contra el cristal de Ma1 es el caso fácil — 100 % de identidad — y lo que se midió es que el procedimiento no inventa diferencias donde no hay ninguna. La prueba contra una proteína distinta ya está hecha para AtfA y ahí sí hubo discrepancias, que es de donde salió la refutación de A360/G355.
+
+### Las diez posiciones del rvET, cargadas
+
+Con las tres respuestas: valor **`conservacion_publicada_nunca_medida`** en `pocket.py`, con las dos obligaciones del paralelo —tiene que citar `source_id` y lleva `effect = ninguno`—; fuente **`galvan2026`**, el año del nombre del archivo (19-11-26) y no el mtime del sistema, que es de hoy y solo dice cuándo llegó el archivo a ese disco; y el DOI resuelto como pediste: **`doi = manuscrito_inedito`** más `file_sha256`, `file_name` y `file_date`. El validador acepta esa exención **sólo** con el hash de 64 caracteres y los dos campos, y lo dice así: un requisito que fuerza a inventar un identificador es peor que uno que admite "no existe, y acá está cómo identificarlo igual". El día que se publique, se reemplaza por el DOI real.
+
+Van en **`data/characterized/conservation_positions.csv`** y **no** en `cavities.csv`, a propósito: esa tabla registra pertenencia a una cavidad y estas filas no afirman ninguna. Las cuatro en numeración de la enzima 144528 (Leu270, Asp77, Arg116, Gly310) **no tienen estructura resuelta ni mapeo hecho**, así que su columna `protein` queda vacía y no se pueden medir acá.
+
+**Y las dos que no tapizan nada, que es un hallazgo y no una nota al pie.** Medidas en once objetos —el cristal 7NXG, los cinco modelos y los cinco truncados— con la identidad de residuo verificada contra 7NXG en las seis antes de leer nada:
+
+| posición | en 11 objetos |
+|---|---|
+| **Glu15** | **no tapiza ninguna cavidad en ninguno** |
+| **Arg107** | **no tapiza ninguna cavidad en ninguno** |
+| Arg234 | sólo cavidades chicas (29-122 Å³), en los once |
+| Ser291 | la cavidad grande en los 10 modelos; **ninguna en el cristal** |
+| Pro379 | la grande en el cristal (boca, prof. 0,00 Å) y sólo en 3 de 10 modelos |
+| **Pro395** | **la grande en los once**, 6,5-10,2 Å de profundidad, percentil 52 en el cristal y 74-94 en los modelos |
+
+Con la salvedad que ya estaba: **"near" no es "tapiza"**, y 7NXG es el estado cerrado, donde el bolsillo del alcohol está ausente — y ahora además sabemos que los modelos de AtfA están en el estado abierto, así que los once objetos son dos estados y no uno. Dicho eso, **que dos de las seis no toquen ninguna cavidad en ningún objeto es información sobre ese resultado**, y el manuscrito dice "most of these residues", no todas.
+
 ### Lo que falta para que haya una tabla por secuencia
 
 El mapeo necesita estructuras predichas, y **en esta máquina no se pueden predecir**: no hay GPU, y ColabFold corre en Colab. ESMFold tampoco entra — los pesos son del orden de los GB y la máquina tiene 7,43 GB de RAM en un solo módulo. Así que los pasos (a) y (c) del pipeline de mapeo esperan una decisión de cómputo, y los dos controles de arriba se corrieron sobre los cristales, que es donde se podían correr.

@@ -115,14 +115,35 @@ def main():
     ap.add_argument("--cavities", default="results/cavities_depth")
     ap.add_argument("--out", default="data/derived/pocket_depth.tsv")
     ap.add_argument("--summary", default="data/derived/pocket_depth_summary.tsv")
+    ap.add_argument("--conservation", action="store_true",
+                    help="measure Galvan et al.'s rvET positions instead of "
+                         "the literature's mutated ones, into their own "
+                         "file. They are kept apart because the paper "
+                         "asserts conservation and not cavity membership: "
+                         "whether they line a cavity is OUR measurement")
     args = ap.parse_args()
     roots = ["results/structures", "results/structures/trunc",
              "results/models/*/*"]
 
     wanted = collections.defaultdict(dict)
-    with open("data/derived/key_positions.tsv") as fh:
-        for r in csv.DictReader(fh, delimiter="\t"):
-            wanted[r["reference_enzyme"]][int(r["position"][1:])] = r
+    if args.conservation:
+        with open("data/characterized/conservation_positions.csv") as fh:
+            for r in csv.DictReader(fh):
+                if not r["protein"]:
+                    # Enzyme 144528 has no solved structure, so its four
+                    # positions cannot be measured here at all. That is
+                    # missing data about the object, not about the position.
+                    continue
+                wanted[r["protein"]][int(r["position"])] = {
+                    "position": f"{r['residue']}{r['position']}",
+                    "governs": "sin_asignar",
+                    "effect": r["effect"],
+                    "evidence": r["evidence"],
+                }
+    else:
+        with open("data/derived/key_positions.tsv") as fh:
+            for r in csv.DictReader(fh, delimiter="\t"):
+                wanted[r["reference_enzyme"]][int(r["position"][1:])] = r
 
     rows, summary = [], []
     for cav_tsv in sorted(glob.glob(f"{args.cavities}/*_cavities.tsv")):

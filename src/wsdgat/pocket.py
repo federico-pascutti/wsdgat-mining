@@ -40,7 +40,23 @@ STRUCTURAL_CANDIDATE = "candidata_estructural_nunca_medida"
 #: measured position it carries no effect.
 PUBLISHED_CAVITY = "cavidad_publicada_nunca_medida"
 
-EVIDENCE = frozenset({MEASURED, STRUCTURAL_CANDIDATE, PUBLISHED_CAVITY})
+#: A position a PAPER singled out from a computational conservation
+#: analysis, which nobody has mutated or assayed. Galvan et al.'s ten rvET
+#: positions are these: they come from comparing real-value Evolutionary
+#: Trace scores between a structural alignment of bifunctional enzymes and
+#: one of WS enzymes, with that work's own criterion of at least a 2.5-fold
+#: difference. It is the exact parallel of PUBLISHED_CAVITY and carries the
+#: same two obligations -- it MUST cite a source_id, because the analysis is
+#: somebody else's and not this pipeline's, and it carries effect
+#: "ninguno", because a conservation score is not an activity measurement.
+#: It is NOT STRUCTURAL_CANDIDATE: that value is reserved for what this
+#: pipeline proposes, and validate_candidates refuses to let one cite a
+#: paper. And it is NOT MEASURED, which would claim an assay that nobody
+#: ran.
+PUBLISHED_CONSERVATION = "conservacion_publicada_nunca_medida"
+
+EVIDENCE = frozenset({MEASURED, STRUCTURAL_CANDIDATE, PUBLISHED_CAVITY,
+                      PUBLISHED_CONSERVATION})
 
 #: A position somebody mutated and assayed, where the assay came back with
 #: NO significant change. A measured negative is not the same thing as an
@@ -84,6 +100,23 @@ def validate_candidates(rows) -> list[str]:
             problems.append(f"{where}: effect is {effect!r}, not one of "
                             f"{sorted(EFFECTS)}")
             continue
+        if evidence == PUBLISHED_CONSERVATION:
+            # Same two obligations as a published cavity, for the same
+            # reasons: the analysis is somebody else's, and a conservation
+            # score is not an activity measurement.
+            if not r.get("source_id", "").strip():
+                problems.append(
+                    f"{where}: is marked {PUBLISHED_CONSERVATION} and cites "
+                    f"no source_id. A published conservation analysis has a "
+                    f"paper behind it; with none it is this pipeline's own "
+                    f"candidate and belongs under {STRUCTURAL_CANDIDATE}")
+            if effect != "ninguno":
+                problems.append(
+                    f"{where}: is marked {PUBLISHED_CONSERVATION} and "
+                    f"carries effect {effect!r}. A conservation score is not "
+                    f"an activity measurement: nobody mutated this position")
+            continue
+
         if evidence == PUBLISHED_CAVITY:
             # The mirror image of the rule below. A cavity a paper published
             # is not ours, so it MUST say whose it is; and lining a cavity in

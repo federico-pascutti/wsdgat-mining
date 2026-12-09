@@ -71,3 +71,23 @@ These constrain what can be concluded downstream.
 ## Adding a row
 
 Run `wsdgat validate-data` after editing. It checks accession formats, the activity vocabulary, Pfam ids, that every row carries PF03007, that no accession is claimed by two enzymes, and that every `source_id` and `enzyme_id` referenced elsewhere exists.
+
+## `conservation_positions.csv`
+
+The ten positions Galván *et al.* singled out with a real-value Evolutionary
+Trace analysis over structural alignments, six more conserved in bifunctional
+enzymes and four more conserved in WS enzymes. **Nobody mutated or assayed any
+of them**, so they carry `conservacion_publicada_nunca_medida` and
+`effect = ninguno`, and like a published cavity they must cite a `source_id`:
+the analysis is somebody else's, not this pipeline's.
+
+They are **not** in `cavities.csv` on purpose. That table records cavity
+membership and these rows claim none — the four in enzyme 144528's numbering
+have no solved structure at all, and whether the six AbWSD1 ones line a cavity
+is something this project measured afterwards, into
+`data/derived/conservation_depth.tsv`.
+
+`reference_numbering` is required, because whose numbering the number is in is
+part of the datum: the same position is Arg234 in AbWSD1 and Arg252 in enzyme
+150478. `predictor_dependence` carries the paper's own caveat that Glu15 falls
+below its 2.5-fold cutoff when the analysis is run on ESMFold2 models.

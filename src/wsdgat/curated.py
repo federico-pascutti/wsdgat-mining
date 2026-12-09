@@ -13,6 +13,10 @@ from pathlib import Path
 
 ACTIVITY_VALUES = {"yes", "weak", "no", "uncertain", "unknown", "nd", ""}
 #: UniProtKB accession, both the 6- and the 10-character forms.
+#: What the `doi` column says for a manuscript that is not published yet.
+#: It is not an empty cell: an empty cell would mean nobody looked.
+UNPUBLISHED = "manuscrito_inedito"
+
 UNIPROT_RE = re.compile(r"^[OPQ][0-9][A-Z0-9]{3}[0-9]$|^[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2}$")
 #: GenBank / RefSeq protein accession.
 NCBI_RE = re.compile(r"^[A-Z]{2,3}_?[0-9]{5,9}(\.[0-9]+)?$")
@@ -40,6 +44,14 @@ class CuratedData:
     #: and `verified_against_text`, which says whether anyone checked it
     #: against the paper's prose.
     profiles: list[dict] = field(default_factory=list)
+    #: Positions a PAPER singled out from a computational conservation
+    #: analysis and that nobody mutated or assayed -- Galvan et al.'s ten
+    #: rvET positions. They are NOT in cavities.csv, because that table
+    #: records cavity membership and these rows claim none: the four in
+    #: enzyme 144528's numbering have no solved structure at all, and
+    #: whether the six AbWSD1 ones line a cavity is something this project
+    #: MEASURED afterwards and is not what the paper asserts.
+    conservation: list[dict] = field(default_factory=list)
 
     @property
     def n_proteins(self) -> int:
@@ -101,6 +113,8 @@ def load(data_dir: str | Path | None = None) -> CuratedData:
         activities=_read(d / "activities.csv"),
         mutations=_read(d / "mutations.csv"),
         profiles=_read(p) if (p := d / "substrate_profiles.csv").exists() else [],
+        conservation=(_read(c) if (c := d / "conservation_positions.csv").exists()
+                      else []),
     )
 
 
@@ -111,8 +125,50 @@ def validate(data: CuratedData) -> list[str]:
     enzyme_ids = {r["enzyme_id"] for r in data.enzymes}
 
     for r in data.sources:
-        if not r.get("doi"):
+        doi = (r.get("doi") or "").strip()
+        if not doi:
             problems.append(f"sources: {r['source_id']} has no DOI")
+        elif doi == UNPUBLISHED:
+            # An unpublished manuscript HAS no DOI, and that is a fact about
+            # it rather than a hole in the table. A requirement that forces
+            # an identifier to be invented is worse than one that admits
+            # "there is none, and here is how to identify it anyway" -- so
+            # the exemption is paid for with a sha256 of the exact file the
+            # rows were read from, which answers "which version" without a
+            # DOI. The day it is published, the hash is replaced by the real
+            # DOI and this branch stops applying to it.
+            missing = [k for k in ("file_sha256", "file_name", "file_date")
+                       if not (r.get(k) or "").strip()]
+            if missing:
+                problems.append(
+                    f"sources: {r['source_id']} is {UNPUBLISHED} and so is "
+                    f"exempt from the DOI, but then it MUST be identifiable "
+                    f"some other way and it is missing {', '.join(missing)}")
+            elif len((r.get("file_sha256") or "").strip()) != 64:
+                problems.append(
+                    f"sources: {r['source_id']} has a file_sha256 that is "
+                    f"not a sha256")
+
+    from . import pocket
+    for r in data.conservation:
+        pid = r["position_id"]
+        if r["source_id"] not in source_ids:
+            problems.append(f"conservation_positions: {pid} cites unknown "
+                            f"source {r['source_id']!r}")
+        if r["protein"] and r["protein"] not in enzyme_ids:
+            problems.append(f"conservation_positions: {pid} names unknown "
+                            f"protein {r['protein']!r}")
+        if not r["reference_numbering"].strip():
+            # Which protein the number belongs to IS the datum: the same
+            # position is Arg234 in AbWSD1 and Arg252 in enzyme 150478, and
+            # a bare number would be unusable.
+            problems.append(f"conservation_positions: {pid} does not say "
+                            f"whose numbering its position is in")
+        if len(r["residue"]) != 1:
+            problems.append(f"conservation_positions: {pid} has residue "
+                            f"{r['residue']!r}, which is not one letter")
+    problems += [f"conservation_positions: {m}"
+                 for m in pocket.validate_candidates(data.conservation)]
 
     seen: dict[str, str] = {}
     for r in data.enzymes:

@@ -2052,3 +2052,100 @@ def test_the_plddt_trim_is_swept_and_no_cut_is_adopted():
     # one never has to be invented.
     assert not [r for r in curated.load_parameters()
                 if "plddt" in r["nombre"].lower()]
+
+
+# ------------------------------- published conservation, and no DOI
+
+def test_a_published_conservation_position_is_not_a_measurement():
+    """Galvan et al.'s ten rvET positions come from a computational
+    conservation analysis and nobody mutated or assayed any of them. They
+    need an evidence level of their own: not MEASURED, which would claim an
+    assay nobody ran, and not STRUCTURAL_CANDIDATE, which is reserved for
+    what this pipeline proposes and which may not cite a paper."""
+    from wsdgat import pocket
+
+    rows = curated.load().conservation
+    assert len(rows) == 10, len(rows)
+    assert {r["evidence"] for r in rows} == {pocket.PUBLISHED_CONSERVATION}
+    assert {r["effect"] for r in rows} == {"ninguno"}
+    assert not pocket.validate_candidates(rows)
+
+    # The two obligations, each checked by breaking it.
+    assert pocket.validate_candidates(
+        [dict(rows[0], source_id="")]), "a source_id must be required"
+    assert pocket.validate_candidates(
+        [dict(rows[0], effect="cuantificado")]), \
+        "a conservation score is not an activity measurement"
+
+    # Whose numbering the number is in IS the datum: the same position is
+    # Arg234 in AbWSD1 and Arg252 in enzyme 150478.
+    for r in rows:
+        assert r["reference_numbering"].strip(), r
+    # The four in enzyme 144528's numbering have no solved structure, so
+    # they name no protein of enzymes.csv and cannot be measured.
+    unmeasurable = [r for r in rows if not r["protein"]]
+    assert len(unmeasurable) == 4, unmeasurable
+    measured = _derived("conservation_depth.tsv")
+    assert not [r for r in measured
+                if r["position"] in {f"{u['residue']}{u['position']}"
+                                     for u in unmeasurable}]
+
+
+def test_an_unpublished_manuscript_is_identified_by_hash_not_by_a_fake_doi():
+    """A requirement that forces an identifier to be invented is worse than
+    one that admits "there is none, and here is how to identify it anyway".
+    So the DOI may say `manuscrito_inedito` -- which is not an empty cell,
+    because an empty cell would mean nobody looked -- but only when the row
+    carries the sha256 of the exact file the rows were read from, which is
+    what makes "which version" answerable."""
+    data = curated.load()
+    row = next(r for r in data.sources if r["source_id"] == "galvan2026")
+    assert row["doi"] == curated.UNPUBLISHED
+    assert len(row["file_sha256"]) == 64
+    assert row["file_name"] and row["file_date"]
+    assert not curated.validate(data)
+
+    import dataclasses
+    for broken in ("file_sha256", "file_name", "file_date"):
+        bad = dataclasses.replace(
+            data, sources=[dict(r, **{broken: ""})
+                           if r["source_id"] == "galvan2026" else r
+                           for r in data.sources])
+        assert any("galvan2026" in m for m in curated.validate(bad)), broken
+    # And a DOI is still required of everybody else.
+    bad = dataclasses.replace(
+        data, sources=[dict(r, doi="") for r in data.sources])
+    assert len(curated.validate(bad)) >= len(data.sources)
+
+
+def test_the_predicted_conformation_is_measured_per_residue():
+    """AlphaFold predicts ONE conformation, and for a protein with an open
+    and a closed state it can predict the one that does not answer the
+    question. A global RMSD hides exactly that: a local hinge is a few
+    large deviations inside an otherwise good fit. So the deviation is
+    recorded per residue, and the crystal's state travels with every row.
+
+    The finding this asserts: both models put the mobile helix where the
+    OPEN crystal has it. For Ma1, whose crystal is open, that is agreement;
+    for AtfA, whose crystal is closed, it is a 6-11 A disagreement at the
+    helix inside a 1.2 A median fit."""
+    rows = _derived("model_conformation.tsv")
+    assert rows
+    assert {r["crystal_state"] for r in rows} == {
+        "cerrado, con acido miristico", "abierto, sin acil-CoA"}
+
+    def dev(enz, pos):
+        return [float(r["ca_deviation_a"]) for r in rows
+                if r["reference_enzyme"] == enz
+                and int(r["position"]) == pos]
+
+    # The catalytic centre agrees in both proteins, which is what makes the
+    # helix number mean something rather than being a bad model.
+    assert max(dev("atfa_abaylyi", 139)) < 2.5
+    assert max(dev("ma1_maquaeolei", 136)) < 2.5
+    # AtfA's mobile helix does NOT agree with its closed crystal.
+    assert min(dev("atfa_abaylyi", 355)) > 5.0, dev("atfa_abaylyi", 355)
+    # Ma1's same helix DOES agree with its open crystal.
+    for pos in (356, 357, 359, 360, 363, 364):
+        assert max(dev("ma1_maquaeolei", pos)) < 4.0, (pos,
+                                                       dev("ma1_maquaeolei", pos))
