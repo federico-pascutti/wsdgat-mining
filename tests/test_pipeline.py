@@ -1,3 +1,4 @@
+import collections
 import random
 
 import pytest
@@ -2020,3 +2021,34 @@ def test_the_unresolved_residue_sets_are_the_pre_registered_ones():
     # 7NXG's five expression-tag residues (-4 to 0) are in neither the
     # protein nor the model, so they are not part of any set.
     assert min(mod.expand(mod.MISSING[("atfa_abaylyi", "7NXG_A")])) >= 1
+
+
+def test_the_plddt_trim_is_swept_and_no_cut_is_adopted():
+    """Sweeping is not choosing. Trimming a model by pLDDT is the only trim
+    a new sequence could have, and the question is whether the answer is
+    flat over a range or has a cliff -- which is answered by running the
+    whole range, not by picking a number. The crystal-trimmed numbers sit
+    in the same table as the reference they are compared against."""
+    rows = _derived("plddt_sweep.tsv")
+    cuts = sorted({float(r["plddt_cut"]) for r in rows if r["plddt_cut"]})
+    assert cuts == [float(c) for c in range(40, 95, 5)], cuts
+    # Five models per cut per protein, never one.
+    seen = collections.Counter((r["reference_enzyme"], r["trim"])
+                               for r in rows)
+    assert set(seen.values()) == {5}, seen
+    # The reference is in the table, so the sweep can never be read alone.
+    assert {r["trim"] for r in rows if not r["plddt_cut"]} == {
+        "cristal_6CHJ_A", "cristal_6CHJ_B", "cristal_7NXG_A"}
+
+    for r in rows:
+        assert int(r["n_residues_kept"]) > 0, r
+        assert float(r["largest_cavity_a3"]) > 0, r
+        # A position trimmed away is NOT a position that lines no cavity,
+        # and the count only ever covers positions still in the structure.
+        assert int(r["n_evidence_positions_in_largest"]) <= 22, r
+        assert r["alcohol_shallower_than_acylcoa"] in ("si", "no", ""), r
+
+    # Still no pLDDT row in the parameters table: the sweep exists so that
+    # one never has to be invented.
+    assert not [r for r in curated.load_parameters()
+                if "plddt" in r["nombre"].lower()]

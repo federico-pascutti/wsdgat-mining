@@ -876,7 +876,37 @@ Dónde está el solapamiento, en los dos sentidos, porque ninguno se esconde: en
 
 **El bonus: NO explica lo de AtfA.** La hipótesis era que el pLDDT separara en Ma1 y no en AtfA, y por eso una diera lectura 1 y la otra lectura 2 en la truncación. **No es así: AtfA separa casi igual de bien** (AUC 0,925-0,960 contra 0,966-0,992 de Ma1). Así que el pLDDT identifica bien los residuos que 7NXG no resuelve **y la cavidad del modelo de AtfA igual no se drena al quitarlos.** La causa de la lectura 2 de AtfA sigue sin identificar, y ahora con una explicación menos.
 
-**La medición que seguiría, y que depende de una decisión que no es mía:** recortar los modelos por un corte de pLDDT en vez de por el cristal, y preguntar si la cavidad resultante es la misma que da el recorte por cristal. Eso ya necesita **un** corte, con su error en las dos direcciones, y los tres números están arriba para elegirlo. `data/derived/plddt_vs_crystal.tsv` tiene las quince filas completas.
+**Y lo que dije de que eso "ya necesita un corte" estaba mal: barrer no es elegir.** La curva completa está abajo. `data/derived/plddt_vs_crystal.tsv` tiene las quince filas de este test.
+
+### El barrido de cortes de pLDDT, 40 a 90 de a 5, sobre los diez modelos: **hay una cuenca de 10 puntos en Ma1 y ninguna en AtfA**
+
+110 estructuras recortadas por pLDDT, 110 corridas de pyKVFinder con los mismos defaults, y al lado como referencia los mismos números del recorte **por cristal**. La pregunta era si el resultado es plano en un rango o si hay acantilado. **La respuesta es una tercera cosa: hay una cuenca con paredes de los dos lados.**
+
+Desacuerdo del recorte por pLDDT contra el recorte por cristal, por modelo y después la mediana de los cinco:
+
+| corte | Ma1: error de volumen | Ma1: diferencia en posiciones con evidencia | AtfA: error de volumen |
+|---|---|---|---|
+| 40 | 255 % | 1 | 8 % |
+| 50 | 130 % | 1 | 7 % |
+| 60 | 134 % | 1 | 9 % |
+| **65** | **21 %** | **0** | 19 % |
+| **70** | **12 %** | **0** | 30 % |
+| **75** | **17 %** | **0** | 61 % |
+| 80 | 54 % | 3 | 75 % |
+| 90 | 90 % | 17 | 94 % |
+
+**En Ma1 el recorte por pLDDT reproduce el recorte por cristal entre 65 y 75, y en ningún otro lado.** Tres cortes seguidos con 12-21 % de error de volumen y **cero** diferencia en cuántas posiciones con evidencia tapizan la cavidad grande — contra 130-255 % por debajo de la cuenca y 54-90 % por encima. Y lo reproduce **modelo por modelo**, que es más fuerte que reproducir la mediana: el recorte por cristal da 21, 9, 21, 20 y 7 posiciones en los cinco modelos, y el recorte a pLDDT 70 da 21, 6, 21, 21 y 7. **Acierta incluso cuáles son los dos modelos que se desarman** (rank_002 y rank_005) y cuáles no.
+
+**Entonces el corrimiento de 27 puntos sí importa, pero no por lo que parecía.** El corte que mejor separa resueltos de no resueltos cae en 47,4-74,8 según el modelo, y **47,4 está afuera de la cuenca**: ahí el volumen se equivoca por 130 %. **Son dos objetivos distintos** —separar residuos resueltos de no resueltos, y reproducir la cavidad— y el óptimo de uno no es el óptimo del otro. La cuenca es lo que importa para el entregable, y tiene 10 puntos de ancho.
+
+**En AtfA no hay cuenca, y la razón es que el recorte no hace nada.** El desacuerdo ya es del 7-8 % en el corte 40, o sea **antes de recortar nada**, y crece monótono desde ahí. Es la lectura 2 otra vez, ahora barrida: ningún corte de pLDDT mejora nada en AtfA porque la cavidad es grande con pared y sin pared. Y los 907,6 Å³ del cristal no se reproducen en ningún corte: lo más cerca es 80, donde ya quedan 0-1 posiciones con evidencia de 2 y el volumen cayó a 165-744 Å³.
+
+**Lo que la cuenca NO reproduce es el orden de profundidad.** En la cuenca el orden alcohol-más-superficial-que-acil-CoA se da en 1 de 3 modelos comparables (en 75, en 0 de 3), contra 3 de 4 con el recorte por cristal. Los dos indicadores gruesos —volumen y pertenencia— coinciden en la cuenca; el fino no. Y por debajo de 65, donde el volumen se equivoca por 130 %, el orden se da en 2 de 5: **ni el régimen malo ni la cuenca reproducen el orden del cristal de forma confiable.**
+
+**Y falta un número que la cuenca no cierra:** el recorte por cristal da una mediana de 667 Å³ contra los **476,9** del propio cristal, o sea un 40 % de más que la truncación nunca cerró. La cuenca reproduce **el modelo truncado por cristal**, que es la referencia que se pidió; **no** reproduce el cristal. Son dos cosas y la tabla las separa.
+
+`data/derived/plddt_sweep.tsv` tiene las 125 filas: 110 del barrido y 15 de referencia.
+
 
 ### Las diez posiciones del Evolutionary Trace de Galván *et al.*: medidas, no cargadas
 

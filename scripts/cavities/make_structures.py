@@ -75,6 +75,24 @@ def strip_hydrogens(chain):
     return out, kept, removed
 
 
+def residues_above(pdb, cut):
+    """The residues of a model whose pLDDT is at or above `cut`.
+
+    FOR THE SWEEP, AND NO VALUE IS ADOPTED. Trimming a model by pLDDT is
+    the only trim a new sequence could have, since it has no crystal to be
+    trimmed to, and the question is whether the answer is FLAT over a range
+    of cuts or has a cliff. Sweeping is not choosing: the curve is reported
+    and the cut stays undecided. The pLDDT is read from the B-factor
+    column, which these filters preserve byte for byte.
+    """
+    keep = set()
+    with open(pdb) as fh:
+        for line in fh:
+            if line.startswith("ATOM") and float(line[60:66]) >= cut:
+                keep.add(int(line[22:26]))
+    return keep
+
+
 def filter_pdb(src, dest, allowed=None):
     """Copy a PDB keeping only wanted residues, LINE FOR LINE.
 
@@ -113,6 +131,10 @@ def main():
     ap.add_argument("spec", nargs="+",
                     help="CIF path followed by its chains; groups split by ::")
     ap.add_argument("--out", default=".", help="directory for the PDB files")
+    ap.add_argument("--min-plddt", type=float, default=None,
+                    help="keep only residues whose pLDDT is at or above "
+                         "this, for the sweep. NO value is adopted: the "
+                         "whole curve is reported")
     ap.add_argument("--restrict-to", metavar="PDB",
                     help="keep only the residues this PDB resolves. This is "
                          "the truncation test and nothing else: the two "
@@ -142,6 +164,10 @@ def main():
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     allowed = (residues_of(args.restrict_to) if args.restrict_to else None)
+    if args.min_plddt is not None and allowed is not None:
+        sys.exit("error: --restrict-to and --min-plddt are two different "
+                 "trims and must not be combined in one file, or the result "
+                 "cannot say which of them produced it")
 
     # A PDB input is filtered line for line; a CIF is parsed and rewritten.
     # Every PDB token, from every group: a flat list of PDB files is one
@@ -151,10 +177,12 @@ def main():
     for src in pdbs:
         src = Path(src)
         dest = out_dir / f"{src.stem}{args.suffix}.pdb"
-        kept, atoms, hydrogens, dropped = filter_pdb(src, dest, allowed)
+        here = (residues_above(src, args.min_plddt)
+                if args.min_plddt is not None else allowed)
+        kept, atoms, hydrogens, dropped = filter_pdb(src, dest, here)
         note = ""
-        if allowed is not None:
-            missing = sorted(allowed - kept)
+        if here is not None:
+            missing = sorted(here - kept)
             note = (f", dropped {len(dropped)} residues"
                     + (f"; the reference resolves {len(missing)} this file "
                        f"does not" if missing else ""))
