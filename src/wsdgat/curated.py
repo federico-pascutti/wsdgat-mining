@@ -30,6 +30,24 @@ def _split(value: str) -> list[str]:
     return [v.strip() for v in (value or "").split(";") if v.strip()]
 
 
+def cited_sources(row: dict) -> list[str]:
+    """The sources a curated row cites, as a LIST and never as one value.
+
+    A construct can be reported by more than one paper, and a column that
+    holds one source forces a choice between them that deletes a fact.
+    Measured, paper by paper, on 2026-12-09: Mancipe's plasmid table credits
+    Barney for pWEMBa1-A360F/-A360I/-A360V with "see reference 27, 28", while
+    Petronikolou reported G25V and A144F before Mancipe, whose plasmid table
+    carries them without crediting him. Both ends of that are the datum.
+
+    So the rule here is the one `accessions()` already applies to an enzyme's
+    names: read every value, never one column, and never infer provenance from
+    the absence of a marker -- "no suffix means it is Mancipe's" is false in
+    both directions in that same table.
+    """
+    return _split(row.get("source_id", ""))
+
+
 @dataclass
 class CuratedData:
     sources: list[dict]
@@ -211,8 +229,12 @@ def validate(data: CuratedData) -> list[str]:
         for r in rows:
             if r["enzyme_id"] not in enzyme_ids:
                 problems.append(f"{table}: unknown enzyme_id {r['enzyme_id']}")
-            if r["source_id"] not in source_ids:
-                problems.append(f"{table}: unknown source_id {r['source_id']}")
+            cited = cited_sources(r)
+            if not cited:
+                problems.append(f"{table}: a row cites no source_id")
+            for sid in cited:
+                if sid not in source_ids:
+                    problems.append(f"{table}: unknown source_id {sid}")
 
     one = r"([ACDEFGHIKLMNPQRSTVWY])(\d+)([ACDEFGHIKLMNPQRSTVWY])"
     for r in data.mutations:

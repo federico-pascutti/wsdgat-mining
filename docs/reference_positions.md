@@ -26,16 +26,16 @@ resultado de cada mutante.
 | A144 | Ala | acil-CoA | A144F, A144I | selectividad alterada | mancipe2022 |
 | A148 | Ala | acil-CoA | A148I | selectividad alterada | mancipe2022 |
 | F292 | Phe | alcohol | F292M | selectividad alterada | mancipe2022 |
-| L356 | Leu | alcohol | L356A, L356F, L356V | selectividad alterada | **barney2015** (ver §2) |
+| L356 | Leu | alcohol | L356A, L356F, L356V | selectividad alterada | **barney2015** (ver §2a) |
 | A357 | Ala | alcohol (?) | A357V | **SIN cambio significativo** | mancipe2022 |
 | A359 | Ala | alcohol | A359I | **SIN cambio significativo** | mancipe2022 |
-| A360 | Ala | alcohol | A360F, A360I, A360V | selectividad alterada | mancipe2022 |
+| A360 | Ala | alcohol | A360F, A360I, A360V | selectividad alterada | **barney2013 + barney2015** (ver §2b) |
 | L363 | Leu | alcohol | L363F | selectividad alterada | mancipe2022 |
 | L364 | Leu | alcohol | L364F | **SIN cambio significativo** | mancipe2022 |
 | F374 | Phe | alcohol | — | solo listado como tapizante, nunca mutado | mancipe2022 |
 | V377 | Val | alcohol | V377L | selectividad alterada | mancipe2022 |
 | I403 | Ile | alcohol | I403A, I403F, I403L | selectividad alterada | mancipe2022 |
-| M405 | Met | alcohol | M405F, M405W | selectividad alterada | **barney2015** (ver §2) |
+| M405 | Met | alcohol | M405F, M405W | selectividad alterada | **barney2015** (ver §2a) |
 | L408 | Leu | alcohol | L408F | selectividad alterada | mancipe2022 |
 | N411 | Asn | alcohol | N411V | **ENZIMA INACTIVA, no ensayable** | mancipe2022 |
 
@@ -69,7 +69,7 @@ el cuerpo dice **I403** en todas sus menciones, y **6CHJ lleva ILE en 403 en las
 cadenas**. El residuo es **isoleucina**. Queda registrado con su evidencia para que
 nadie lo "corrija" al revés más adelante.
 
-## 2. L356 y M405 **no son de Mancipe**, y su fuente **no existe en el repo**
+## 2a. L356 y M405 **no son de Mancipe**, y su fuente ya está en `sources.csv`
 
 La tabla de plásmidos de Mancipe los marca *"see reference 28"*. Esa referencia 28
 es, verificada contra Crossref el 2026-12-09:
@@ -78,19 +78,53 @@ es, verificada contra Crossref el 2026-12-09:
 > medium alcohol selectivity in the wax ester synthase.* Applied Microbiology and
 > Biotechnology **99**:9675-9684. DOI **10.1007/s00253-015-6783-y**
 
-**Es un TERCER paper de Barney**, distinto de los dos que `sources.csv` ya tiene
-(`barney2012` = AEM 78:5734-5745, `barney2013` = AEM 79:396-399). Citar L356 o M405
-como `mancipe2022` es incorrecto. **`sources.csv` necesita una entrada nueva**
-—propuesta de `source_id`: `barney2015`— y hasta que exista, el `barney2015` de la
-tabla de arriba **no resuelve contra `sources.csv`**. Eso no se arregla acá.
+**Es un TERCER paper de Barney**, distinto de los dos que `sources.csv` ya tenía
+(`barney2012` = AEM 78:5734-5745, `barney2013` = AEM 79:396-399). Entró a
+`sources.csv` como **`barney2015`** el 2026-12-09, y las seis filas de
+`mutations.csv` (L356A/F/V, M405F/W) ahora lo citan en vez de `mancipe2022`.
 
-## 3. **M405A no existe en Mancipe**
+**La atribución es por exclusión, y el paper NO está en disco.** Lo que la
+sostiene: el marcador *"see reference 28"* de Mancipe, más que **Barney 2013 sí
+está en disco y no menciona ni L356 ni M405** —cero menciones—, más los metadatos
+de Crossref. **No descansa en haber leído barney2015**, y eso queda escrito en su
+fila de `sources.csv`.
 
-Los únicos mutantes de la posición 405 son **M405F y M405W**, y son de
-`barney2015`. El repo **sí tiene** una fila `M405A` en `mutations.csv` citando
-`mancipe2022`, y un perfil digitalizado en `substrate_profiles.csv` que la cita.
-**Eso está mal.** Queda **reportado y no borrado**: la fila de `mutations.csv` ya
-lleva la discrepancia anotada en `notes` y necesita la figura para resolverse.
+Quién hizo el constructo y quién lo midió son preguntas distintas: los perfiles de
+`substrate_profiles.csv` siguen siendo de figuras de `mancipe2022`, que lo
+reensayó. Por eso `cavities.csv` sigue citando `mancipe2022` en esas filas — ahí lo
+que se cita es **quién publicó la lista de residuos tapizantes**, que es Mancipe.
+
+## 2b. A360 **tampoco es de Mancipe**, y acá la tabla de arriba estaba mal
+
+**Corregido el 2026-12-09.** La primera versión de este archivo daba A360F, A360I y
+A360V como `mancipe2022`, y **el repo tenía razón y esta tabla estaba mal.** La
+tabla de plásmidos de Mancipe dice:
+
+```
+pWEMBa1-A360F   see reference 27, 28
+pWEMBa1-A360I   see reference 27, 28
+pWEMBa1-A360V   see reference 27, 28
+```
+
+y su texto lo dice explícito: *"In addition to residues L356, A360, and M405 that
+were identified prior to solving the structure,27,28 we generated [the others]"*.
+
+**Referencia 27 = `barney2013`**, que el repo ya tenía y que **está en disco**: ese
+paper contiene A360, A360F, A360I y A360V. Así que la fuente es
+**`barney2013` + `barney2015`**, y `mutations.csv` —que decía `barney2013` solo—
+queda completado en vez de corregido al revés. **La diferencia D3 era un error de
+esta tabla, no del repo.**
+
+## 3. **M405A no existe en Mancipe** — el alcance se angosta y no se cierra
+
+Los únicos mutantes de la posición 405 en la tabla de Mancipe son **M405F y
+M405W**, los dos *"see reference 28"*. Verificado el 2026-12-09: **M405A no existe
+en `mancipe2022` ni en `barney2013`**, los dos leídos en disco.
+
+**No se puede descartar del todo**, porque `barney2015` no está en disco. El repo
+sigue teniendo la fila en `mutations.csv` y el perfil digitalizado en
+`substrate_profiles.csv`, los dos citando `mancipe2022`, que es la atribución que
+está mal. **Queda marcado y no borrado**, con el alcance actualizado en `notes`.
 
 ## 4. A357 está en Mancipe y **no** en el paper de Federico
 
@@ -106,68 +140,81 @@ resolver**, y **A357 no se saca de la tabla**.
 
 ---
 
-# La lista de diferencias contra lo que ya había en el repo
+# El esquema: la fuente de un constructo es una LISTA
 
-Comparado contra `data/characterized/mutations.csv` (41 filas),
-`data/characterized/cavities.csv` (17 filas de Ma1, todas `bolsillo_alcohol`) y
-`data/derived/key_positions.tsv` (22 posiciones de Ma1). **Ninguna se arregló.**
+`source_id` en `mutations.csv`, `activities.csv` y `substrate_profiles.csv` admite
+**varias fuentes separadas por `;`**, y `curated.cited_sources()` las lee todas —
+la misma regla que `accessions()` ya aplica a los nombres de una enzima: leer todos
+los valores, nunca una columna.
 
-## Fuente mal atribuida (4)
+La razón no es cosmética. **Un constructo puede estar reportado por más de un
+paper, y una columna de un solo valor obliga a elegir entre ellos, lo que borra un
+dato.** Verificado el 2026-12-09: `petronikolou2018` contiene G25V (3 menciones) y
+A144F (4), y la tabla de plásmidos de `mancipe2022` los lleva **sin acreditar a
+Petronikolou**. Las dos cosas son ciertas, así que las dos van.
 
-| # | qué | el repo dice | esta tabla dice |
-|---|---|---|---|
-| D1 | L356A, L356F, L356V | `mancipe2022` | `barney2015` — y `barney2015` no existe en `sources.csv` |
-| D2 | M405F, M405W | `mancipe2022` | `barney2015` — ídem |
-| D3 | A360F, A360I, A360V | `barney2013` | `mancipe2022` |
-| D4 | G25V | `petronikolou2018` (con `notes` que ya dice *"Also appears in mancipe2022"*) | `mancipe2022` |
+**Y la regla "sin sufijo ⇒ es de Mancipe" es FALSA**, en las dos direcciones de esa
+misma tabla: acredita a Barney en el bolsillo del alcohol (*"see reference 27, 28"*)
+y no acredita a Petronikolou en G25V ni en A144F. **La procedencia se verifica paper
+por paper**, y nunca por la ausencia de un marcador.
 
-D3 y D4 van en la dirección contraria a D1 y D2: ahí el repo cita el paper que lo
-reportó primero y esta tabla cita Mancipe. **No se puede decidir sin ver qué paper
-reclama cada plásmido**, y no se decide acá.
+# La procedencia de los constructos de la tabla de Mancipe
 
-## Mutante que una tiene y la otra no (2)
+**De referencias previas (8):**
 
-| # | qué | detalle |
-|---|---|---|
-| D5 | **A144I** | está en esta tabla y **no** en `mutations.csv` |
-| D6 | **A144V** | está en `mutations.csv` (fuente `petronikolou2018`) y **no** en esta tabla |
-
-Las dos pueden ser ciertas a la vez si son de papers distintos — Petronikolou hizo
-A144F y A144V, Mancipe hizo A144F y A144I — pero eso **no está verificado**, así que
-quedan las dos anotadas.
-
-## Mutante que el repo tiene y el paper no (1)
-
-| # | qué | detalle |
-|---|---|---|
-| D7 | **M405A** | ver §3. En `mutations.csv` y en `substrate_profiles.csv`, citando `mancipe2022`; no está en el paper |
-
-## Posición que falta en la tabla derivada (4)
-
-| # | qué | detalle |
-|---|---|---|
-| D8 | **L10** y **F374** | están en `cavities.csv` como `cavidad_publicada_nunca_medida`, y **no** en `key_positions.tsv`, que se deriva de `mutations.csv` y por eso sólo ve posiciones mutadas |
-| D9 | **H135** y **G141** | el bloque del motivo es H135, H136, D140, G141; **H135 y G141 no tienen fila en ninguna tabla curada** — sólo H136N y D140A, que son los que alguien mutó |
-
-## Bolsillo distinto (1)
-
-| # | qué | el repo dice | esta tabla dice |
-|---|---|---|---|
-| D10 | **N411** | `governs = sin_asignar`, porque ningún ensayo reportó sobre él (el mutante fue inactivo) | bolsillo `alcohol`, por la frase de residuos tapizantes |
-
-Las dos afirmaciones son sobre cosas distintas —qué sustrato se ensayó contra qué
-posición, y qué bolsillo tapiza según el texto— y por eso la diferencia se anota en
-vez de resolverse.
-
-## Cobertura de la tabla curada de cavidades (1)
-
-| # | detalle |
+| constructos | fuente |
 |---|---|
-| D11 | `cavities.csv` **no tiene bloque de acil-CoA para Ma1**: sus 17 filas son todas `bolsillo_alcohol`, y las cinco posiciones de acil-CoA (G25, Q27, T132, A144, A148) existen sólo en `mutations.csv` y en la columna `governs` de la tabla derivada |
+| A360F, A360I, A360V | `barney2013` + `barney2015` (*"see reference 27, 28"*) |
+| L356A, L356F, L356V | `barney2015` (*"see reference 28"*) |
+| M405F, M405W | `barney2015` (*"see reference 28"*) |
+
+**De Mancipe (20 nombres):** F11W, L14V, M21L, G25V, Q27F, T132F, A144F, A144I,
+A148I, F292M, A357V, A359I, L363F, L364F, V377L, I403A, I403F, I403L, L408F, N411V.
+
+**Y de Petronikolou, fuera de la tabla de Mancipe (1):** A144V.
+
+### La cuenta no cierra en 27, cierra en 28 — reportado y no resuelto
+
+8 + 20 = **28**, no 27. Contados los nombres uno por uno, sin duplicados: las ocho
+previas son ocho constructos distintos y la lista de Mancipe tiene **veinte**
+nombres distintos, no diecinueve. Así que o la tabla de plásmidos tiene 28
+constructos, o uno de esos veinte no está en ella. **Cuál de los dos no se puede
+decir sin la tabla de plásmidos a la vista, y no se adivina acá.**
+
+Para el contraste: `mutations.csv` tiene ahora **32 filas de Ma1**, que son esos 28
+más A144V, M405A y los dos del motivo que mutó Petronikolou (H136N, D140A).
+
+# La lista de diferencias, actualizada: 6 cerradas, 6 abiertas
+
+Ninguna de las cerradas se cerró eligiendo: se cerraron verificando contra los PDF
+—Mancipe 2022, Barney 2013 y Petronikolou & Nair 2018— o ensanchando el esquema
+para que las dos cosas quepan.
+
+## Cerradas (6)
+
+| # | qué era | cómo cerró |
+|---|---|---|
+| **D1** | L356A/F/V: el repo decía `mancipe2022` | **`barney2015`**, por el marcador *"see reference 28"* más la exclusión de `barney2013`, que está en disco y no menciona L356. Corregido en `mutations.csv`. |
+| **D2** | M405F/W: ídem | **`barney2015`**, mismo camino. Corregido en `mutations.csv`. |
+| **D3** | A360F/I/V: el repo decía `barney2013`, esta tabla decía `mancipe2022` | **El repo tenía razón y esta tabla estaba mal** (§2b). Queda `barney2013` + `barney2015`. |
+| **D4** | G25V: el repo decía `petronikolou2018`, esta tabla decía `mancipe2022` | **No era un error de nadie**: los dos papers lo reportan. El esquema ahora admite los dos. |
+| **D5** | A144I estaba en esta tabla y no en el repo | **Agregada a `mutations.csv`** como constructo de `mancipe2022`, sin magnitud, porque ninguna se reporta para ella. |
+| **D6** | A144V estaba en el repo y no en esta tabla | **No era un error del repo**: A144V es de Petronikolou y no aparece en Mancipe (cero menciones). A144F queda con los dos papers. |
+
+## Abiertas (6)
+
+| # | qué | estado |
+|---|---|---|
+| **D7** | **M405A** | **Alcance angostado, no cerrada** (§3): no está en `mancipe2022` ni en `barney2013`, los dos leídos; `barney2015` no está en disco, así que no se descarta. La fila sigue en `mutations.csv` y el perfil en `substrate_profiles.csv`, los dos citando `mancipe2022`. |
+| **D8** | **L10** y **F374** | Siguen en `cavities.csv` como `cavidad_publicada_nunca_medida` y fuera de `key_positions.tsv`, que se deriva de `mutations.csv` y por eso sólo ve posiciones mutadas. |
+| **D9** | **H135** y **G141** | El motivo es H135, H136, D140, G141 y **H135 y G141 no tienen fila en ninguna tabla curada**: sólo H136N y D140A, los que alguien mutó. |
+| **D10** | **N411** | `governs = sin_asignar` en el repo (el mutante fue inactivo y nunca se ensayó su especificidad) contra bolsillo `alcohol` acá, por la frase de residuos tapizantes. Son afirmaciones sobre cosas distintas. |
+| **D12** | **La tabla derivada quedó vieja** | `results/09_key_residues.tsv` y `data/derived/key_positions.tsv` llevan la atribución de una sola fuente que había antes: L356 y M405 como `mancipe2022`, A360 como `barney2013` solo, G25 y A144 como `petronikolou2018` solos. El `source_id` de esa tabla viene horneado en el archivo de 82 MB, así que **corregirlo es volver a correr `map-residues` sobre el alineamiento de 12.883 secuencias** — una corrida de pipeline, no una transcripción, y por eso no se hizo acá. |
+| **D11** | `cavities.csv` **sin bloque de acil-CoA para Ma1** | Sus 17 filas son todas `bolsillo_alcohol`; G25, Q27, T132, A144 y A148 existen sólo en `mutations.csv` y en la columna `governs` de la tabla derivada. |
 
 ## Lo que coincide
 
-Las 14 filas restantes coinciden en posición, residuo WT, bolsillo y mutantes:
+Las catorce filas restantes coinciden en posición, residuo WT, bolsillo y mutantes:
 F11, L14, M21, Q27, T132, A148, F292, A357, A359, L363, L364, V377, I403, L408,
 N411 (N411 sólo en el bolsillo, ver D10). **I403 ya estaba bien en el repo**, con
 residuo `I` y la discrepancia de "A403" anotada — §1 lo confirma por un camino

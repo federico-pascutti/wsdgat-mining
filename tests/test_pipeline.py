@@ -2356,32 +2356,110 @@ def test_position_403_is_isoleucine_and_not_alanine():
 
 
 def test_l356_and_m405_point_at_barney_and_not_at_mancipe():
-    """Mancipe's plasmid table marks both "see reference 28", which is a
-    THIRD Barney paper that sources.csv does not have -- not barney2012
-    (AEM 78) and not barney2013 (AEM 79). Citing them as mancipe2022 is
-    wrong, and the table says so rather than quietly keeping it."""
+    """Mancipe's plasmid table marks both "see reference 28", which is a THIRD
+    Barney paper -- not barney2012 (AEM 78) and not barney2013 (AEM 79).
+    Verified by exclusion on 2026-12-09: barney2013 is on disk and mentions
+    neither L356 nor M405, so reference 28 is the only candidate left. The
+    paper itself is NOT on disk, and its source row says so."""
     rows = _reference_rows()
     for pos in ("L356", "M405"):
         assert "barney2015" in rows[pos]["source"], rows[pos]
-    doc = _reference_positions()
-    assert "10.1007/s00253-015-6783-y" in doc
-    assert "99**:9675-9684" in doc
-    assert "TERCER paper de Barney" in doc
 
-    # The source does not exist yet, and that is the state being asserted:
-    # the day it is added, this test says so instead of silently passing.
-    known = {r["source_id"] for r in curated.load().sources}
-    assert "barney2015" not in known, \
-        ("barney2015 now exists in sources.csv, so the attribution of L356 "
-         "and M405 in mutations.csv can be corrected and difference D1/D2 "
-         "of docs/reference_positions.md can be closed")
-    # Meanwhile mutations.csv still attributes them to mancipe2022, which is
-    # exactly difference D1 and D2.
-    wrong = {r["mutation"] for r in curated.load().mutations
-             if r["position"] in ("356", "405")
-             and r["enzyme_id"] == "ma1_maquaeolei"
-             and r["source_id"] == "mancipe2022"}
-    assert wrong, "D1/D2 appear fixed; update the difference list"
+    data = curated.load()
+    src = {r["source_id"]: r for r in data.sources}
+    assert "barney2015" in src, "the source of L356 and M405 has to exist"
+    row = src["barney2015"]
+    assert row["doi"] == "10.1007/s00253-015-6783-y", row
+    assert "9675-9684" in row["journal"], row
+    assert "Ohlert" in row["authors"] and "Lijewski" in row["authors"], row
+    # It is a third Barney paper, not one of the two already there.
+    assert row["doi"] not in {src["barney2012"]["doi"],
+                              src["barney2013"]["doi"]}
+    # And the attribution rests on a marker plus metadata, not on a reading.
+    assert "NOT ON DISK" in row["notes"], row["notes"]
+
+    # Every construct of those two positions now cites it, and none cites
+    # mancipe2022, who re-assayed them but did not make them.
+    for r in data.mutations:
+        if r["enzyme_id"] == "ma1_maquaeolei" and r["position"] in ("356",):
+            assert curated.cited_sources(r) == ["barney2015"], r
+        if r["mutation"] in ("M405F", "M405W"):
+            assert curated.cited_sources(r) == ["barney2015"], r
+
+
+def test_a360_is_barneys_construct_and_the_correction_is_recorded():
+    """The one difference where the repository was right and the transcribed
+    table was wrong. Mancipe's plasmid table reads "see reference 27, 28" for
+    pWEMBa1-A360F/-A360I/-A360V and his text says the residue was identified
+    before the structure was solved, so the construct is Barney's. Reference
+    27 is barney2013, which is on disk and contains all three."""
+    row = _reference_rows()["A360"]
+    assert "barney2013" in row["source"] and "barney2015" in row["source"], row
+    assert "mancipe2022" not in row["source"], row
+    doc = _reference_positions()
+    assert "see reference 27, 28" in doc
+    assert "el repo tenía razón y esta tabla estaba mal" in doc
+
+    for r in curated.load().mutations:
+        if r["enzyme_id"] == "ma1_maquaeolei" and r["position"] == "360":
+            assert curated.cited_sources(r) == ["barney2013", "barney2015"], r
+            assert "CORRECTED" in r["notes"], r
+
+
+def test_a_construct_can_cite_more_than_one_paper():
+    """Two papers reporting the same construct is not an error of either: a
+    column that holds one source forces a choice that deletes a fact.
+    Petronikolou reported G25V and A144F, and Mancipe's plasmid table carries
+    both WITHOUT crediting him. The column holds both and neither is
+    chosen."""
+    data = curated.load()
+    muts = {r["mutation"]: r for r in data.mutations
+            if r["enzyme_id"] == "ma1_maquaeolei"}
+    for name in ("G25V", "A144F"):
+        cited = curated.cited_sources(muts[name])
+        assert set(cited) == {"petronikolou2018", "mancipe2022"}, (name, cited)
+
+    # A144V is Petronikolou's alone and A144I is Mancipe's alone: both were
+    # verified absent from the other paper, so neither row was ever wrong.
+    assert curated.cited_sources(muts["A144V"]) == ["petronikolou2018"]
+    assert curated.cited_sources(muts["A144I"]) == ["mancipe2022"]
+    # A144I arrives with no magnitude, because none is reported for it.
+    assert not muts["A144I"]["magnitude"], muts["A144I"]
+
+    # And the validator reads every element of the list, not just the first.
+    bad = dict(muts["G25V"], source_id="petronikolou2018;no_such_paper")
+    problems = curated.validate(curated.CuratedData(
+        sources=data.sources, enzymes=data.enzymes, activities=[],
+        mutations=[bad], profiles=[], conservation=data.conservation))
+    assert any("no_such_paper" in p for p in problems), problems
+    empty = dict(muts["G25V"], source_id="")
+    problems = curated.validate(curated.CuratedData(
+        sources=data.sources, enzymes=data.enzymes, activities=[],
+        mutations=[empty], profiles=[], conservation=data.conservation))
+    assert any("no source_id" in p for p in problems), problems
+
+
+def test_provenance_is_never_inferred_from_a_missing_marker():
+    """"No suffix means it is Mancipe's" is false in both directions of that
+    same plasmid table: it credits Barney in the alcohol pocket and does not
+    credit Petronikolou for G25V or A144F. The document says so, and the
+    arithmetic that does not close is reported rather than fixed."""
+    doc = _reference_positions()
+    assert "es FALSA" in doc
+    assert "La cuenta no cierra en 27, cierra en 28" in doc
+    # The eight constructs from previous references, and the twenty of
+    # Mancipe's own, are 28 names and not 27. Counted here so that the
+    # document and the test cannot drift apart.
+    previous = "A360F A360I A360V L356A L356F L356V M405F M405W".split()
+    mancipes = ("F11W L14V M21L G25V Q27F T132F A144F A144I A148I F292M "
+                "A357V A359I L363F L364F V377L I403A I403F I403L L408F "
+                "N411V").split()
+    assert len(previous) == 8 and len(mancipes) == 20
+    assert len(set(previous + mancipes)) == 28
+
+    known = {r["mutation"] for r in curated.load().mutations
+             if r["enzyme_id"] == "ma1_maquaeolei"}
+    assert set(previous + mancipes) <= known,         set(previous + mancipes) - known
 
 
 def test_m405a_is_recorded_as_a_discrepancy_and_not_as_a_mancipe_mutant():
