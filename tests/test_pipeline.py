@@ -1967,3 +1967,56 @@ def test_no_depth_cutoff_is_introduced_anywhere():
     for key in ("cavity_depth_median_a", "cavity_depth_max_a",
                 "cavity_n_interface_residues", "depth_percentile_in_cavity"):
         assert all(r[key] != "" for r in rows), key
+
+
+def test_the_plddt_proxy_is_reported_without_a_threshold_being_chosen():
+    """Whether pLDDT predicts which residues a crystal fails to resolve is
+    the test that decides if the trim needs a crystal at all -- and it is
+    exactly where a threshold would get invented. What the table carries is
+    a rank statistic that needs no threshold (AUC), the overlap in both
+    directions, and where a cut WOULD fall with the error it makes each
+    way. Choosing one is the project owner's decision."""
+    rows = _derived("plddt_vs_crystal.tsv")
+    assert rows
+    for r in rows:
+        assert 0.0 <= float(r["auc_no_threshold"]) <= 1.0, r
+        assert r["a_perfect_separator_exists"] in ("si", "no"), r
+        # Both error directions, always, so neither can hide.
+        missed = int(r["unresolved_missed_by_that_cut"])
+        caught = int(r["resolved_caught_by_that_cut"])
+        assert missed <= int(r["n_unresolved_in_crystal"]), r
+        assert caught <= int(r["n_resolved_in_crystal"]), r
+        # And the overlap stated from both sides.
+        assert r["unresolved_above_min_resolved"] != "", r
+        assert r["resolved_below_max_unresolved"] != "", r
+
+    # The five models of each comparison, never one: a model that wins on
+    # global pLDDT is close to a coin toss.
+    for key in {(r["reference_enzyme"], r["crystal"]) for r in rows}:
+        ranks = sorted(r["rank"] for r in rows
+                       if (r["reference_enzyme"], r["crystal"]) == key)
+        assert ranks == ["001", "002", "003", "004", "005"], key
+
+    # No pLDDT cut has been adopted anywhere, and that is the whole point.
+    table = {r["nombre"].lower(): r for r in curated.load_parameters()}
+    assert not [n for n in table if "plddt" in n], sorted(table)[:0] or [
+        n for n in table if "plddt" in n]
+
+
+def test_the_unresolved_residue_sets_are_the_pre_registered_ones():
+    """The sets were named in writing before the truncation ran. Reading
+    them back off a structure file would let a later change to that file
+    move the test silently, which is the opposite of pre-registering it."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "plddt_vs_crystal", _models_dir() / "plddt_vs_crystal.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sizes = {k: len(mod.expand(v)) for k, v in mod.MISSING.items()}
+    assert sizes == {("ma1_maquaeolei", "6CHJ_A"): 59,
+                     ("ma1_maquaeolei", "6CHJ_B"): 44,
+                     ("atfa_abaylyi", "7NXG_A"): 73}, sizes
+    # 7NXG's five expression-tag residues (-4 to 0) are in neither the
+    # protein nor the model, so they are not part of any set.
+    assert min(mod.expand(mod.MISSING[("atfa_abaylyi", "7NXG_A")])) >= 1

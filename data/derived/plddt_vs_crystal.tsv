@@ -1,0 +1,16 @@
+reference_enzyme	crystal	model	rank	n_unresolved_in_crystal	n_resolved_in_crystal	unresolved_plddt_median	unresolved_plddt_min	unresolved_plddt_max	resolved_plddt_median	resolved_plddt_min	resolved_plddt_max	unresolved_above_min_resolved	resolved_below_max_unresolved	auc_no_threshold	a_perfect_separator_exists	best_cut_would_fall_at	unresolved_missed_by_that_cut	resolved_caught_by_that_cut
+ma1_maquaeolei	6CHJ_A	Ma1_Relaxed_1_3d676_0_unrelaxed_rank_001_alphafold2_ptm_model_3_seed_000	001	59	396	65.2	37.4	87.9	94.3	57.1	98.6	33	73	0.966	no	74.8	19	9
+ma1_maquaeolei	6CHJ_A	Ma1_Relaxed_1_3d676_0_unrelaxed_rank_002_alphafold2_ptm_model_5_seed_000	002	59	396	58.0	33.2	85.4	94.7	53.7	98.8	33	58	0.980	no	68.8	11	6
+ma1_maquaeolei	6CHJ_A	Ma1_Relaxed_1_3d676_0_unrelaxed_rank_003_alphafold2_ptm_model_4_seed_000	003	59	396	45.4	29.3	84.2	94.8	40.8	98.7	33	55	0.971	no	47.4	27	3
+ma1_maquaeolei	6CHJ_A	Ma1_Relaxed_1_3d676_0_unrelaxed_rank_004_alphafold2_ptm_model_1_seed_000	004	59	396	47.4	26.5	86.5	93.8	44.6	98.4	34	83	0.976	no	68.6	10	6
+ma1_maquaeolei	6CHJ_A	Ma1_Relaxed_1_3d676_0_unrelaxed_rank_005_alphafold2_ptm_model_2_seed_000	005	59	396	41.1	29.0	85.4	93.7	42.9	98.6	24	78	0.975	no	49.7	18	2
+ma1_maquaeolei	6CHJ_B	Ma1_Relaxed_1_3d676_0_unrelaxed_rank_001_alphafold2_ptm_model_3_seed_000	001	44	411	57.9	37.4	81.2	94.1	50.6	98.6	31	37	0.976	no	67.0	17	6
+ma1_maquaeolei	6CHJ_B	Ma1_Relaxed_1_3d676_0_unrelaxed_rank_002_alphafold2_ptm_model_5_seed_000	002	44	411	52.0	33.2	73.1	94.3	50.0	98.8	24	18	0.990	no	68.8	2	12
+ma1_maquaeolei	6CHJ_B	Ma1_Relaxed_1_3d676_0_unrelaxed_rank_003_alphafold2_ptm_model_4_seed_000	003	44	411	43.3	29.3	76.7	94.4	32.6	98.7	34	27	0.973	no	47.4	18	9
+ma1_maquaeolei	6CHJ_B	Ma1_Relaxed_1_3d676_0_unrelaxed_rank_004_alphafold2_ptm_model_1_seed_000	004	44	411	44.1	26.5	72.1	93.6	36.5	98.4	30	20	0.992	no	59.6	7	6
+ma1_maquaeolei	6CHJ_B	Ma1_Relaxed_1_3d676_0_unrelaxed_rank_005_alphafold2_ptm_model_2_seed_000	005	44	411	39.3	29.0	69.4	93.5	31.2	98.6	41	28	0.985	no	52.2	8	9
+atfa_abaylyi	7NXG_A	AtfA_Relaxed_1_3aaef_unrelaxed_rank_001_alphafold2_ptm_model_4_seed_000	001	73	385	74.1	38.6	89.4	94.6	35.6	98.7	73	96	0.952	no	77.8	22	16
+atfa_abaylyi	7NXG_A	AtfA_Relaxed_1_3aaef_unrelaxed_rank_002_alphafold2_ptm_model_5_seed_000	002	73	385	66.0	41.6	88.6	94.9	41.6	98.8	73	97	0.943	no	64.8	38	6
+atfa_abaylyi	7NXG_A	AtfA_Relaxed_1_3aaef_unrelaxed_rank_003_alphafold2_ptm_model_3_seed_000	003	73	385	63.3	37.6	89.7	94.1	38.8	98.6	72	107	0.959	no	76.6	17	20
+atfa_abaylyi	7NXG_A	AtfA_Relaxed_1_3aaef_unrelaxed_rank_004_alphafold2_ptm_model_1_seed_000	004	73	385	73.7	37.0	87.8	92.9	36.6	98.5	73	110	0.925	no	61.0	40	6
+atfa_abaylyi	7NXG_A	AtfA_Relaxed_1_3aaef_unrelaxed_rank_005_alphafold2_ptm_model_2_seed_000	005	73	385	66.5	32.9	84.4	93.4	32.7	98.6	73	75	0.960	no	72.0	22	16

@@ -25,6 +25,12 @@ No es una limitación del control de validación, es un problema del producto. E
 
 **El dato que lo confirma, y es el que no deja escaparse por la tangente:** **D140 y F292 tapizan la cavidad grande en los modelos y NO tapizan ninguna en el cristal.** O sea que **la cavidad del modelo incluye espacio que el cristal no tiene**. No es que el modelo encuentre más detalle: encuentra volumen que no está.
 
+**Pero hay que matizarlo con un número, porque el filtro de cavidad SÍ sirve: es grueso.** La cavidad grande tiene **65 a 112 residuos de interfaz sobre 455** en los modelos completos (14 a 25 %) y **31 a 67 sobre 396** en los truncados (8 a 17 %); en los cristales, 53 de 396 en 6CHJ A, 26 de 411 en 6CHJ B y 59 de 390 en 7NXG. O sea que **descarta entre el 75 y el 92 % de la proteína**. Eso no es nada: pasar de 455 posiciones a un centenar es trabajo hecho. Lo que no hace es separar C1 de C2, y no se le puede pedir — **la pertenencia discrimina grueso y la profundidad es lo que discrimina adentro.** La frase de arriba vale para la tabla final, no para el filtro.
+
+**Y la cavidad única está publicada, por el propio grupo, así que no es un fallo de este pipeline.** El manuscrito de Galván *et al.* (en el disco del dueño del proyecto, `Manuscript WS-DGAT VG 191126.docx`, sin DOI y todavía sin `source_id`) dice **"near the detected cavity of the model"**, en singular, y sobre las posiciones conservadas en WS dice que están **"surrounding the predicted cavity, encompassing both the acyl-CoA and the fatty alcohol binding pockets (Mancipe et al. 2022)"**. Dos precisiones que importan y que no estaban en el planteo: **esa cavidad es la de un MODELO** (AlphaFold 3), no la de un cristal, y la frase del "encompassing both" es sobre las cuatro posiciones conservadas en WS, no sobre las seis de bifuncionales. **Que la cavidad publicada sea de un modelo encaja exactamente con lo medido acá**: un modelo está completo, no le falta pared, y entonces fusiona — es el régimen donde medimos 2,8 a 6,1 veces el volumen del cristal. No lo debilita: lo explica.
+
+**Y define qué tiene que resolver este pipeline y qué no.** Ese trabajo **no le pidió a la cavidad que discriminara**: las posiciones salieron de un análisis de Evolutionary Trace sobre alineamiento estructural y la cavidad dio contexto espacial. Acá se le está pidiendo más, y de ahí sale el riesgo del entregable.
+
 Las dos cosas que se hacen al respecto, y ninguna es un umbral elegido a dedo: medir cuánto de ese volumen es pared que al cristal le falta (la truncación del modelo) y buscar una variable que sí separe posiciones dentro de una misma cavidad (la profundidad). Las dos están más abajo.
 
 **La política de hidrógenos, cerrada:** se quitan de **todas** las estructuras, cristales y modelos, antes de cualquier detección de cavidades. 6CHJ no tiene ninguno, así que quitar es el único tratamiento que no obliga a modelar hidrógenos en algún lado. En un modelo *relaxed* el orden es relajar primero y quitar después: son dos pasos independientes y no se mezclan. Queda anotado como desviación deliberada de «tal como se depositó», y `run_pykvfinder.py` **se niega a correr** sobre un archivo que todavía los tenga.
@@ -849,6 +855,49 @@ Los cinco modelos de cada proteína, truncados a los residuos que resuelve cada 
 **En los modelos truncados vuelve el orden del cristal.** El grupo del acil-CoA queda en percentil **77 a 91 en los cinco**, el del alcohol entre 0 y 40, y no hay solapamiento en 3 de 5 (los otros 2 quedan con una sola posición de alcohol o ninguna, así que no hay con qué comparar). **La truncación recupera el volumen y el orden de profundidad a la vez**, que son dos lecturas independientes apuntando a lo mismo.
 
 **Lo que esto deja decidido y lo que no.** Queda que la profundidad **no** sirve como criterio para encontrar posiciones con evidencia, y que **sí** distingue bolsillo de alcohol de bolsillo de acil-CoA dentro de una cavidad fusionada, en el cristal abierto y en los modelos truncados. Lo que no queda resuelto es el único camino que el entregable necesita: **en un modelo completo, que es todo lo que hay para una secuencia nueva, el orden no se sostiene.** Ninguna de las salidas posibles de ahí es una decisión de este documento.
+
+### ¿El pLDDT es proxy de "el cristal no resolvería esto"? Corrido el 2026-12-09: **ordena casi perfecto y no corta limpio**
+
+El razonamiento que lo motiva: el cristal no resuelve esos residuos porque están **desordenados**, y AlphaFold predice desorden como pLDDT bajo. Si los residuos que el cristal no resuelve son los de pLDDT más bajo, **el recorte deja de necesitar cristal** y el entregable vuelve a ser posible para una secuencia nueva. Los datos ya estaban: el pLDDT por residuo está en la columna B-factor, que la truncación preserva byte a byte justamente para esto.
+
+El estadístico principal **no usa ningún umbral**: el AUC es la probabilidad de que un residuo que el cristal no resuelve tenga pLDDT más bajo que uno que sí resuelve, empates como medio. 0,5 es no saber nada, 1,0 es separación perfecta.
+
+| comparación | no resueltos: mediana (rango) | resueltos: mediana (rango) | AUC (5 modelos) | ¿corte perfecto? |
+|---|---|---|---|---|
+| Ma1 vs 6CHJ **A** (59 contra 396) | 41,1 a 65,2 (26,5-87,9) | 93,7 a 94,8 (40,8-98,8) | **0,966 - 0,980** | no, en ninguno |
+| Ma1 vs 6CHJ **B** (44 contra 411) | 39,3 a 57,9 (26,5-81,2) | 93,5 a 94,4 (31,2-98,8) | **0,973 - 0,992** | no, en ninguno |
+| AtfA vs 7NXG (73 contra 385) | 63,3 a 74,1 (32,9-89,7) | 92,9 a 94,9 (32,7-98,8) | **0,925 - 0,960** | no, en ninguno |
+
+**Ninguna de las dos lecturas pre-registradas se dio pura, y hay que decirlo así.** No es la lectura 1 —no existe ningún valor que separe los dos grupos sin error en ninguno de los quince modelos— y no es la lectura 2 —las distribuciones no se solapan en el sentido que mataría la idea, están **fuertemente ordenadas**: medianas de 39-74 contra 93-95, un hueco de 20 a 55 puntos, con AUC de 0,93 a 0,99. **Lo que hay es un orden casi perfecto y colas que se tocan.**
+
+Dónde está el solapamiento, en los dos sentidos, porque ninguno se esconde: entre 24 y 41 de los 44-59 no resueltos de Ma1 están por encima del *mínimo* de los resueltos (que baja a 31-57, o sea que el grupo resuelto tiene su propia cola baja), y entre 18 y 83 de los ~400 resueltos están por debajo del *máximo* de los no resueltos (81-88). En AtfA es más extremo: **los 73 no resueltos están todos por encima del mínimo resuelto**, porque ese mínimo es 32,7.
+
+**El corte, que no elijo: existe, con error, y se mueve.** El que menos residuos coloca mal en cada modelo cae en **47,4 a 74,8** para Ma1 contra 6CHJ A — **27 puntos de corrimiento entre modelos de la misma proteína**, que es un resultado sobre el pLDDT como criterio y no un detalle. En el mejor caso (Ma1 rank_002 contra 6CHJ B) un corte en 68,8 deja afuera **2 de 44** no resueltos y arrastra **12 de 411** resueltos; en el peor (Ma1 rank_003 contra 6CHJ A) uno en 47,4 deja afuera **27 de 59** y arrastra solo 3. **Los dos errores no se pueden minimizar a la vez y la elección entre ellos es una decisión, no un cálculo.**
+
+**El bonus: NO explica lo de AtfA.** La hipótesis era que el pLDDT separara en Ma1 y no en AtfA, y por eso una diera lectura 1 y la otra lectura 2 en la truncación. **No es así: AtfA separa casi igual de bien** (AUC 0,925-0,960 contra 0,966-0,992 de Ma1). Así que el pLDDT identifica bien los residuos que 7NXG no resuelve **y la cavidad del modelo de AtfA igual no se drena al quitarlos.** La causa de la lectura 2 de AtfA sigue sin identificar, y ahora con una explicación menos.
+
+**La medición que seguiría, y que depende de una decisión que no es mía:** recortar los modelos por un corte de pLDDT en vez de por el cristal, y preguntar si la cavidad resultante es la misma que da el recorte por cristal. Eso ya necesita **un** corte, con su error en las dos direcciones, y los tres números están arriba para elegirlo. `data/derived/plddt_vs_crystal.tsv` tiene las quince filas completas.
+
+### Las diez posiciones del Evolutionary Trace de Galván *et al.*: medidas, no cargadas
+
+El análisis rvET de ese manuscrito identificó diez posiciones, y **ninguna fue mutada ni ensayada por nadie**: salen de comparar puntajes de conservación entre alineamientos estructurales de bifuncionales y de WS, con un corte del propio trabajo de 2,5 veces de diferencia en rvET. Seis son más conservadas en **bifuncionales** —en AbWSD1: **Arg234, Pro379, Ser291, Pro395, Arg107, Glu15**; las mismas en la enzima 150478: Arg252, Pro404, Ser309, Pro420, Arg114, Glu15— y cuatro más conservadas en **WS**, en numeración de la enzima 144528: **Leu270, Asp77, Arg116, Gly310**. Dato del propio trabajo que hay que arrastrar: con modelos de **ESMFold2** las primeras cinco se repiten y **Glu15 cae por debajo del corte (2,01)**, así que Glu15 depende del predictor.
+
+**No están cargadas todavía**, porque necesitan un nivel de evidencia propio y distinto —no son `medida_en_laboratorio` ni `candidata_estructural_nunca_medida`, que es para las que propone este pipeline— y porque `sources.csv` exige un DOI por fuente y el manuscrito no tiene. Las dos cosas son decisiones del dueño del proyecto.
+
+**Lo que sí se midió, que sale gratis: AbWSD1 es WP_004922247, que es Q8GGG1, que es 7NXG.** Las seis posiciones traen en 7NXG exactamente el residuo que el manuscrito declara —E15, R107, R234, S291, P379, P395, las seis— así que **la numeración queda verificada** antes de leer cualquier otra cosa.
+
+| posición | 7NXG (cristal cerrado) | los cinco modelos de AtfA |
+|---|---|---|
+| **Glu15** | no tapiza ninguna cavidad | ninguna, en los cinco |
+| **Arg107** | no tapiza ninguna cavidad | ninguna, en los cinco |
+| **Arg234** | solo cavidades chicas (77,3 y 41,0 Å³) | solo chicas (34-122 Å³), en los cinco |
+| **Ser291** | no tapiza ninguna cavidad | **la cavidad grande en los cinco**, superficial (0,0-1,2 Å, percentil 0-35) |
+| **Pro379** | la grande (C4, 907,6 Å³), profundidad **0,00 Å**, percentil 0 | la grande en 2 de 5; cavidades de 22-57 Å³ en los otros 3 |
+| **Pro395** | la grande, profundidad **8,67 Å**, percentil **53** | **la grande en los cinco**, 7,91-10,24 Å, percentil **81-89** |
+
+**El grupo de referencia del mismo objeto, que es lo que hace legible la columna de profundidad:** de los veinte residuos C4 publicados por vollheyde2022, los dieciocho que tapizan KAG tienen profundidad mediana **0,99 Å** (rango 0,00-8,25) y percentil mediano **8,5** — o sea que **el C4 publicado es la parte superficial de KAG**, y la cavidad de 907,6 Å³ se extiende a una zona honda cuya pared no está en esa lista. **Pro395, con 8,67 Å, es más profunda que los dieciocho**: está en la continuación honda de la cavidad, más allá de la pared que el paper describe. Eso es información nueva sobre su propio resultado.
+
+**Y lo que esto NO hace, que es lo que se esperaba de él.** No se puede traducir percentil de profundidad a "qué sitio gobierna", porque **el eje alcohol/acil-CoA se midió en Ma1 (6CHJ cadena A) y en AtfA no existe**: AtfA tiene dos posiciones con evidencia publicada, V139 y G355, y ninguna está asignada a un sustrato. Ponerlas en el eje de Ma1 exigiría equiparar posiciones de AtfA con posiciones de Ma1, que es precisamente lo que quedó refutado para A360/G355. **Tampoco verifica el "near the detected cavity" del manuscrito**, por dos razones: "near" no es "tapiza", y la cavidad del manuscrito es la de un modelo de AbWSD1 mientras 7NXG es el cristal **cerrado**, donde el bolsillo del alcohol está ausente. Que Glu15 y Arg107 no tapicen nada en seis objetos es compatible con estar cerca; "cerca" no se midió y necesitaría una distancia elegida.
 
 ### Lo que falta para que haya una tabla por secuencia
 
