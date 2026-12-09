@@ -730,6 +730,52 @@ El PDF del paper está en el disco del proyecto, así que el texto dejó de ser 
 
 **Y la lista de acil-CoA quedó verificada sin cambios:** *"…that G25, Q27, T132, A144, and A148 constitute residues lining the binding pocket for fatty acyl-CoAs"* — son las cinco que ya estaban.
 
+### Los modelos de ColabFold, y el piso de ruido medido ANTES de comparar con nada
+
+Dos corridas de ColabFold 1.6.3 (commit `eb061aa`), AlphaFold 2, descomprimidas en `results/models/ma1_maquaeolei/` y `results/models/atfa_abaylyi/`. **Identificadas por secuencia y no por el nombre de la carpeta**: la consulta de Ma1 es idéntica carácter por carácter a A1TX06 (455 aa) y la de AtfA a Q8GGG1 (458 aa).
+
+**Los dos `config.json` son idénticos byte a byte**, que es lo que pedía la regla de parámetros iguales para todas, y el único ajuste que se eligió en vez de heredar es **`num_relax = 1`**: el notebook en ese commit trae 0. Lo verifiqué bajando `AlphaFold2.ipynb` **en el commit exacto de la corrida**, no en el notebook de hoy, así que las trece filas `COLABFOLD_*` de `parameters.csv` dicen cuáles son defaults y cuáles no sin atribuirle a nadie una decisión que no tomó.
+
+**`recycle_early_stop_tolerance` está en el archivo y vale `0.0`.** El notebook trae `"auto"`, y `config.json` registra que auto resolvió a 0.0 para estos monómeros. La consecuencia la confirma el log: los diez modelos reportan *"took ~200 s (3 recycles)"* con tolerancias por reciclado de 0,131 a 3,49, todas por encima de 0,0. **Ningún modelo cortó temprano y los tres reciclados corrieron siempre**, así que no quedó a suerte si dos corridas de la misma secuencia hacen lo mismo.
+
+**Y los modelos no están en git**, porque un PDB lleva la secuencia dentro y `results*/` está en `.gitignore`. El registro queda en dos archivos chicos commiteados: `data/derived/models_manifest.tsv` (sha256 de los 32 archivos que el pipeline lee, 8 KB) y `data/derived/models_config.json` (los dos config completos, 4 KB). **Un hash no es dato de secuencia, que es lo que lo hace commiteable.**
+
+#### El piso de ruido: los cinco modelos, no el rank_001
+
+El rank_001 es casi un volado — los cinco caben en cuatro puntos de pLDDT y **ganó un modelo distinto en cada proteína** (Ma1 el `model_3`, AtfA el `model_4`). Así que corrí los **cinco** con los mismos defaults de pyKVFinder.
+
+**Se usan los cinco unrelaxed**, y la razón va en el registro: con `num_relax = 1` ColabFold relajó el rank_001 y nada más, así que los cinco unrelaxed son los cinco que existen y usarlos deja **a los cinco medidos igual**. Mezclar un relaxed con cuatro unrelaxed metería la relajación adentro del ruido contra el que hay que medirla.
+
+| | Ma1 | AtfA |
+|---|---|---|
+| cavidades | **19 a 28** | **21 a 28** |
+| la más grande | **1.348,5 a 2.897,9 Å³** (factor 2,15) | **974,8 a 2.588,3 Å³** (factor 2,66) |
+| posiciones que tapizan en 5/5 | 19 de 22 | 1 de 2 |
+| en 4/5 | L356, A357, A359 | G355 |
+| en 0/5 | ninguna | ninguna |
+
+**Y acá está el resultado que importa: a nivel de posición el test está saturado y no discrimina nada.** En los modelos **todas** las posiciones de bolsillo tapizan **una sola cavidad enorme**, y 19 de 22 lo hacen en los cinco modelos — **incluidas D140 y F292, que no tapizan ninguna cavidad en el cristal.** Un test que da 5/5 para casi todo no puede distinguir un modelo bueno de uno malo, así que tampoco puede validar ninguno.
+
+**A357 es la excepción informativa**: tapiza en 4 de 5, pero la cavidad que tapiza mide 28, 22, 294 y 2.898 Å³ según el modelo. O sea que **está en la cavidad grande en 1 de 5**. "Tapiza una cavidad" y "tapiza *la* cavidad" son dos preguntas distintas y esta posición las separa.
+
+#### La escala, que es para lo que servía el piso
+
+| | volumen de la cavidad más grande |
+|---|---|
+| 6CHJ cadena A (cristal) | 476,9 Å³ |
+| 6CHJ cadena B (cristal) | 434,4 Å³ |
+| los cinco modelos de Ma1 | 1.348,5 a 2.897,9 Å³ |
+
+El modelo da entre **2,8 y 6,1 veces** el volumen del cristal. La dispersión entre modelos es **2,15 veces**. **Son el mismo orden de magnitud**, así que la diferencia modelo-cristal apenas supera el ruido entre modelos: al extremo bajo es 1,3 veces el ruido. **La comparación de volumen tampoco discrimina mucho**, y eso no se sabía antes de medir el piso.
+
+**Y hay un confundido conocido que apunta en esa dirección:** el cristal **no resuelve** 169-198, 217-225, 296-308 ni 341-348, y una pared que falta drena la cavidad al solvente — ya está medido que la cavidad de 434 Å³ de la cadena B desaparece al quitarle G191-G198. Los modelos están completos. **La medición que separaría "el modelo infla el bolsillo" de "al cristal le falta pared" es truncar el modelo al conjunto de residuos que el cristal resuelve y volver a medir**, exactamente el mismo test que se corrió entre las dos cadenas. No está hecha.
+
+#### pLDDT por residuo en las posiciones, sin umbral
+
+En `data/derived/model_cavity_noise.tsv`, con mínimo, máximo y media sobre los cinco. Va de **69,6** (AtfA V139) a **98,1** (Ma1 Q27); entre las de Ma1, D140 es la más baja con 73,5 de media y A144 le sigue con 80,8. **No hay umbral de pLDDT en ninguna parte y nada se descarta por confianza**, que es lo que pide la regla; el número se reporta y se sigue.
+
+**Tres de las 27 posiciones no tienen fila**, y es porque son de Ma2 (D145, H140, H141) y Ma2 no se predijo. Son 24 filas, no 27.
+
 ### Lo que falta para que haya una tabla por secuencia
 
 El mapeo necesita estructuras predichas, y **en esta máquina no se pueden predecir**: no hay GPU, y ColabFold corre en Colab. ESMFold tampoco entra — los pesos son del orden de los GB y la máquina tiene 7,43 GB de RAM en un solo módulo. Así que los pasos (a) y (c) del pipeline de mapeo esperan una decisión de cómputo, y los dos controles de arriba se corrieron sobre los cristales, que es donde se podían correr.

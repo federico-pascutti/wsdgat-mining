@@ -42,3 +42,7 @@ position stale and nothing said so. `control_published_cavities.py` now
 cross-checks itself against this file and refuses to run when the two
 disagree on a position's `governs` or `effect`, which is the check that would
 have caught it.
+
+| `models_manifest.tsv` | sha256, size and role of every file of the two ColabFold runs that the pipeline reads: the ten unrelaxed models, the two relaxed ones, the ten score JSONs, both `config.json`, both logs and both query CSVs. The models themselves are 66 MB under `results/` and `.gitignore` excludes them, because a PDB carries the sequence — so this is the only versioned record that the file on disk is the file the numbers came from. A hash is not sequence data. | `scripts/models/manifest.py` |
+| `models_config.json` | Both ColabFold `config.json` verbatim, plus `identical_across_proteins`, which asserts in the file itself what the instruction required: every sequence predicted with the same settings. | `scripts/models/manifest.py` |
+| `model_cavity_noise.tsv` | The noise floor. One row per literature position per protein (24, not 27: Ma2 was not predicted), saying in how many of the five models it lines a cavity, the volume of the largest cavity it lines in each, and its per-residue pLDDT as min / max / mean over the five. **There is no pLDDT threshold**: the number is reported and nothing is dropped by it. | `scripts/models/noise_floor.py` |

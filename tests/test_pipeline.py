@@ -1719,3 +1719,133 @@ def test_the_truncation_test_keeps_its_columns_apart():
     # And it is the INPUT that is truncated: no parameter moves.
     runner = (_cavities_dir() / "run_pykvfinder.py").read_text()
     assert "check_defaults" in runner
+
+
+# ------------------------------------------------- the predicted models
+
+def _models_dir():
+    from pathlib import Path
+    return Path(__file__).resolve().parents[1] / "scripts" / "models"
+
+
+def test_the_noise_floor_is_measured_on_all_five_models_not_on_rank_001():
+    """ColabFold ranks by GLOBAL mean pLDDT and the five models sit inside
+    four points of it, with a different model winning in each of the two
+    proteins -- so rank_001 is close to a coin toss. Measuring only rank_001
+    would measure that toss, and "the model reproduces the crystal" would
+    have no scale: if the five differ from each other as much as one differs
+    from the crystal, the comparison measures nothing."""
+    rows = _derived("model_cavity_noise.tsv")
+    assert rows
+    for r in rows:
+        ranks = [x.split(":")[0] for x in
+                 r["largest_cavity_per_rank_a3"].split(";")]
+        assert ranks == ["001", "002", "003", "004", "005"], r
+        assert 0 <= int(r["lines_a_cavity_in_n_of_5"]) <= 5, r
+        # The numbering of a prediction has to be the numbering of the
+        # papers, or every position in this table points somewhere else.
+        assert r["residue_matches_table"] == "si", r
+
+    script = (_models_dir() / "noise_floor.py").read_text()
+    # The five UNRELAXED ones, and the reason has to be on the record:
+    # num_relax was 1, so only rank_001 was relaxed, and mixing one relaxed
+    # model with four unrelaxed ones would put the relaxation inside the
+    # spread it is meant to be measured against.
+    assert "unrelaxed" in script and "num_relax was 1" in script
+    # One seed, no dropout: this is model-to-model variation between five
+    # networks and NOT the sampling noise of one network.
+    assert "not the sampling noise" in script.lower()
+
+
+def test_no_plddt_threshold_exists_anywhere():
+    """pLDDT is reported per residue and nothing is discarded by it. A
+    confidence cutoff would be a criterion deciding what enters the
+    analysis, and this project does not invent those."""
+    rows = _derived("model_cavity_noise.tsv")
+    # The table keeps its low-confidence rows: the lowest here is in the 60s.
+    assert min(float(r["plddt_min"]) for r in rows) < 75, \
+        "no low-confidence position survived, which suggests one was filtered"
+    assert len(rows) == 24, len(rows)
+
+    table = {r["nombre"].lower() for r in curated.load_parameters()}
+    assert not [n for n in table
+                if "plddt" in n and ("min" in n or "cut" in n
+                                     or "threshold" in n or "umbral" in n)]
+    script = (_models_dir() / "noise_floor.py").read_text()
+    assert "NO pLDDT THRESHOLD EXISTS" in script
+
+
+def test_the_models_are_recorded_by_hash_because_they_are_not_in_git():
+    """The ColabFold results are 66 MB and live under results/, which
+    .gitignore excludes -- deliberately, because a PDB carries the sequence
+    and this repository never commits sequence data. So the files everything
+    downstream rests on are not versioned, and a committed manifest of
+    sha256 plus the two configs verbatim is what keeps the record. A hash is
+    not sequence data, which is what makes it committable."""
+    import json
+    from pathlib import Path
+
+    rows = _derived("models_manifest.tsv")
+    assert rows
+    for r in rows:
+        assert len(r["sha256"]) == 64, r
+        assert int(r["bytes"]) >= 0
+        assert r["role"], r
+    kinds = {k for r in rows for k in
+             ("relaxed", "unrelaxed", "scores", "config") if k in r["file"]}
+    assert kinds == {"relaxed", "unrelaxed", "scores", "config"}, kinds
+
+    # A file name is NEVER normalised: it states the rank and which of the
+    # five models won, and a different model won in each protein.
+    import re
+    models_won = set()
+    for r in rows:
+        if "_relaxed_rank_001_" in r["file"]:
+            models_won.add(re.search(r"model_(\d+)", r["file"]).group(1))
+    assert len(models_won) == 2, \
+        f"the same model won in both proteins ({models_won}): check the files"
+
+    path = (Path(__file__).resolve().parents[1] / "data" / "derived"
+            / "models_config.json")
+    cfg = json.loads(path.read_text())
+    # The user's instruction was identical parameters for every sequence, so
+    # whether they are identical is asserted in the file, not in a sentence.
+    assert cfg["identical_across_proteins"] is True
+    for one in cfg["configs"].values():
+        assert one["num_relax"] == 1 and one["use_templates"] is False
+        # The setting that decides whether two runs of one sequence agree.
+        assert one["recycle_early_stop_tolerance"] == 0.0
+        assert one["num_recycles"] == 3 and one["num_models"] == 5
+
+
+def test_every_colabfold_setting_in_the_table_matches_the_run():
+    """A parameters row that disagrees with the config.json of the run it
+    describes is a false statement about which numbers produced the
+    models."""
+    import json
+    from pathlib import Path
+
+    path = (Path(__file__).resolve().parents[1] / "data" / "derived"
+            / "models_config.json")
+    cfg = next(iter(json.loads(path.read_text())["configs"].values()))
+    rows = {r["nombre"]: r for r in curated.load_parameters()
+            if r["nombre"].startswith("COLABFOLD_")}
+    assert rows
+    for name, key in (("num_relax", "num_relax"),
+                      ("num_models", "num_models"),
+                      ("num_recycles", "num_recycles"),
+                      ("recycle_early_stop_tolerance",
+                       "recycle_early_stop_tolerance"),
+                      ("model_type", "model_type"),
+                      ("msa_mode", "msa_mode"),
+                      ("pair_mode", "pair_mode"),
+                      ("num_seeds", "num_seeds"),
+                      ("use_dropout", "use_dropout"),
+                      ("rank_by", "rank_by")):
+        row = rows[f"COLABFOLD_{name}"]
+        assert row["valor"] == str(cfg[key]), (name, row["valor"], cfg[key])
+        assert row["referencia"].strip(), name
+    # num_relax = 1 is the ONE setting that was chosen rather than inherited:
+    # the notebook at that commit ships 0.
+    assert rows["COLABFOLD_num_relax"]["procedencia"] == "usuario"
+    assert rows["COLABFOLD_template_mode"]["procedencia"] == "usuario"
