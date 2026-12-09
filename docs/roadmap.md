@@ -409,7 +409,98 @@ Ninguno se acerca a los 5 GB; hay 92 GB libres.
 
 **Instalado y verificado el 2026-12-08**: openjdk 8 (`1.8.0_514`) en el env `wsdgat`, y el paquete de CAVER 3.0.3 descargado y extraído — trae `caver/caver.jar` más sus jars de `lib/`, 1.160 entradas, ninguna ruta peligrosa. **PyMOL sigue haciendo falta, pero para otra cosa**: correr `super`/`align` sobre las mismas cadenas y compararse de verdad contra el 1,9 Å publicado.
 
-**Y una advertencia sobre la procedencia de los ocho parámetros, antes de cargarlos como `literatura`.** El config de ejemplo que trae CAVER ya contiene `probe_radius 0.9` y `number_of_approximating_balls 12`, que son dos de los ocho valores "publicados". Si son **defaults de CAVER**, su procedencia es `default_de_la_herramienta` y no `literatura`, y atribuirle a vollheyde2022 una decisión que no tomó sería inventar provenencia. Hay que verificarlo contra el manual, no deducirlo de que aparezcan en un ejemplo. Las claves que sí corresponden a lo publicado son `probe_radius`, `clustering_threshold`, `number_of_approximating_balls` y `starting_point_atom`; **`shell_depth`, `shell_radius` y el filtro de `input_atoms` no están en el config de ejemplo**, así que hay que confirmar cómo se escriben antes de correr.
+#### Cuatro de los siete parámetros son defaults de CAVER, no decisiones de vollheyde2022
+
+Verificado contra el manual el 2026-12-09, y es la diferencia entre citar un protocolo y atribuirle decisiones a quien no las tomó. Las siete filas están en `data/parameters.csv`:
+
+| parámetro | valor | procedencia |
+|---|---|---|
+| `probe_radius` | 0,9 | `default_de_la_herramienta` |
+| `shell_depth` | 4 | `default_de_la_herramienta` |
+| `clustering_threshold` | 3,5 | `default_de_la_herramienta` |
+| `number_of_approximating_balls` | 12 | `default_de_la_herramienta` |
+| **`shell_radius`** | **6** | **`literatura`** |
+| `starting_point_residue` | ver abajo | `literatura`, sin default |
+| `include_residue_names` | `20_AA` | `literatura`, sin default |
+
+**`shell_radius` es el único número que eligieron**, y por eso es el único que necesita justificación. El default es **3**; 6 es **el doble**. El manual dice qué está en juego: si `shell_radius` queda **por debajo del radio máximo de algún túnel, esos túneles se pierden**. Errar para arriba conserva túneles anchos, que es la dirección segura para un bolsillo que admite una cadena C16 — pero es una elección, y es de ellos. **Si las cuentas de cavidades no reproducen las suyas, este es el primer número a interrogar**, y interrogarlo significa reportar qué dan otros valores, **nunca moverlo hasta que la respuesta coincida.**
+
+Yo había escrito que faltaba confirmar una clave llamada `input_atoms`. **No existe con ese nombre**: es `include_residue_names 20_AA`. Y la semántica importa: CAVER **primero selecciona todo lo que matchean los `include` y después saca lo que matchean los `exclude`**, así que `20_AA` admite solo los veinte aminoácidos estándar y deja afuera las aguas, **los 6 cloruros de 6CHJ y el ácido mirístico de 7NXG**. Eso es correcto para esta pregunta —se quiere la cavidad **donde entra** el ligando, no la cavidad tapada por él— pero es una elección y no un default neutro, y queda escrito.
+
+#### El chequeo de MSE, hecho antes de correr, y da negativo
+
+`20_AA` cubre **solo** las veinte abreviaturas estándar, y cualquier otra notación se cae **en silencio**. 7NXG se faseó por SAD con cristales de **selenometionina**: si el modelo depositado llevara **MSE** en lugar de MET, `20_AA` habría excluido **todas** las metioninas y CAVER **no avisa** — devolvería cavidades calculadas sobre una proteína con agujeros.
+
+Medido el 2026-12-09: **7NXG tiene 187 átomos de MET y CERO MSE**; 6CHJ tiene 256 y cero; la cadena `MSE` no aparece ni una vez en ninguno de los dos archivos, y **no hay selenio** entre los elementos de ninguno (7NXG: N, C, O, H, S; 6CHJ: N, C, O, S, Cl). Así que el modelo depositado es MET genuina, `20_AA` alcanza, y **no hay que desviarse de vollheyde2022 en esta clave.** El chequeo valía igual: el modo de falla era silencioso.
+
+Los cuatro puntos de partida también se verificaron presentes y con la identidad publicada: **6CHJ cadenas A y B llevan H136 y S379**, y **7NXG cadena A lleva H133 y S374**. El prefijo de cadena es parte del identificador, que el manual confirma, así que la cadena B se analiza con `B:` y nunca con `A:` — usar `A:` ahí analizaría dos veces la cadena A, y la diferencia entre las dos cadenas es justamente lo que se quiere medir.
+
+#### El protocolo, verificado corriendo
+
+`scripts/cavities/` tiene los tres configs y `run_caver.sh`. La invocación es la de vollheyde2022:
+
+```
+java -Xmx6000m -cp $CAVER/lib -jar $CAVER/caver.jar \
+     -home $CAVER -pdb ./ -conf ./config.txt -out ./salida
+```
+
+`-Xmx6000m` es su "maximum Java heap size 6000", y es **una bandera de la JVM, no un parámetro de CAVER**: decide si la corrida termina, nunca qué encuentra. Va como recurso de corrida y **no** a `parameters.csv` como criterio. En esta máquina 6000m es casi toda la RAM (7,43 GB en un solo módulo), así que si la corrida se muere, esa es la razón y el arreglo es el segundo módulo.
+
+Verificado el 2026-12-09 corriendo CAVER sobre una estructura de ejemplo del propio paquete: produce `summary.txt`, `analysis/tunnel_characteristics.csv` y `analysis/tunnel_profiles.csv`. La invocación anda.
+
+#### Dos modos de falla silenciosa que aparecieron al correrlo, no al leerlo
+
+**`load_tunnels yes` no calcula nada.** El config base que me pasaron llevaba `load_tunnels yes`, y con eso CAVER **carga túneles de una corrida anterior** en lugar de calcularlos. Sobre 6CHJ cadena A terminó diciendo **"Finished successfully"**, con `warnings.txt` **vacío**, y produjo **cero túneles** y ningún directorio `analysis/`. Un paso que no hizo nada y no se queja es peor que uno que falla. La clave correcta es **`load_tunnels no`**, verificada: con eso aparecen `summary.txt`, `analysis/tunnel_characteristics.csv` y `analysis/tunnel_profiles.csv`, y el log echa los parámetros leídos, que es además la forma de confirmar que `starting_point_residue A:136 A:379` se parseó.
+
+**Y un bug mío que CAVER encontró, con consecuencia física directa.** Al correr avisó, en una sola línea fácil de pasar por alto:
+
+> `Unknown VDW radius for element(s) Sg, Ce, Nd. Using radius of 2.0 A.`
+
+Sg es seaborgio, Ce cerio, Nd neodimio. No hay nada de eso en una proteína: **mi escritor de PDB dejaba vacías las columnas 77-78**, el símbolo del elemento, y CAVER lo adivinaba del nombre del átomo — leyendo `SG` de cisteína como seaborgio, `CE1` de fenilalanina como cerio y `ND2` de asparagina como neodimio. A los tres les daba **2,0 Å** de radio de van der Waals en lugar de 1,8, 1,7 y 1,55.
+
+**Una cavidad es una función de los radios atómicos**, así que esto no es cosmético: cambia la cavidad justo en los átomos que tapizan bolsillos — el azufre de cisteínas, los carbonos de anillos aromáticos, los nitrógenos de asparagina e histidina.
+
+**Y el primer arreglo no alcanzó, que es la parte que vale anotar.** Llené las columnas 77-78 con el `type_symbol` del CIF, verifiqué que estaban escritas, volví a correr — y **el aviso seguía igual**. CAVER **ignora las columnas 77-78** y saca el elemento del **nombre del átomo**. El error real estaba en la justificación: la convención del PDB pone el símbolo del elemento **justificado a la derecha en las columnas 13-14** y el resto del nombre en 15-16, así que un elemento de una letra se escribe con espacio adelante — `" SG "`, `" CE1"`, `" CA "` — y solo uno de dos letras arranca en la 13. Mi `%-4s` escribía `"SG  "`, que deja `SG` en 13-14, y de ahí salía el seaborgio.
+
+Arreglado de las dos formas, porque las dos están mal por separado: el elemento sale del `type_symbol` y **nunca se adivina**, `write_pdb` **falla** si le falta, y el nombre del átomo se justifica según el ancho del elemento. Es el segundo bug del mismo tipo que el de los altlocs —silencioso, encontrado por correr la herramienta y no por leer sobre ella— y el primer intento de arreglarlo fue el tercero: **un arreglo que no verifiqué contra la salida de la herramienta, y que no servía.**
+
+#### El control de vollheyde2022 NO reproduce, y los parámetros quedan donde están
+
+Corrido el 2026-12-09 sobre los tres objetos, con los siete parámetros publicados sin tocar, sin avisos de radio y sin excepciones:
+
+| objeto | estado | clusters de túnel | publicado |
+|---|---|---|---|
+| **6CHJ cadena A** | abierta, apo | **17** | 4 en Ma1 |
+| **6CHJ cadena B** | abierta, apo | **16** | 4 en Ma1 |
+| **7NXG cadena A** | cerrada, con mirístico | **7** | 3 en AtfA |
+
+**No reproduce, ni de lejos: 17 y 16 contra 4, y 7 contra 3.** Según la regla escrita antes de correr, **esto se dice y no se ajusta ningún parámetro.** `shell_radius` queda en 6 y los otros seis donde están.
+
+**Tres explicaciones posibles, y no sé cuál es.** (1) Que "cavidad" en el paper no sea "cluster de túnel" de CAVER: pueden haber contado solo los significativos, o haber usado CAVER Analyst, que agrupa distinto. (2) Que falte algo de su configuración que el paper no reporta. (3) Una divergencia real. **Lo que no se puede hacer es elegir un corte que dé 4**, y hay uno a mano que es exactamente la trampa: en la cadena A los clusters 1, 2 y 3 tienen cuello de 3,79, 3,34 y 3,79 Å y el 4 se cae a **1,29 Å**, un acantilado limpio. Quedarse con "los anchos" daría 3, y moviendo el corte un poco daría 4. **Elegir el corte después de ver la respuesta es ajustar el método al resultado**, así que el número que queda reportado es 17.
+
+**Lo que sí sale de nuestra propia corrida y no depende de que las cuentas coincidan**, porque es una comparación interna entre los tres objetos medidos igual:
+
+**La forma abierta tiene túneles anchos y la cerrada no.** En 6CHJ el cuello más ancho es **3,79 Å** (cadena A) y **3,61 Å** (cadena B); en 7NXG el más ancho es **1,52 Å**. Eso es consistente con la historia de los dos estados conformacionales, y es la primera evidencia de eso que no viene del paper sino de una medición propia.
+
+#### Las dos cadenas de 6CHJ difieren, pero el test queda confundido
+
+El test pre-registrado era si la cavidad junto a His136 difiere entre A y B, porque petronikolou2018 reporta densidad sin asignar ahí en una de las dos. **Difieren**: 17 clusters contra 16, y el perfil de los anchos no es el mismo — la cadena A tiene tres por encima de 3,3 Å y después un acantilado, la B tiene **cuatro** por encima de 2,6 Å (3,61, 3,60, 2,64, 2,71).
+
+**Pero el test está confundido y no identifica la cadena.** La cadena B **resuelve 411 residuos y la A 396**: quince residuos más de proteína cambian la superficie, y por lo tanto los túneles, **sin que haga falta ningún ligando**. Una diferencia en cavidades es lo esperado por esa sola razón. Así que la diferencia medida **es compatible con la densidad y también con el modelado desigual**, y no distingue entre las dos. Para que el test sirviera habría que comparar solo la región común, o mirar la densidad directamente — que es la línea de PDBe que está cerrada.
+
+Queda anotado así: **medido, difiere, no concluyente, y la causa del confundido está identificada.**
+
+#### Y tres bugs míos que esta corrida encontró
+
+Van juntos porque son el mismo tipo: silenciosos, y ninguno aparece leyendo el código.
+
+1. **`load_tunnels yes` no calcula nada** y termina diciendo "Finished successfully" con `warnings.txt` vacío. La clave es `no`.
+2. **El nombre del átomo mal justificado** hacía que CAVER leyera `SG` como seaborgio y le diera 2,0 Å de radio en lugar de 1,8. Y **el primer arreglo no sirvió**: llenar las columnas 77-78 no alcanza porque CAVER las ignora.
+3. **`write_pdb` escribía todas las cadenas como "A"**, así que el config de la cadena B, que pide `B:136 B:379`, no encontraba el punto de partida y CAVER tiraba un `NullPointerException` seguido de un mensaje engañoso que culpaba a `load_tunnels`. Ahora el identificador de cadena real va al archivo.
+
+El tercero es el que más vale como advertencia: **el mensaje de error de CAVER apuntaba al parámetro equivocado**, y si le hubiera creído habría cambiado `load_tunnels` en lugar de arreglar el archivo.
+
+**Y una limitación de CAVER que hay que tener presente para la matriz:** CAVER reporta **túneles** y su geometría —radio de cuello de botella, largo, curvatura, throughput— y **no reporta volumen de cavidad**. La matriz que pide "volumen por cavidad" no se puede llenar con CAVER. fpocket sí da volumen, así que **fpocket no es solo un control independiente: es el único de los dos que da esa columna**, y la matriz va a tener que combinar los dos diciendo qué número vino de cuál.
 
 Cuando se corra: **no se elige un corte único.** Se reporta la lista de residuos que tapizan la cavidad a **4, 5 y 6 Å** y cuánto cambia entre las tres. Si cambia poco, el corte no sostiene nada y no hace falta justificarlo; si cambia mucho, el corte es un parámetro con consecuencia y va a `data/parameters.csv` con su derivación.
 

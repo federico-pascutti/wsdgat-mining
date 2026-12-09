@@ -1,0 +1,44 @@
+# CAVER 3.0.3 config for 6CHJ chain B -- open, apo; the chain question is open
+#
+# Four of these seven are CAVER's OWN DEFAULTS, verified against the user
+# guide on 2026-12-09: probe_radius, shell_depth, clustering_threshold and
+# number_of_approximating_balls. vollheyde2022 reports them but did not
+# choose them. Recording all seven as "published parameters" would credit
+# them with four decisions they never made. See data/parameters.csv.
+#
+# shell_radius is the ONE number they chose. The default is 3; this is 6,
+# double it. The manual says why it matters: if shell_radius falls below the
+# maximum radius of any tunnel, those tunnels are LOST. Erring high keeps
+# wide tunnels, which is the safe direction for a pocket that admits a C16
+# chain -- but it is their choice, and if the cavity counts fail to
+# reproduce, this is the first number to interrogate. Interrogating it means
+# reporting what other values give, NEVER moving it until the answer matches.
+#
+# include_residue_names 20_AA admits only the twenty standard amino acids.
+# CAVER selects everything the include lists match and then removes what the
+# exclude lists match, so this leaves out the waters, the 6 chlorides of 6CHJ
+# and the myristic acid of 7NXG. That is deliberate and correct: the cavity
+# wanted is the one the ligand ENTERS, not the cavity the ligand blocks.
+#
+# 20_AA covers only the twenty standard three-letter codes, so any other
+# notation is dropped in silence. 7NXG was phased by SAD on selenomethionine
+# crystals, so if the deposited model carried MSE instead of MET this setting
+# would have removed EVERY methionine and CAVER would not have warned --
+# cavities computed on a protein full of holes. Checked on 2026-12-09:
+# 7NXG has 187 MET atoms and ZERO MSE, 6CHJ has 256 and zero, and no selenium
+# appears in either file. So no addition to the list is needed, and no
+# deviation from vollheyde2022 is being made here.
+
+load_tunnels no
+
+probe_radius 0.9
+shell_radius 6
+shell_depth 4
+clustering_threshold 3.5
+number_of_approximating_balls 12
+
+include_residue_names 20_AA
+
+# The chain prefix is part of the residue identifier, which the manual
+# confirms. The SAME residues as chain A but with the B prefix: using A: here would analyse chain A twice and the difference between the chains is the whole point, since petronikolou2018 reports unassigned density next to His136 in one of the two and never says which.
+starting_point_residue B:136 B:379

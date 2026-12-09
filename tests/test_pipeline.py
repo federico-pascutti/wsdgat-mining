@@ -1397,3 +1397,38 @@ def test_a_pocket_position_in_contact_with_a_neighbour_is_flagged():
     tagged = {r["ma1_position"] for r in rows
               if r["mate_residue_is_expression_tag"] == "si"}
     assert "L356" in tagged, tagged
+
+
+def test_a_pdb_is_never_written_without_element_symbols():
+    """Columns 77-78 of a PDB carry the element. Left blank, the reader
+    guesses it from the atom name, and CAVER guessed cysteine SG as
+    Seaborgium, Phe CE1 as Cerium and Asn ND2 as Neodymium, giving all three
+    a 2.0 A van der Waals radius instead of 1.8, 1.7 and 1.55. A cavity is a
+    function of atomic radii, so the writer refuses rather than produce a
+    file that will be misread."""
+    import importlib.util
+    import tempfile
+    from pathlib import Path
+
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "control_6chj"
+           / "superpose.py")
+    spec = importlib.util.spec_from_file_location("superpose", src)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    with_elements = {1: ("CYS", {"SG": (0.0, 0.0, 0.0)}, 30.0, {"SG": "S"})}
+    without = {1: ("CYS", {"SG": (0.0, 0.0, 0.0)}, 30.0, {})}
+
+    with tempfile.TemporaryDirectory() as d:
+        good = Path(d) / "good.pdb"
+        assert mod.write_pdb(with_elements, good) == 1
+        line = good.read_text().splitlines()[0]
+        # The element is in columns 77-78, counting from 1.
+        assert line[76:78].strip() == "S", repr(line)
+
+        try:
+            mod.write_pdb(without, Path(d) / "bad.pdb")
+        except ValueError as exc:
+            assert "element symbol" in str(exc)
+        else:
+            raise AssertionError("wrote a PDB with no element symbols")

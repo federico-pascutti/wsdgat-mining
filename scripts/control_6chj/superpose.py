@@ -113,7 +113,8 @@ def read_cif_chains(path):
                 rows.append(s.split())
     i = {c: n for n, c in enumerate(cols)}
     need = ("group_PDB", "label_atom_id", "label_comp_id", "auth_asym_id",
-            "auth_seq_id", "Cartn_x", "Cartn_y", "Cartn_z", "B_iso_or_equiv")
+            "auth_seq_id", "Cartn_x", "Cartn_y", "Cartn_z", "B_iso_or_equiv",
+            "type_symbol")
     missing = [c for c in need if c not in i]
     if missing:
         sys.exit(f"error: {path} is missing the columns {missing}")
@@ -143,11 +144,21 @@ def read_cif_chains(path):
                 continue
             best[key] = occ
         ch = out.setdefault(chain_id, {})
-        res = ch.setdefault(num, [r[i["label_comp_id"]], {}, []])
+        res = ch.setdefault(num, [r[i["label_comp_id"]], {}, [], {}])
         res[1][atom] = (float(r[i["Cartn_x"]]), float(r[i["Cartn_y"]]),
                         float(r[i["Cartn_z"]]))
         res[2].append(float(r[i["B_iso_or_equiv"]]))
-    return {c: {n: (v[0], v[1], sum(v[2]) / len(v[2])) for n, v in ch.items()}
+        # The element comes from the file and is NEVER guessed from the atom
+        # name. Guessing is what the first version did by leaving columns
+        # 77-78 of the PDB empty, and CAVER then read cysteine SG as
+        # Seaborgium, Phe CE1 as Cerium and Asn ND2 as Neodymium, assigning
+        # all three a 2.0 A van der Waals radius instead of 1.8, 1.7 and
+        # 1.55. Cavity detection is a function of atomic radii, so that is
+        # not cosmetic: it changes the cavity on exactly the atoms that line
+        # pockets.
+        res[3][atom] = r[i["type_symbol"]]
+    return {c: {n: (v[0], v[1], sum(v[2]) / len(v[2]), v[3])
+                for n, v in ch.items()}
             for c, ch in out.items()}
 
 
@@ -169,13 +180,15 @@ def read_pdb(path):
             if alt not in (" ", "A"):
                 continue  # one conformer only; see read_cif_chains
             num = int(line[22:26])
-            r = res.setdefault(num, [line[17:20].strip(), {}, []])
+            r = res.setdefault(num, [line[17:20].strip(), {}, [], {}])
+            r[3][line[12:16].strip()] = line[76:78].strip()
             r[1][line[12:16].strip()] = (float(line[30:38]),
                                          float(line[38:46]),
                                          float(line[46:54]))
             b = line[60:66].strip()
             r[2].append(float(b) if b else 0.0)
-    return {n: (v[0], v[1], sum(v[2]) / len(v[2])) for n, v in res.items()}
+    return {n: (v[0], v[1], sum(v[2]) / len(v[2]), v[3])
+            for n, v in res.items()}
 
 
 # ------------------------------------------------------- superposition
@@ -367,15 +380,47 @@ def compare(model, crystal, label, out_path=None, confidence_is="pLDDT"):
 
 
 def write_pdb(residues, path, chain="A"):
-    """Write one chain as PDB, which is what US-align reads most reliably."""
+    """Write one chain as PDB, which is what US-align and CAVER read.
+
+    Columns 77-78 carry the element symbol, and they are not optional.
+    Leaving them blank makes the reader guess the element from the atom
+    name, and the guess is wrong exactly where it matters: CAVER read
+    cysteine SG as Seaborgium, Phe CE1 as Cerium and Asn ND2 as
+    Neodymium, gave all three an unknown-element radius of 2.0 A instead
+    of 1.8, 1.7 and 1.55, and said so in one line of output that is easy
+    to miss. A cavity is a function of atomic radii, so a wrong radius on
+    the atoms that line it is a wrong cavity.
+    """
     n = 0
     with open(path, "w") as fh:
         for num in sorted(residues):
-            aa, atoms, b = residues[num]
+            aa, atoms, b = residues[num][0], residues[num][1], residues[num][2]
+            elements = residues[num][3] if len(residues[num]) > 3 else {}
             for atom, (x, y, z) in sorted(atoms.items()):
                 n += 1
-                fh.write("ATOM  %5d %-4s %3s %1s%4d    %8.3f%8.3f%8.3f  1.00%6.2f\n"
-                         % (n, atom[:4], aa, chain, num, x, y, z, b))
+                el = elements.get(atom, "")
+                if not el:
+                    raise ValueError(
+                        f"no element symbol for atom {atom!r} of {aa}{num}. "
+                        f"Refusing to write a PDB without columns 77-78: a "
+                        f"reader would guess the element from the name and "
+                        f"get the van der Waals radius wrong")
+                # The atom name is JUSTIFIED BY ELEMENT WIDTH, which is the
+                # PDB convention and not a detail: the element symbol goes
+                # right-justified in columns 13-14 and the rest of the name
+                # follows in 15-16. So a one-letter element is written with a
+                # leading space -- " SG ", " CE1", " CA " -- and only a
+                # two-letter element starts in column 13. Writing "SG  "
+                # left-justified puts "SG" in 13-14, and a reader taking the
+                # element from there gets Seaborgium. CAVER does exactly
+                # that: it ignores columns 77-78 and reads the name, so
+                # filling 77-78 alone did NOT fix it.
+                name = atom[:4] if len(el) == 2 or len(atom) == 4 \
+                    else " " + atom[:3]
+                fh.write("ATOM  %5d %-4s %3s %1s%4d    %8.3f%8.3f%8.3f  1.00"
+                         "%6.2f          %2s\n"
+                         % (n, name, aa, chain, num, x, y, z, b,
+                            el[:2].rjust(2)))
         fh.write("END\n")
     return n
 
