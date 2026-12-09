@@ -75,6 +75,39 @@ def strip_hydrogens(chain):
     return out, kept, removed
 
 
+def filter_pdb(src, dest, allowed=None):
+    """Copy a PDB keeping only wanted residues, LINE FOR LINE.
+
+    Used for the predicted models, and deliberately not routed through
+    read_pdb/write_pdb: rewriting would average the B-factor column over
+    each residue, and in a ColabFold model that column is the per-residue
+    pLDDT. A filter that silently coarsens its input is worse than no
+    filter. Hydrogens go by element symbol, as everywhere else.
+
+    Returns (residues kept, atoms kept, hydrogens removed, residues dropped).
+    """
+    kept_res, kept_atoms, hydrogens, dropped = set(), 0, 0, {}
+    out = []
+    with open(src) as fh:
+        for line in fh:
+            if not line.startswith("ATOM"):
+                continue
+            num = int(line[22:26])
+            if line[76:78].strip().upper() in HYDROGEN:
+                hydrogens += 1
+                continue
+            if allowed is not None and num not in allowed:
+                dropped[num] = line[17:20].strip()
+                continue
+            kept_res.add(num)
+            kept_atoms += 1
+            out.append(line)
+    with open(dest, "w") as fh:
+        fh.writelines(out)
+        fh.write("END\n")
+    return kept_res, kept_atoms, hydrogens, dropped
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("spec", nargs="+",
@@ -108,6 +141,29 @@ def main():
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+    allowed = (residues_of(args.restrict_to) if args.restrict_to else None)
+
+    # A PDB input is filtered line for line; a CIF is parsed and rewritten.
+    # Every PDB token, from every group: a flat list of PDB files is one
+    # group, and taking only its first element silently processed one of
+    # five models and reported success.
+    pdbs = [t for g in groups for t in g if t.lower().endswith(".pdb")]
+    for src in pdbs:
+        src = Path(src)
+        dest = out_dir / f"{src.stem}{args.suffix}.pdb"
+        kept, atoms, hydrogens, dropped = filter_pdb(src, dest, allowed)
+        note = ""
+        if allowed is not None:
+            missing = sorted(allowed - kept)
+            note = (f", dropped {len(dropped)} residues"
+                    + (f"; the reference resolves {len(missing)} this file "
+                       f"does not" if missing else ""))
+        print(f"{dest}: {len(kept)} residues, {atoms} atoms, "
+              f"{hydrogens} hydrogens removed{note}")
+    groups = [[t for t in g if not t.lower().endswith(".pdb")]
+              for g in groups]
+    groups = [g for g in groups if g]
+
     for group in groups:
         cif, chains = Path(group[0]), group[1:]
         if not chains:
@@ -118,8 +174,7 @@ def main():
                 sys.exit(f"error: {cif} has no chain {chain}; it has "
                          f"{sorted(parsed)}")
             residues, kept, removed = strip_hydrogens(parsed[chain])
-            if args.restrict_to:
-                allowed = residues_of(args.restrict_to)
+            if allowed is not None:
                 dropped = sorted(set(residues) - allowed)
                 # Said out loud, every one of them, before the file is
                 # written: a truncation that does not name what it removed
@@ -127,7 +182,6 @@ def main():
                 print(f"  --restrict-to {args.restrict_to}: dropping "
                       f"{len(dropped)} residues "
                       f"{', '.join(f'{residues[n][0]}{n}' for n in dropped)}")
-                missing = sorted(allowed - set(residues))
                 if missing:
                     print(f"  NOTE: the reference resolves {len(missing)} "
                           f"residues this chain does not "
@@ -135,6 +189,7 @@ def main():
                           f"are not identical even after truncation")
                 residues = {n: v for n, v in residues.items() if n in allowed}
                 kept = sum(len(v[1]) for v in residues.values())
+                missing = sorted(allowed - set(residues))
             path = out_dir / f"{cif.stem.lower()}_{chain}{args.suffix}.pdb"
             n = superpose.write_pdb(residues, path, chain=chain)
             print(f"{path}: {len(residues)} residues, {kept} atoms written, "

@@ -805,6 +805,51 @@ Mismo test ya validado entre las dos cadenas, ahora del modelo al cristal. **Qu�
 
 **Y lo que la truncación NO arregla, que hay que decir antes de que parezca una solución:** a una secuencia nueva **no se le puede truncar nada**, porque no hay cristal al cual truncarla. **La truncación valida; no produce.** El entregable sigue necesitando una variable que discrimine sin cristal de referencia, y para eso está la profundidad.
 
+### El resultado de la truncación del modelo, 2026-12-09: **las dos proteínas dan lecturas distintas**
+
+Los cinco modelos de cada proteína, truncados a los residuos que resuelve cada cristal, mismos defaults de pyKVFinder. Lo que se truncó fue la entrada y nada más: 396 residuos / 3.155 átomos contra 6CHJ A, 411 / 3.270 contra 6CHJ B, 385 / 3.072 contra 7NXG — y los recuentos de átomos pesados del modelo truncado coinciden exactamente con los del cristal, que es el control de que la truncación hizo lo que decía.
+
+| | cavidad más grande | cavidades |
+|---|---|---|
+| Ma1, cinco modelos completos | 1.348,5 – 2.897,9 Å³ (mediana 2.271,5) | 19-28 |
+| Ma1, truncado a 6CHJ **A** | **354,5 – 1.135,7 Å³** (mediana 666,6) | 20-25 |
+| Ma1, truncado a 6CHJ **B** | **354,5 – 1.087,6 Å³** (mediana 672,0) | 20-25 |
+| 6CHJ A / 6CHJ B (cristal) | 476,9 / 434,4 Å³ | 20 / 22 |
+| AtfA, cinco modelos completos | 974,8 – 2.588,3 Å³ (mediana 1.860,8) | 21-28 |
+| AtfA, truncado a 7NXG | **1.001,2 – 1.832,8 Å³** (mediana 1.690,2) | 15-18 |
+| 7NXG (cristal) | 907,6 Å³ | 19 |
+
+**Ma1 da la lectura 1, y de forma limpia.** El rango truncado (354-1.136 Å³) **contiene** los dos valores del cristal (477 y 434), y la mediana baja de 2.272 a 667 Å³: un factor de 3,4. **La diferencia entre modelo y cristal era pared que al cristal le falta, no que el modelo infle.** Y no es solo el volumen: las posiciones que tapizan *la cavidad más grande* caen de 5/5 a 3/5 en el grupo del alcohol mientras el grupo del acil-CoA se queda en 5/5, o sea que **la saturación se rompe en parte** al reponerle al modelo la misma incompletitud del cristal.
+
+**AtfA da la lectura 2.** Truncar le saca **más** residuos que a Ma1 — 73 contra 59, incluido un tramo de 52 (166-217) — y la cavidad **casi no se mueve**: la mediana baja de 1.861 a 1.690 Å³ y sigue siendo 1,1 a 2,0 veces los 907,6 Å³ del cristal. **Quitarle más pared no la drenó**, que es la dirección contraria a la esperada. Así que para AtfA la pared faltante no explica la diferencia y queda otro problema, sin identificar. Lo único que sí bajó es el número de cavidades, de 21-28 a 15-18.
+
+**Las dos proteínas no se promedian ni se elige una.** Son dos objetos y dos estados conformacionales distintos — 6CHJ abierto, 7NXG cerrado con mirístico — y el resultado es que el test discrimina en el abierto y no en el cerrado.
+
+**Y lo que la truncación no arregla, dicho otra vez porque es lo que importa:** a una secuencia nueva no hay cristal al que truncarla. Esto valida; no produce.
+
+### La profundidad, y la pregunta que el entregable necesitaba: **la respuesta literal es NO, y hay otra cosa**
+
+`pyKVFinder` calcula profundidad e hidropatía por punto de cavidad y hasta ahora solo se usaba pertenencia y volumen. Las dos se prendieron el 2026-12-09 (`include_depth`, `include_hydropathy`, las dos `False` por default y las dos en `parameters.csv` como decisión y no como default), sobre los 3 cristales, los 10 modelos y los 15 truncados. **Las dos columnas del PDB exportado se identificaron por aislamiento, no leyendo el docstring**: corriendo solo profundidad la ocupación queda en 1,00 y el B-factor trae la profundidad; corriendo solo hidropatía el B-factor queda en 0,00 y la ocupación trae la hidropatía. **B-factor = profundidad, ocupación = hidropatía**, y la hidropatía existe **solo en los puntos de superficie**: en los interiores no hay valor, y un valor ausente se deja vacío y nunca se escribe 0.
+
+**La pregunta era si las posiciones con evidencia bioquímica están más profundas que el resto de los residuos que tapizan la misma cavidad. No lo están.** En la cavidad de 476,9 Å³ de 6CHJ cadena A, las 18 posiciones de la literatura tienen profundidad mediana **0,72 Å** contra una mediana de fondo de **1,80 Å** (máximo 13,90) sobre los 53 residuos de interfaz: **percentil 36,8**, o sea *menos* profundas que el residuo medio de su propia pared. La profundidad **no marca "tiene evidencia publicada"**, y un criterio de profundidad no habría encontrado estas posiciones.
+
+**Pero separa otra cosa, y es más útil que lo que se preguntó: separa los dos sitios de sustrato dentro de la única cavidad fusionada.**
+
+| 6CHJ cadena A, cavidad KAB de 476,9 Å³ | profundidad mediana | percentil mediano | n |
+|---|---|---|---|
+| posiciones que gobiernan el **alcohol** | **0,6 Å** | **32** | 11 |
+| posiciones que gobiernan el **acil-CoA** | **9,0 Å** | **81** | 5 |
+
+**Sin solapamiento: la posición del alcohol más profunda es más superficial que la del acil-CoA más superficial.** Y eso es exactamente la distinción que la pertenencia **no puede** hacer en la cadena A, donde los dos grupos tapizan una sola cavidad y por eso la compuerta de mancipe quedó con dos lecturas. El sitio del acil-CoA está en el fondo y el del alcohol en la boca del mismo canal.
+
+**Tres advertencias, y la primera es la que le pone techo a la idea.** `governs` se lee **del ensayo** —qué sustrato se varió en qué figura— y nunca de la estructura, así que la agrupación no es circular por ese lado; pero que el sitio del acil-CoA caiga más hondo que el del alcohol puede ser una consecuencia trivial de la química, porque el tioéster tiene que llegar al centro catalítico. **Entonces esto no demuestra que la profundidad vaya a ordenar posiciones nuevas cualesquiera**, solo que ordena estas dos clases en este objeto. Segunda: **la profundidad por residuo se lee en el punto de cavidad más cercano**, que es la única regla que no necesita un radio elegido; sesga a los residuos de pared hacia valores bajos, y la alternativa —la profundidad máxima entre los puntos a menos de *r* Å— **necesita un *r*, que es un criterio y no se elige acá.** Tercera: la hidropatía va en la misma dirección pero separa peor —alcohol mediana **−1,09** (−1,42 a −0,64) contra acil-CoA **−0,49** (−0,64 a +0,87), con la media de la cavidad en −0,59—, **los dos rangos se tocan en −0,64**, y el lado del alcohol graso sale *más hidrofílico*, que es contraintuitivo y probablemente sea el mismo artefacto de la boca: los puntos superficiales están al lado del solvente.
+
+**En los modelos completos el orden se desarma.** La separación alcohol/acil-CoA sin solapamiento se da en **1 de 5** modelos; en 2 de 5 las posiciones del alcohol salen *más profundas* que las del acil-CoA (percentil 92 y 93 contra 69 y 81). En la cavidad inflada la profundidad se mezcla.
+
+**En los modelos truncados vuelve el orden del cristal.** El grupo del acil-CoA queda en percentil **77 a 91 en los cinco**, el del alcohol entre 0 y 40, y no hay solapamiento en 3 de 5 (los otros 2 quedan con una sola posición de alcohol o ninguna, así que no hay con qué comparar). **La truncación recupera el volumen y el orden de profundidad a la vez**, que son dos lecturas independientes apuntando a lo mismo.
+
+**Lo que esto deja decidido y lo que no.** Queda que la profundidad **no** sirve como criterio para encontrar posiciones con evidencia, y que **sí** distingue bolsillo de alcohol de bolsillo de acil-CoA dentro de una cavidad fusionada, en el cristal abierto y en los modelos truncados. Lo que no queda resuelto es el único camino que el entregable necesita: **en un modelo completo, que es todo lo que hay para una secuencia nueva, el orden no se sostiene.** Ninguna de las salidas posibles de ahí es una decisión de este documento.
+
 ### Lo que falta para que haya una tabla por secuencia
 
 El mapeo necesita estructuras predichas, y **en esta máquina no se pueden predecir**: no hay GPU, y ColabFold corre en Colab. ESMFold tampoco entra — los pesos son del orden de los GB y la máquina tiene 7,43 GB de RAM en un solo módulo. Así que los pasos (a) y (c) del pipeline de mapeo esperan una decisión de cómputo, y los dos controles de arriba se corrieron sobre los cristales, que es donde se podían correr.

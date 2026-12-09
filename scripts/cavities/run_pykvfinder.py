@@ -47,6 +47,9 @@ DEFAULTS = {
     "volume_cutoff": 5.0,
     "surface": "SES",
     "ignore_backbone": False,
+    # Only reached with --depth, and recorded all the same: the scale decides
+    # what "hydrophobic" means per residue, so it decides the number.
+    "hydrophobicity_scale": "EisenbergWeiss",
 }
 
 
@@ -80,7 +83,7 @@ def count_hydrogens(path):
     return n
 
 
-def run(path, out_dir):
+def run(path, out_dir, depth=False):
     hydrogens = count_hydrogens(path)
     if hydrogens:
         sys.exit(f"error: {path} still holds {hydrogens} hydrogens. The "
@@ -91,22 +94,36 @@ def run(path, out_dir):
                  f"first (make_structures.py) rather than measuring a "
                  f"cavity narrowed by atoms nobody observed.")
 
-    res = pyKVFinder.run_workflow(str(path))
+    res = pyKVFinder.run_workflow(str(path), include_depth=depth,
+                                  include_hydropathy=depth)
     name = Path(path).stem
     if res is None or res.ncav == 0:
         print(f"{name}: pyKVFinder found NO cavity")
         return name, 0
 
     summary = out_dir / f"{name}_cavities.tsv"
+    extra = ["max_depth_a", "avg_depth_a", "avg_hydropathy"] if depth else []
     with open(summary, "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
         w.writerow(["object", "cavity", "volume_a3", "area_a2",
-                    "n_interface_residues", "interface_residues"])
+                    "n_interface_residues", "interface_residues"] + extra)
         for cav in sorted(res.residues, key=lambda c: -res.volume[c]):
             residues = res.residues[cav]
             label = ";".join(f"{r[2]}{r[0]}" for r in residues)
-            w.writerow([name, cav, res.volume[cav], res.area[cav],
-                        len(residues), label])
+            row = [name, cav, res.volume[cav], res.area[cav],
+                   len(residues), label]
+            if depth:
+                row += [res.max_depth[cav], res.avg_depth[cav],
+                        res.avg_hydropathy.get(cav, "")]
+            w.writerow(row)
+
+    if depth:
+        # The cavity POINTS, one PDB atom each, carrying depth in the
+        # B-factor column and hydropathy in the occupancy column. This is
+        # what lets a per-RESIDUE depth be read without re-deriving
+        # pyKVFinder's grid transform by hand, which would be
+        # reimplementing the tool.
+        res.export(str(out_dir / f"{name}_cavity_points.pdb"))
 
     long = out_dir / f"{name}_residues.tsv"
     with open(long, "w", newline="") as fh:
@@ -132,6 +149,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("pdb", nargs="+")
     ap.add_argument("--out", default="results/cavities")
+    ap.add_argument("--depth", action="store_true",
+                    help="also compute depth and hydropathy per cavity point "
+                         "and export the points. Depth is the variable that "
+                         "may separate positions INSIDE one cavity, which is "
+                         "what membership and volume cannot do")
     args = ap.parse_args()
     check_defaults()
     out_dir = Path(args.out)
@@ -139,7 +161,7 @@ def main():
     print(f"pyKVFinder {pyKVFinder.__version__}, all parameters at the "
           f"tool's defaults: {DEFAULTS}")
     for path in args.pdb:
-        run(path, out_dir)
+        run(path, out_dir, depth=args.depth)
 
 
 if __name__ == "__main__":

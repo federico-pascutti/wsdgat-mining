@@ -1544,12 +1544,28 @@ def test_every_pykvfinder_parameter_is_recorded_as_the_tools_default():
 
     rows = {r["nombre"]: r for r in curated.load_parameters()
             if r["nombre"].startswith("PYKVFINDER_")}
-    assert len(rows) == len(defaults), (sorted(rows), sorted(defaults))
     for name, value in defaults.items():
         row = rows[f"PYKVFINDER_{name}"]
         assert row["procedencia"] == "default_de_la_herramienta", name
         assert row["valor"] == str(value), (name, row["valor"], value)
         assert row["referencia"].strip(), name
+
+    # The two switches that are NOT at the tool's default: include_depth and
+    # include_hydropathy ship False and were turned on. They may not hide
+    # among the defaults, because a setting the project chose and a setting
+    # it inherited are different kinds of thing -- and each has to say why
+    # turning it on does not decide what enters the analysis. Depth and
+    # hydropathy ADD a per-point measurement; no threshold on either exists.
+    chosen = {n: r for n, r in rows.items()
+              if f"PYKVFINDER_{n.split('PYKVFINDER_')[1]}" not in
+              {f"PYKVFINDER_{k}" for k in defaults}}
+    assert set(chosen) == {"PYKVFINDER_include_depth",
+                           "PYKVFINDER_include_hydropathy"}, sorted(chosen)
+    for name, row in chosen.items():
+        assert row["procedencia"] == "usuario", name
+        assert row["valor"] == "True", name
+        assert "False" in row["referencia"], \
+            f"{name} must record the default it departs from"
 
 
 def test_no_detected_cavity_is_declared_to_be_a_published_one():
@@ -1849,3 +1865,105 @@ def test_every_colabfold_setting_in_the_table_matches_the_run():
     # the notebook at that commit ships 0.
     assert rows["COLABFOLD_num_relax"]["procedencia"] == "usuario"
     assert rows["COLABFOLD_template_mode"]["procedencia"] == "usuario"
+
+
+# ------------------------------------- truncating a model, and depth
+
+def test_truncating_a_model_keeps_the_plddt_column_byte_for_byte():
+    """The truncation of a predicted model is a LINE filter, not a parse and
+    rewrite, and the reason is the B-factor column: in a ColabFold model it
+    holds the per-residue pLDDT, and rewriting through the CIF path would
+    average it over each residue. A filter that silently coarsens its input
+    is worse than no filter. Hydrogens still go by element symbol."""
+    import importlib.util
+    import tempfile
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "make_structures", _cavities_dir() / "make_structures.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    # Real column widths, so the element symbol lands in 77-78 where the
+    # reader looks for it: an atom called HA is a gamma hydrogen in one
+    # residue and mercury in another, so the element is never guessed from
+    # the name.
+    def atom(serial, name, resname, num, plddt, element):
+        return (f"ATOM  {serial:>5}  {name:<4}{resname} A{num:>4}"
+                f"    {0.0:8.3f}{0.0:8.3f}{0.0:8.3f}{1.0:6.2f}{plddt:6.2f}"
+                f"          {element:>2}\n")
+
+    lines = [atom(1, "N", "MET", 1, 77.11, "N"),
+             atom(2, "CA", "MET", 1, 77.11, "C"),
+             atom(3, "HA", "MET", 1, 77.11, "H"),
+             atom(4, "N", "GLY", 2, 42.37, "N")]
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "model.pdb"
+        src.write_text("".join(lines))
+        dest = Path(tmp) / "out.pdb"
+        kept, atoms, hydrogens, dropped = mod.filter_pdb(src, dest,
+                                                         allowed={1})
+        assert kept == {1} and atoms == 2 and hydrogens == 1
+        assert dropped == {2: "GLY"}
+        written = [l for l in dest.read_text().splitlines()
+                   if l.startswith("ATOM")]
+        # Byte for byte, so 77.11 is still 77.11 and not a residue mean.
+        assert written == [lines[0].rstrip("\n"), lines[1].rstrip("\n")]
+        # And the dropped residue's pLDDT is gone with it, not averaged in.
+        assert "42.37" not in dest.read_text()
+
+
+def test_the_depth_table_compares_a_position_with_its_own_cavity():
+    """Depth is reported against the OTHER interface residues of the SAME
+    cavity. Comparing a pocket position with the whole protein would compare
+    pocket against not-pocket, which is an easier and different question
+    than the one the deliverable needs: which residues of one pocket the
+    literature singled out."""
+    rows = _derived("pocket_depth.tsv")
+    assert rows
+    for r in rows:
+        assert float(r["depth_a"]) >= 0, r
+        assert 0 <= float(r["depth_percentile_in_cavity"]) <= 100, r
+        assert int(r["cavity_n_interface_residues"]) >= 1, r
+        # Nothing is pooled: every row says which object and which state.
+        assert r["object"] and r["state"] and r["reference_enzyme"], r
+        assert r["is_largest_cavity"] in ("si", "no"), r
+        # Hydropathy exists only at surface points, so it may be empty --
+        # and an empty one is never written as a zero.
+        assert r["hydropathy"] == "" or -5 < float(r["hydropathy"]) < 5, r
+
+    # Crystals and models are both measured, and the crystals keep their
+    # conformational state on every row.
+    states = {r["state"] for r in rows}
+    assert {"cristal_cadena_A", "cristal_cadena_B"} <= states, states
+    assert any("truncado" in s for s in states), states
+    for r in rows:
+        if r["source"] == "6CHJ":
+            assert r["conformation"] == "abierto", r
+        if r["source"] == "7NXG":
+            assert r["conformation"] == "cerrado", r
+
+
+def test_no_depth_cutoff_is_introduced_anywhere():
+    """Depth is the variable that may separate residues inside one cavity,
+    which is what membership and volume cannot do. That makes a depth
+    threshold the obvious next thing to invent, and it is exactly what this
+    project does not do alone: what is reported is one distribution against
+    another."""
+    table = {r["nombre"].lower() for r in curated.load_parameters()}
+    assert not [n for n in table
+                if "depth" in n and ("min" in n or "cut" in n
+                                     or "threshold" in n or "umbral" in n)]
+    script = (_cavities_dir() / "depth_profile.py").read_text()
+    assert "NO DEPTH CUTOFF IS CHOSEN HERE" in script
+    # The cutoff-free reading rule, and the one place a cutoff would hide:
+    # which residues line which cavity is pyKVFinder's own answer, never a
+    # distance of ours. That is what disqualified CAVER for this job.
+    assert "never a distance cutoff of ours" in script
+
+    rows = _derived("pocket_depth.tsv")
+    # The background has to be IN the table, or a reader has no distribution
+    # to compare against and a threshold becomes the only way to read it.
+    for key in ("cavity_depth_median_a", "cavity_depth_max_a",
+                "cavity_n_interface_residues", "depth_percentile_in_cavity"):
+        assert all(r[key] != "" for r in rows), key
