@@ -172,13 +172,32 @@ EVIDENCE_CATEGORIES = (
     "SIN cambio significativo",
     "ENZIMA INACTIVA, no ensayable",
     "solo listado como tapizante, nunca mutado",
+    # The motif's four, added 2026-12-10. They are a different kind of
+    # statement -- about catalysis, not about selectivity -- and two of them
+    # were measured in ANOTHER enzyme, so the category says so on its face:
+    # the deliverable carries `evidencia` and `fuentes` and nothing else, so
+    # if the enzyme is not in the category it is nowhere.
+    "actividad reducida, medida en Ma1",
+    "actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1",
+    "SIN cambio significativo, medido en AbWSD1, no en Ma1",
 )
 
-#: The catalytic motif of Ma1, as the verified table's own block gives it.
-#: It is NOT a pocket, it carries no evidence category and no source, because
-#: that block states positions and nothing else -- and H135 and G141 have no
-#: row in any curated table at all (difference D9 of that document). An empty
-#: cell is information; a category invented for them would not be.
+#: The categories whose measurement is not Ma1's. A row carrying one of
+#: these says which enzyme it was measured in, because nothing downstream
+#: would otherwise: the deliverable has no column for the enzyme.
+MEASURED_IN_ANOTHER_ENZYME = (
+    "actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1",
+    "SIN cambio significativo, medido en AbWSD1, no en Ma1",
+)
+
+#: The catalytic motif of Ma1. It is NOT a pocket -- it is read apart and
+#: never counted as a specificity position -- but since 2026-12-10 its four
+#: rows DO carry an evidence category and a source list, because all four
+#: have published evidence: H136 and D140 measured in Ma1
+#: (`petronikolou2018`), H135 in Ma2 and in AbWSD1 (`villa2014`,
+#: `stoveken2009`) and G141 in AbWSD1 (`stoveken2009`). An empty cell there
+#: said implicitly that nobody ever measured the catalytic histidine, which
+#: is false, and that is a worse claim than any of these.
 MOTIF_BLOCK = "motivo HHxxxDG"
 
 
@@ -200,7 +219,9 @@ def reference_positions(path=None) -> list[dict]:
 
     Raises if the table is not the shape it was verified in -- 22 pocket rows
     and a motif of four -- because a silently short table would turn into a
-    silently short deliverable.
+    silently short deliverable. The motif's four rows are read from their own
+    table and cross-checked against the prose block that names them, so the
+    two places cannot drift apart.
     """
     import re
     text = (path or _doc_path()).read_text() if hasattr(
@@ -235,28 +256,35 @@ def reference_positions(path=None) -> list[dict]:
             # + barney2015", "**barney2015** (ver §2a)"); the ids are what
             # travels, as a list, the same shape curated.cited_sources() gives.
             "sources": sorted(set(re.findall(r"[a-z]+\d{4}", sources))),
-            "role": "bolsillo",
+            # The motif is read apart and is never a specificity position, so
+            # the role comes off the pocket cell and not off a position range.
+            "role": "motivo" if pocket_ == MOTIF_BLOCK else "bolsillo",
         })
-    if len(rows) != 22:
-        raise ValueError(f"the verified table has {len(rows)} pocket rows, "
-                         f"not the 22 it was checked in")
+    pocket_rows = [r for r in rows if r["role"] == "bolsillo"]
+    motif_rows = [r for r in rows if r["role"] == "motivo"]
+    if len(pocket_rows) != 22:
+        raise ValueError(f"the verified table has {len(pocket_rows)} pocket "
+                         f"rows, not the 22 it was checked in")
 
+    # The prose block that names the motif is kept as a cross-check: the four
+    # rows have to be exactly the four positions it states, so the table and
+    # the sentence cannot say different things.
     m = re.search(r"\*\*(H\d+), (H\d+), (D\d+), (G\d+)\*\*", text)
     if not m:
         raise ValueError("the motif block of the verified table is missing")
-    for label in m.groups():
-        rows.append({
-            "label": label,
-            "position": int(label[1:]),
-            "residue_ma1": next(k for k, v in THREE_TO_ONE.items()
-                                if v == label[0]),
-            "one_letter": label[0],
-            "pocket": MOTIF_BLOCK,
-            "mutants": "",
-            # Empty, and deliberately: see MOTIF_BLOCK.
-            "evidence": "",
-            "sources": [],
-            "role": "motivo",
-        })
+    if [r["label"] for r in motif_rows] != list(m.groups()):
+        raise ValueError(
+            f"the motif table has {[r['label'] for r in motif_rows]} and the "
+            f"block that names the motif has {list(m.groups())}; the two "
+            f"places disagree")
+    for r in motif_rows:
+        # Not one of the four may be silent. An empty evidence cell on the
+        # catalytic histidine would say that nobody ever measured it.
+        if not r["evidence"] or not r["sources"]:
+            raise ValueError(
+                f"{r['label']} of the motif carries evidence "
+                f"{r['evidence']!r} and sources {r['sources']}; all four "
+                f"motif positions have published evidence and an empty cell "
+                f"there claims nobody measured them")
     rows.sort(key=lambda d: d["position"])
     return rows

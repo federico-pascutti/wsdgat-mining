@@ -18,6 +18,7 @@ from .clades import (conservation, leaf_index, median, nested_clades, read_tree,
 from .cluster import Cluster, prefer_representatives, summarize
 from .fetch import parse_uniprot_tsv, read_fasta, write_fasta
 from .figure import clade_svg, not_drawn_svg
+from . import hmm
 from .mapping import (Condition, column_occupancy, compare_conditions,
                       map_position, read_alignment, read_column_map,
                       residue_to_column)
@@ -668,6 +669,111 @@ def _crystal_residues(path):
     return three
 
 
+def cmd_characterized_fasta(args) -> int:
+    """The characterized enzymes' own sequences, pulled out of a FASTA.
+
+    Matched through `curated.accessions()`, never on one column: the same
+    protein is Q8GGG1 in UniProt, WP_004922247.1 in RefSeq and AAO17391 in
+    GenBank, and keying on one of them silently matches nothing when the
+    download came from another database.
+
+    What it is for: an HMM of the family built from the enzymes somebody
+    measured, which are full-length, so every position this project reports
+    has a match state. Which enzymes are NOT in the file is printed, because
+    two of the 24 have no UniProt accession and so cannot be in a UniProt
+    download at all.
+    """
+    data = curated.load(args.data_dir)
+    seqs = dict(read_fasta(args.fasta))
+    found, missing = [], []
+    for e in data.enzymes:
+        hit = next((a for a in sorted(data.accessions(e["enzyme_id"]))
+                    if a in seqs), None)
+        if hit is None:
+            missing.append(e["enzyme_id"])
+        else:
+            found.append((hit, seqs[hit], e["enzyme_id"]))
+    if not found:
+        print(f"error: not one characterized enzyme is in {args.fasta}",
+              file=sys.stderr)
+        return 1
+    write_fasta({acc: seq for acc, seq, _ in found}, args.output)
+    print(f"    {len(found)} of {len(data.enzymes)} characterized enzymes "
+          f"-> {args.output}")
+    for acc, seq, eid in found:
+        print(f"      {eid:<22}{acc:<10}{len(seq):>5} aa")
+    if missing:
+        print(f"    {len(missing)} are not in {args.fasta} and so are not in "
+              f"it: {', '.join(missing)}")
+    return 0
+
+
+def cmd_hmm_coverage(args) -> int:
+    """Which reference positions a profile HMM has a match state for.
+
+    This is what decides which HMM the pipeline aligns against, and it is
+    not a choice of criterion: a position that falls in an insert state has
+    no coordinate in that model, so the model cannot be used to read it.
+    Every candidate model is reported with its count, and so is whether the
+    models together leave anything uncovered.
+    """
+    defs = pocket.reference_positions(args.positions)
+    positions = [d["position"] for d in defs]
+    labels = {d["position"]: d["label"] for d in defs}
+
+    rows = []
+    per_model: dict[str, set[int]] = {}
+    for spec in args.model:
+        name, _, path = spec.partition("=")
+        if not path:
+            print(f"error: --model wants NAME=file.a2m, got {spec!r}",
+                  file=sys.stderr)
+            return 1
+        a2m = hmm.read_a2m(path)
+        if len(a2m) != 1:
+            print(f"error: {path} holds {len(a2m)} sequences; the coverage of "
+                  f"a model is read on the reference alone", file=sys.stderr)
+            return 1
+        (ref, row), = a2m.items()
+        cov = hmm.coverage(row, positions)
+        per_model[name] = {p for p, state in cov if state == hmm.MATCH}
+        for p, state in cov:
+            rows.append([name, Path(path).name, ref, labels[p], p, state,
+                         "si" if state == hmm.MATCH else "no"])
+
+    with open(args.output, "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(["modelo", "archivo", "referencia", "posicion_label",
+                    "posicion", "estado", "cubierta"])
+        w.writerows(rows)
+    print(f"    {len(rows)} rows = {len(per_model)} models x "
+          f"{len(positions)} positions -> {args.output}")
+    for name, covered in per_model.items():
+        missing = [labels[p] for p in positions if p not in covered]
+        print(f"      {name:<28}{len(covered):>3} of {len(positions)} "
+              f"covered; not covered: {', '.join(missing) or 'none'}")
+    # A union has to be asked for by name. Two Pfam domains of one family
+    # can be used together, and whether they cover everything between them is
+    # the question that decides the step; silently unioning every model asked
+    # about would answer a different question, because one of them is the
+    # model built to cover everything.
+    for spec in args.union:
+        name, _, members = spec.partition("=")
+        parts = [m for m in members.split("+") if m]
+        unknown = [m for m in parts if m not in per_model]
+        if not parts or unknown:
+            print(f"error: --union wants NAME=MODEL+MODEL over the models "
+                  f"given with --model; {spec!r} names {unknown or 'nothing'}",
+                  file=sys.stderr)
+            return 1
+        union = set().union(*(per_model[m] for m in parts))
+        left = [labels[p] for p in positions if p not in union]
+        print(f"      {name + ' (' + ' + '.join(parts) + ')':<28}"
+              f"{len(union):>3} of {len(positions)} covered; not covered: "
+              f"{', '.join(left) or 'none'}")
+    return 0
+
+
 def cmd_pocket_table(args) -> int:
     """THE DELIVERABLE: what a new sequence carries at every Ma1 position with
     published evidence.
@@ -703,9 +809,16 @@ def cmd_pocket_table(args) -> int:
     occupancy = column_occupancy(aln)
     crystal = _crystal_residues(args.crystal) if args.crystal else {}
 
-    header = ["secuencia_id", "posicion_ma1", "residuo_ma1", "bolsillo",
-              "evidencia", "fuentes", "residuo_secuencia",
-              "numero_en_secuencia", "es_gap", "ocupacion_columna"]
+    # The query's residue sits NEXT TO Ma1's, because that pair is the
+    # comparison the table is read for: with the three widest columns between
+    # them the table could not be read in a spreadsheet at all. Same ten
+    # columns, in the order they are looked at.
+    header = ["secuencia_id", "posicion_ma1", "residuo_ma1",
+              "residuo_secuencia", "numero_en_secuencia", "es_gap",
+              "bolsillo", "evidencia", "fuentes", "ocupacion_columna"]
+    # Read by name, so that reordering the header moves the columns and
+    # nothing else: every index below comes from here.
+    I = {name: i for i, name in enumerate(header)}
     rows = []
     disagreements = []
     for d in defs:
@@ -726,13 +839,13 @@ def cmd_pocket_table(args) -> int:
         for sid, (pos_in_seq, aa) in sorted(m.residues.items()):
             gap = aa == "-"
             rows.append([
-                sid, d["position"], d["residue_ma1"], d["pocket"],
-                d["evidence"], ";".join(d["sources"]),
+                sid, d["position"], d["residue_ma1"],
                 "" if gap else aa,
                 # Its own numbering, counted from its own residues, never the
                 # alignment column.
                 "" if gap else pos_in_seq,
                 "si" if gap else "no",
+                d["pocket"], d["evidence"], ";".join(d["sources"]),
                 f"{occupancy[m.column]:.3f}",
             ])
 
@@ -756,16 +869,19 @@ def cmd_pocket_table(args) -> int:
     if args.by_sequence:
         by = {}
         for r in rows:
-            by.setdefault(r[0], []).append(r)
+            by.setdefault(r[I["secuencia_id"]], []).append(r)
         with open(args.by_sequence, "w") as fh:
             for sid, group in by.items():
-                gaps = sum(1 for r in group if r[8] == "si")
+                gaps = sum(1 for r in group if r[I["es_gap"]] == "si")
                 fh.write(f"# {sid}  ({len(group) - gaps} leidas, "
                          f"{gaps} en gap)\n")
                 for r in group:
-                    fh.write(f"  Ma1 {r[2]}{r[1]:<5} {r[3]:<14} "
-                             f"{(r[6] or '-'):<2} "
-                             f"{(str(r[7]) or '-'):<5} {r[4]}\n")
+                    fh.write(f"  Ma1 {r[I['residuo_ma1']]}"
+                             f"{r[I['posicion_ma1']]:<5} "
+                             f"{r[I['bolsillo']]:<14} "
+                             f"{(r[I['residuo_secuencia']] or '-'):<2} "
+                             f"{(str(r[I['numero_en_secuencia']]) or '-'):<5} "
+                             f"{r[I['evidencia']]}\n")
                 fh.write("\n")
         print(f"    one block per sequence -> {args.by_sequence}")
 
@@ -774,9 +890,9 @@ def cmd_pocket_table(args) -> int:
     per_seq = Counter()
     per_pos = Counter()
     for r in rows:
-        if r[8] == "si":
-            per_seq[r[0]] += 1
-            per_pos[f"{r[2]}{r[1]}"] += 1
+        if r[I["es_gap"]] == "si":
+            per_seq[r[I["secuencia_id"]]] += 1
+            per_pos[f"{r[I['residuo_ma1']]}{r[I['posicion_ma1']]}"] += 1
     whole = len(aln) - len(per_seq)
     print(f"    {whole} of {len(aln)} sequences have all {len(defs)} "
           f"positions read; {len(per_seq)} have at least one gap")
@@ -1364,6 +1480,30 @@ def main(argv=None) -> int:
     kp.add_argument("--data-dir", default=None)
     kp.add_argument("-o", "--output", default="key_positions.tsv")
     kp.set_defaults(func=cmd_key_positions)
+
+    cf = sub.add_parser("characterized-fasta",
+                        help="the characterized enzymes' own sequences, "
+                             "matched through every accession they are known by")
+    cf.add_argument("fasta", help="a FASTA to pull them out of, 02_raw.fasta")
+    cf.add_argument("--data-dir", default=None)
+    cf.add_argument("-o", "--output", default="characterized.fasta")
+    cf.set_defaults(func=cmd_characterized_fasta)
+
+    hc = sub.add_parser("hmm-coverage",
+                        help="which reference positions a profile HMM has a "
+                             "match state for; this is what decides the model")
+    hc.add_argument("--model", action="append", default=[], metavar="NAME=A2M",
+                    help="an A2M of the REFERENCE aligned to one candidate "
+                         "model, as hmmalign --outformat A2M writes it; "
+                         "repeatable")
+    hc.add_argument("--union", action="append", default=[],
+                    metavar="NAME=MODEL+MODEL",
+                    help="also report what two or more of those models cover "
+                         "between them, for models meant to be used together")
+    hc.add_argument("--positions", default=None,
+                    help="the verified table; docs/reference_positions.md")
+    hc.add_argument("-o", "--output", default="hmm_coverage.tsv")
+    hc.set_defaults(func=cmd_hmm_coverage)
 
     pt = sub.add_parser("pocket-table",
                         help="THE DELIVERABLE: what every sequence carries at "

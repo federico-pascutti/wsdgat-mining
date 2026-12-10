@@ -42,7 +42,50 @@ resultado de cada mutante.
 ## El motivo catalítico, bloque aparte
 
 `HHxxxDG`, en numeración de Ma1: **H135, H136, D140, G141**. Va separado y **no**
-cuenta como posición de bolsillo.
+cuenta como posición de bolsillo. **Ninguna de las cuatro filas va vacía**: las
+cuatro tienen evidencia publicada, y la de H135 y G141 **no se midió en Ma1**, así
+que la categoría de evidencia dice en qué enzima se midió.
+
+| pos | WT | bolsillo | mutantes | evidencia | fuente |
+|---|---|---|---|---|---|
+| H135 | His | motivo HHxxxDG | Ma1: ninguno. Ma2 H140A (offset 0); AbWSD1 primera His (H132) | actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1 | villa2014 + stoveken2009 |
+| H136 | His | motivo HHxxxDG | H136N | actividad reducida, medida en Ma1 | petronikolou2018 |
+| D140 | Asp | motivo HHxxxDG | D140A | actividad reducida, medida en Ma1 | petronikolou2018 |
+| G141 | Gly | motivo HHxxxDG | Ma1: ninguno. AbWSD1 G138A (offset 6) | SIN cambio significativo, medido en AbWSD1, no en Ma1 | stoveken2009 |
+
+Lo que hay detrás de cada fila, y nada más que eso:
+
+- **H136**: `H136N` retiene **1,5 %** de la actividad del WT (`petronikolou2018`),
+  la fila que ya estaba en `mutations.csv`.
+- **D140**: `D140A` retiene **49,6 %** de la actividad del WT
+  (`petronikolou2018`), ídem.
+- **H135**: **nadie mutó esa posición en Ma1.** La evidencia es de otras dos
+  enzimas. `villa2014`: `H140A` de **Ma2**, la misma posición del motivo (offset
+  0), con actividad **al menos** 10 veces por debajo del WT — un **límite
+  inferior**, no una medición, porque el paper dice *"at least"*. `stoveken2009`:
+  las **dos** histidinas del motivo son esenciales, medido en **AbWSD1**, donde la
+  primera es **H132**.
+- **G141**: **nadie mutó esa posición en Ma1.** `stoveken2009`: sustituir esa
+  glicina por alanina **no afecta significativamente** la actividad WS de
+  **AbWSD1**, que es como lo cita `vollheyde2022`, textual: *"a previous report
+  that a glycine-to-alanine substitution in AbWSD1 does not significantly affect
+  the WS activity of the enzyme"* (su referencia 7 = `stoveken2009`).
+
+**Las equivalencias están verificadas contra las secuencias, no contra la
+aritmética** (2026-12-10, sobre el volcado de UniProt): `HHSLVDG` en **135-141**
+de Ma1 (A1TX06, 455 aa, y es el único `HHxxxDG` de la secuencia), `HHSMIDG` en
+**140-146** de Ma2 (A1U572, 473 aa) y `HHAMVDG` en **132-138** de AbWSD1 (Q8GGG1,
+458 aa), donde la His catalítica que `vollheyde2022` numera **H133** es el offset 1,
+que es lo que fija el registro. De ahí: H135 ↔ Ma2 H140 ↔ AbWSD1 H132 (offset 0) y
+G141 ↔ AbWSD1 G138 (offset 6).
+
+**Lo que NO se cargó, y por qué**: el residuo con que `stoveken2009` sustituyó las
+histidinas **no se puede verificar** — el paper no está en disco y el abstract
+habla de la doble sustitución a leucina sin decir inequívocamente a qué se
+sustituyó cada simple. Así que **AbWSD1 H132 no tiene fila en `mutations.csv`**,
+porque una fila ahí exige un `mut_aa` y ése sería inventado; la evidencia viaja
+como categoría y fuente de H135, y nada más. `G138A` sí tiene fila: ahí el residuo
+sustituyente está dicho (glicina→alanina).
 
 **D8 queda PENDIENTE DE VERIFICAR.** Mancipe lo menciona junto con D140 en un
 contexto que no está verificado, así que **no** hay fila para D8 y no se inventa
@@ -207,7 +250,7 @@ para que las dos cosas quepan.
 |---|---|---|
 | **D7** | **M405A** | **Alcance angostado, no cerrada** (§3): no está en `mancipe2022` ni en `barney2013`, los dos leídos; `barney2015` no está en disco, así que no se descarta. La fila sigue en `mutations.csv` y el perfil en `substrate_profiles.csv`, los dos citando `mancipe2022`. |
 | **D8** | **L10** y **F374** | Siguen en `cavities.csv` como `cavidad_publicada_nunca_medida` y fuera de `key_positions.tsv`, que se deriva de `mutations.csv` y por eso sólo ve posiciones mutadas. |
-| **D9** | **H135** y **G141** | El motivo es H135, H136, D140, G141 y **H135 y G141 no tienen fila en ninguna tabla curada**: sólo H136N y D140A, los que alguien mutó. |
+| **D9** | ~~**H135** y **G141**~~ | **CERRADA el 2026-12-10.** No hay mutante de ninguna de las dos en Ma1, y la evidencia existe en otras enzimas: H135 por Ma2 H140A (`villa2014`) y por la primera His de AbWSD1 (`stoveken2009`), G141 por AbWSD1 G138A (`stoveken2009`). Las dos equivalencias se verificaron contra las secuencias y el patrón HHxxxDG, no contra la aritmética. Las cuatro filas del motivo llevan evidencia y fuente, y la categoría dice en qué enzima se midió. `G138A` entró en `mutations.csv`; la simple de H132 no, porque su residuo sustituyente no es verificable. |
 | **D10** | **N411** | `governs = sin_asignar` en el repo (el mutante fue inactivo y nunca se ensayó su especificidad) contra bolsillo `alcohol` acá, por la frase de residuos tapizantes. Son afirmaciones sobre cosas distintas. |
 | **D12** | **La tabla derivada quedó vieja** | `results/09_key_residues.tsv` y `data/derived/key_positions.tsv` llevan la atribución de una sola fuente que había antes: L356 y M405 como `mancipe2022`, A360 como `barney2013` solo, G25 y A144 como `petronikolou2018` solos. El `source_id` de esa tabla viene horneado en el archivo de 82 MB, así que **corregirlo es volver a correr `map-residues` sobre el alineamiento de 12.883 secuencias** — una corrida de pipeline, no una transcripción, y por eso no se hizo acá. |
 | **D11** | `cavities.csv` **sin bloque de acil-CoA para Ma1** | Sus 17 filas son todas `bolsillo_alcohol`; G25, Q27, T132, A144 y A148 existen sólo en `mutations.csv` y en la columna `governs` de la tabla derivada. |
@@ -224,11 +267,13 @@ independiente.
 
 # El entregable: `wsdgat pocket-table`
 
-`results/14_pocket_table.tsv`, una fila por (secuencia, posición), y
-`results/15_pocket_by_sequence.txt`, un bloque por secuencia para leerla de un
+`results/25_pocket_table.tsv`, una fila por (secuencia, posición), y
+`results/26_pocket_by_sequence.txt`, un bloque por secuencia para leerla de un
 vistazo. **Van a `results/`, que no se commitea: un residuo de una secuencia
-minada es dato de secuencia.** Corrido el 2026-12-09 sobre `results/06_aln.fasta`:
-**334.958 filas = 12.883 secuencias × 26 posiciones.**
+minada es dato de secuencia.** Corrido el 2026-12-10 sobre
+`results/24_hmmaln.fasta`, que es **el alineamiento contra el perfil HMM** y no
+un MSA de todas contra todas (ver más abajo): **334.958 filas = 12.883 secuencias
+× 26 posiciones.**
 
 Las posiciones, su bolsillo, su categoría de evidencia y sus fuentes salen de la
 tabla verificada de este archivo; la correspondencia sale de `mapping.map_position`,
@@ -242,14 +287,50 @@ contra sí misma da 26/26 con el mismo número en su propia numeración, que es 
 control de identidad.
 
 **Un gap no borra la fila**: va con `es_gap = si`, `residuo_secuencia` vacío y
-`numero_en_secuencia` vacío. **1.582 de 12.883 secuencias tienen las 26 posiciones
-leídas**; 11.301 tienen al menos un gap. Las peores son L356 (85,0 %) y L363
-(82,7 %) — el mismo silencio que ya estaba contado en `key_positions.tsv`, no un
-hallazgo nuevo.
+`numero_en_secuencia` vacío. **7.898 de 12.883 secuencias tienen las 26 posiciones
+legibles**; 4.985 tienen al menos un gap. **Las que más se pierden son L14
+(4.078 secuencias, 31,7 %), L10 (3.187, 24,7 %) y F11 (3.171, 24,6 %)**, las tres
+del extremo N. Eso es todo lo que se dice del tema: una posición que cae en un gap
+se reporta como no legible y se termina ahí — no se investiga por qué, no se abre
+una línea de trabajo y **no hay umbral que descarte secuencias**.
 
-**Las cuatro filas del motivo llevan `evidencia` y `fuentes` vacías**, porque el
-bloque del motivo de la tabla verificada da posiciones y nada más, y H135 y G141 no
-tienen fila en ninguna tabla curada (D9). Una celda vacía es información; una
-categoría inventada para ellas no lo sería. **Si tienen que llevar la evidencia de
-mutagénesis de H136N y D140A (`petronikolou2018`), eso es una decisión y está sin
-tomar.**
+**Las cuatro filas del motivo llevan `evidencia` y `fuentes`, desde el 2026-12-10**
+(D9). Ninguna va vacía: una celda vacía ahí decía implícitamente que nadie midió
+nunca la histidina catalítica, y eso es falso. H136 y D140 llevan
+`petronikolou2018`, que las midió en Ma1; H135 lleva `villa2014` + `stoveken2009` y
+G141 lleva `stoveken2009`, y **la categoría de evidencia de esas dos dice que la
+medición es de otra enzima** — Ma2 y AbWSD1 — y nunca de Ma1.
+
+## El alineamiento es contra un perfil HMM, una secuencia a la vez
+
+Desde el 2026-12-10 el entregable **no** se lee de un MSA de las 12.883 secuencias
+juntas. En ese MSA la coordenada de una secuencia depende de todas las demás del
+archivo, así que agregar secuencias mueve la respuesta de las que ya estaban, y las
+columnas se expanden. Contra un perfil cada secuencia se alinea sola, **los estados
+match del modelo son la coordenada común**, y nada de una secuencia depende de
+cuáles otras estaban en el archivo.
+
+**Qué modelo: lo decide la cobertura y nada más**, y está medido en
+`data/derived/hmm_coverage.tsv` (`wsdgat hmm-coverage`, 78 filas = 3 modelos × 26
+posiciones). Una posición que cae en un estado *insert* no tiene coordenada en ese
+modelo, así que ese modelo no la puede leer.
+
+| modelo | estados match | de las 26 posiciones |
+|---|---|---|
+| PF03007 (`WS_DGAT_cat`) | 263 | **13** |
+| PF06974 (`WS_DGAT_C`) | 145 | **12** |
+| los dos de Pfam juntos | — | **25**: queda afuera **F292**, que cae en un insert de los dos |
+| perfil propio, `hmmbuild` sobre las 22 enzimas caracterizadas que están en el volcado de UniProt | 454 | **26** |
+
+Como los dos dominios de Pfam **no** cubren las 26, el paso usa el perfil propio,
+que es la opción que cubre toda la proteína. `mafft --localpair --maxiterate 1000`
+sobre las 22 caracterizadas (`rh1_rjostii` y `atf2_ropacus` no tienen accession de
+UniProt y no están en el volcado), `hmmbuild` a sus defaults, `hmmalign` de los
+12.883 representantes y `esl-reformat afa`. Todo en
+`scripts/hmm_alignment/run.sh`; los hashes de los tres modelos, del alineamiento y
+de la tabla quedan en `data/derived/hmm_manifest.tsv`, porque un alineamiento de
+secuencias minadas no se commitea.
+
+**Los dos controles gratis siguen pasando sobre el alineamiento nuevo**: las 26
+posiciones de referencia coinciden con A1TX06, y Ma1 contra sí misma da 26/26 con
+el mismo número en su propia numeración.

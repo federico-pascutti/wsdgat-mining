@@ -2310,7 +2310,12 @@ def _reference_rows():
         cells = [c.strip() for c in line.strip("|").split("|")]
         if len(cells) != 6 or cells[1] not in (
                 "Leu", "Phe", "Met", "Gly", "Gln", "Thr", "Ala", "Val",
-                "Ile", "Asn"):
+                "Ile", "Asn", "His", "Asp"):
+            continue
+        # The motif's four rows are a block apart and are never pocket
+        # positions, so they are not counted among the 22 -- the same
+        # separation pocket.reference_positions() makes by the pocket cell.
+        if cells[2] == "motivo HHxxxDG":
             continue
         rows[cells[0]] = {"wt": cells[1], "pocket": cells[2],
                           "mutants": cells[3], "evidence": cells[4],
@@ -2595,9 +2600,13 @@ def test_the_deliverable_carries_no_score_and_no_threshold():
     with tempfile.TemporaryDirectory() as tmp:
         _, rows, _ = _run_pocket_table(tmp, aln)
     assert list(rows[0]) == [
-        "secuencia_id", "posicion_ma1", "residuo_ma1", "bolsillo", "evidencia",
-        "fuentes", "residuo_secuencia", "numero_en_secuencia", "es_gap",
+        "secuencia_id", "posicion_ma1", "residuo_ma1", "residuo_secuencia",
+        "numero_en_secuencia", "es_gap", "bolsillo", "evidencia", "fuentes",
         "ocupacion_columna"], list(rows[0])
+    # The query's residue is NEXT TO Ma1's: that pair is what the table is
+    # read for, and the three widest columns used to sit between them.
+    cols = list(rows[0])
+    assert cols.index("residuo_secuencia") == cols.index("residuo_ma1") + 1
 
     # The docstring NAMES what it refuses, so only the code is scanned.
     src = inspect.getsource(cli.cmd_pocket_table).split('"""')[2]
@@ -2612,10 +2621,10 @@ def test_the_deliverable_carries_no_score_and_no_threshold():
 
 def test_the_reference_positions_come_from_the_verified_table():
     """26 positions: the 22 of the pocket, with the papers' own four evidence
-    categories, plus the four of the motif as a separate block. The motif
-    carries no category and no source, because that block of the verified
-    table states positions and nothing else, and H135 and G141 have no row in
-    any curated table at all."""
+    categories, plus the four of the motif as a separate block. Since
+    2026-12-10 the motif's four carry a category and a source too: all four
+    have published evidence, and an empty cell there said implicitly that
+    nobody ever measured the catalytic histidine."""
     import pathlib
     import re
     import tempfile
@@ -2627,7 +2636,8 @@ def test_the_reference_positions_come_from_the_verified_table():
     assert len(pockets) == 22 and len(motif) == 4
     assert [d["label"] for d in motif] == ["H135", "H136", "D140", "G141"]
     for d in motif:
-        assert d["evidence"] == "" and d["sources"] == [], d
+        assert d["evidence"] in pocket.EVIDENCE_CATEGORIES, d
+        assert d["sources"], d
     for d in pockets:
         assert d["evidence"] in pocket.EVIDENCE_CATEGORIES, d
         assert d["sources"], d
@@ -2669,3 +2679,185 @@ def test_the_reference_residue_is_checked_and_a_disagreement_is_reported():
     # The table still says what Ma1's verified residue is, and the sequence
     # column still says what the alignment holds: neither is overwritten.
     assert row["residuo_ma1"] == "Ala" and row["residuo_secuencia"] == "W"
+
+
+# ------------------------------- the motif's four rows, and whose enzyme they are
+
+def test_no_motif_position_is_silent_about_its_evidence():
+    """An empty evidence cell on the catalytic histidine said implicitly that
+    nobody ever measured it, which is false: H136N retains 1.5 % of wild-type
+    activity (petronikolou2018). All four motif positions carry a category
+    and at least one source, and the parser refuses a table where one of them
+    does not."""
+    import pathlib
+    import re
+    import tempfile
+    from wsdgat import curated, pocket
+    motif = [d for d in pocket.reference_positions() if d["role"] == "motivo"]
+    assert len(motif) == 4
+    known = {r["source_id"] for r in curated.load().sources}
+    by = {d["label"]: d for d in motif}
+    for label, sources in (("H135", ["stoveken2009", "villa2014"]),
+                           ("H136", ["petronikolou2018"]),
+                           ("D140", ["petronikolou2018"]),
+                           ("G141", ["stoveken2009"])):
+        assert by[label]["sources"] == sources, by[label]
+        assert set(sources) <= known, label
+        assert by[label]["evidence"] in pocket.EVIDENCE_CATEGORIES, by[label]
+
+    # Emptying one of them is refused, not delivered.
+    text = (pathlib.Path(__file__).resolve().parents[1] / "docs"
+            / "reference_positions.md").read_text()
+    blanked = re.sub(r"\| H136 \| His \| motivo HHxxxDG \|[^\n]*",
+                     "| H136 | His | motivo HHxxxDG | H136N |  |  |", text,
+                     count=1)
+    assert blanked != text
+    tmp = pathlib.Path(tempfile.mkdtemp()) / "blank.md"
+    tmp.write_text(blanked)
+    try:
+        pocket.reference_positions(tmp)
+    except ValueError as exc:
+        assert "H136" in str(exc), exc
+    else:
+        raise AssertionError("a motif row with no evidence was accepted")
+
+
+def test_evidence_measured_in_another_enzyme_says_which_enzyme():
+    """H135 and G141 have NO mutant in Ma1. Their evidence is Ma2's (villa2014,
+    H140A, at least 10-fold down -- a lower bound and not a measurement) and
+    AbWSD1's (stoveken2009). The deliverable has ten columns and none of them
+    names an enzyme, so if the category does not say it, nothing does."""
+    from wsdgat import curated, pocket
+    by = {d["label"]: d for d in pocket.reference_positions()}
+    for label, named in (("H135", ("Ma2", "AbWSD1")), ("G141", ("AbWSD1",))):
+        ev = by[label]["evidence"]
+        assert ev in pocket.MEASURED_IN_ANOTHER_ENZYME, ev
+        for enzyme in named:
+            assert enzyme in ev, (label, ev)
+        assert "no en Ma1" in ev, (label, ev)
+    # And the two measured in Ma1 do not claim another enzyme.
+    for label in ("H136", "D140"):
+        assert by[label]["evidence"] not in pocket.MEASURED_IN_ANOTHER_ENZYME
+        assert "Ma1" in by[label]["evidence"]
+
+    # The rows behind them, in the curated tables, with the enzyme they were
+    # measured in: Ma2 for villa2014, AbWSD1 (atfa_abaylyi) for stoveken2009.
+    muts = curated.load().mutations
+    ma2 = next(r for r in muts if r["mutation"] == "H140A")
+    assert ma2["enzyme_id"] == "ma2_maquaeolei"
+    assert "villa2014" in curated.cited_sources(ma2)
+    assert "lower bound" in ma2["unit"], ma2
+    g138 = next(r for r in muts if r["mutation"] == "G138A")
+    assert g138["enzyme_id"] == "atfa_abaylyi"
+    assert "stoveken2009" in curated.cited_sources(g138)
+    assert not g138["magnitude"], "no significant change is not a number"
+
+
+def test_the_motif_equivalences_are_verified_against_the_sequences():
+    """Ma1's motif starts at 135, Ma2's at 140 and AbWSD1's at 132, and the
+    register is fixed by AbWSD1's catalytic histidine being H133 (vollheyde2022),
+    which is offset 1. So H135 <-> Ma2 H140 <-> AbWSD1 H132 (offset 0) and
+    G141 <-> AbWSD1 G138 (offset 6). Every row that carries evidence from
+    another enzyme states the offset it was checked at."""
+    from wsdgat import curated
+    muts = {r["mutation"]: r for r in curated.load().mutations}
+    for mutation, start, offset in (("H136N", 135, 1), ("D140A", 135, 5),
+                                    ("H140A", 140, 0), ("G138A", 132, 6)):
+        r = muts[mutation]
+        assert f"starts at {start}" in r["notes"], r
+        assert f"ffset {offset}" in r["notes"], r
+        assert int(r["position"]) == start + offset, r
+
+
+# ------------------------------------- aligning against a profile HMM instead
+
+def test_a_match_state_is_read_by_case_and_the_numbering_is_the_protein_s():
+    """A2M says the state by case: upper case is a match column of the model,
+    lower case an insertion it has no coordinate for. The number reported is
+    the protein's own -- what a paper would cite -- and never a column index."""
+    from wsdgat import hmm
+    # M A T c h . . G  ->  residues 1-3 match, 4 insert, 5 match; the '-' is a
+    # deletion in a match column and the '.' is another sequence's insertion.
+    states = hmm.residue_states("MAT-c..G")
+    assert states == {1: hmm.MATCH, 2: hmm.MATCH, 3: hmm.MATCH,
+                      4: hmm.INSERT, 5: hmm.MATCH}, states
+    assert hmm.coverage("MAT-c..G", [1, 4, 5, 9]) == [
+        (1, hmm.MATCH), (4, hmm.INSERT), (5, hmm.MATCH),
+        (9, "fuera_de_la_secuencia")]
+
+
+def test_a_position_in_an_insert_state_is_not_covered_and_decides_the_model():
+    """Which HMM the step uses is decided by coverage and by nothing else: a
+    position in an insert state has no coordinate in that model, so the model
+    cannot read it. The run of 2026-12-10 is why the step does not use Pfam:
+    PF03007 covers 13 of the 26 positions, PF06974 12, and F292 falls in an
+    insert state of BOTH, so the two together give 25 of 26."""
+    import csv
+    import pathlib
+    path = (pathlib.Path(__file__).resolve().parents[1] / "data" / "derived"
+            / "hmm_coverage.tsv")
+    rows = list(csv.DictReader(path.open(), delimiter="\t"))
+    models = {r["modelo"] for r in rows}
+    assert models == {"PF03007", "PF06974", "propio"}, models
+    covered = {m: {r["posicion_label"] for r in rows
+                   if r["modelo"] == m and r["cubierta"] == "si"}
+               for m in models}
+    assert len(covered["PF03007"]) == 13, covered["PF03007"]
+    assert len(covered["PF06974"]) == 12, covered["PF06974"]
+    assert len(covered["propio"]) == 26, covered["propio"]
+    pfam = covered["PF03007"] | covered["PF06974"]
+    assert len(pfam) == 25 and "F292" not in pfam, sorted(pfam)
+    # Every position of the verified table has a row for every model: a model
+    # that could not read a position must say so, not omit it.
+    from wsdgat import pocket
+    labels = {d["label"] for d in pocket.reference_positions()}
+    for m in models:
+        assert {r["posicion_label"] for r in rows if r["modelo"] == m} == labels
+
+
+def test_hmm_coverage_refuses_a_union_of_models_it_was_not_given():
+    """Two Pfam domains of one family can be used together, and whether they
+    cover everything between them is the question that decides the step. It
+    has to be asked for by name: silently unioning every model asked about
+    would include the model built to cover everything, which answers a
+    different question."""
+    import argparse
+    import tempfile
+    from pathlib import Path
+    from wsdgat import cli, pocket
+    defs = pocket.reference_positions()
+    n = max(d["position"] for d in defs)
+    row = "".join("G" for _ in range(n))
+    with tempfile.TemporaryDirectory() as tmp:
+        a2m = Path(tmp) / "ref.a2m"
+        a2m.write_text(f">A1TX06\n{row}\n")
+        args = argparse.Namespace(
+            model=[f"one={a2m}"], union=["both=one+two"], positions=None,
+            output=str(Path(tmp) / "cov.tsv"))
+        assert cli.cmd_hmm_coverage(args) == 1
+        args.union = ["just one=one"]
+        assert cli.cmd_hmm_coverage(args) == 0
+
+
+def test_the_characterized_enzymes_are_matched_through_every_accession():
+    """The same protein is Q8GGG1 in UniProt, WP_004922247.1 in RefSeq and
+    AAO17391 in GenBank. The profile is built from the characterized enzymes,
+    so the step that pulls them out of a FASTA matches all of their names;
+    keying on one column means it silently matches nothing."""
+    import argparse
+    import tempfile
+    from pathlib import Path
+    from wsdgat import cli, curated
+    data = curated.load()
+    with tempfile.TemporaryDirectory() as tmp:
+        fasta = Path(tmp) / "in.fasta"
+        # AtfA under its GenBank name and Ma1 under its UniProt one.
+        fasta.write_text(">AAO17391\nMKAL\n>A1TX06\nMMTE\n>stranger\nMM\n")
+        out = Path(tmp) / "out.fasta"
+        args = argparse.Namespace(fasta=str(fasta), data_dir=None,
+                                  output=str(out))
+        assert cli.cmd_characterized_fasta(args) == 0
+        written = out.read_text()
+    assert ">AAO17391" in written and ">A1TX06" in written
+    assert "stranger" not in written
+    assert len(data.accessions("atfa_abaylyi")) > 1
