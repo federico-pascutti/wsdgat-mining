@@ -88,6 +88,28 @@ What a candidate *is* comes from the alignment, not from the phylogeny. Petronik
 
 **The table to read is the summary, not the 55 MB file.** `wsdgat key-positions` reduces it to one row per literature position — **27 rows** in the run of 2026-12-09, which is what the committed file holds: 22 pocket positions and 5 motif rows — in [`data/derived/key_positions.tsv`](data/derived/key_positions.tsv): what the position is, who measured it, whether the effect is quantified or only a mutated position, how much of the family the alignment answers for there, the residues seen, and whether the position survives the trimming. It also checks the big table is a full grid: every position must have exactly as many rows as the alignment has sequences, measured against what the rows declare, so a silent discard fails loudly. **Fourteen of the twenty-seven are outside the motif and carry a quantified effect**, after Figures 1, 2 and 3A of Mancipe 2022 were digitised into [`data/characterized/substrate_profiles.csv`](data/characterized/substrate_profiles.csv) (31 profiles, 194 values, marked `leido_de_figura` and not yet verified against the paper's text); five pocket positions still have a mutant and no magnitude, and the fourteen split into eleven that govern the alcohol and three the acyl-CoA. All fourteen are in one protein, Ma1, which is the real ceiling on stage 2 today.
 
+What one sequence looks like in it: AtfA of *Acinetobacter baylyi* (Q8GGG1), a characterized enzyme and therefore the control, read against Ma1's numbering — the Ma1 position and residue, which pocket it lines, and the residue and residue number the query carries there. These are the first thirteen of its twenty-six lines, copied from [`data/derived/pocket_sample.txt`](data/derived/pocket_sample.txt):
+
+```
+# Q8GGG1  (26 de 26 leidas)  CARACTERIZADA: AtfA (Acinetobacter baylyi)
+#   Acinetobacter baylyi (strain ATCC 33305 / BD413 / ADP1)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        I  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        L  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       F  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  129   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  132   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  133   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  137   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  138   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  141   selectividad alterada
+  Ma1 Ala148   acil-CoA       I  145   selectividad alterada
+```
+
+The query number is the sequence's own, not Ma1's plus a constant: the first six positions sit at the same number and T132 is already at 129, which is why an offset is not a mapping.
+
 `wsdgat position-stability` is the robustness test, and it replaces a topology test: nothing downstream depends on the tree and everything depends on these columns. The same alignment is trimmed three ways — `-gt`, `-automated1`, `-gappyout` — and each position is read again in each. trimAl only deletes columns, so a position breaks in exactly one way: if the column holding the reference residue is one of the deleted ones, the position lands on the next residue along and every value read at it is wrong while still looking like a residue. **A position that is not stable across the conditions is reported as not usable.** The condition that gives the nicer answer is not a criterion. This is a check that a position is read at the same column, and nothing more: trimAl deletes a column for being mostly gaps, so a deletion is the same silence the `scope` columns already report, not a second finding about transferability.
 
 trimAl is asked which columns it kept (`-colnumbering`) rather than being reverse-engineered: re-deriving a trimmed position by counting residues is the error the test exists to catch, and it fabricates failures. In the run of 2026-12-08, 17 of the 19 **pocket** positions it covered read identically under `-gt 0.5` and `-gappyout` (24 positions tested in all, 22 of them identical, since the five motif rows are stable too); the three pocket positions added on 2026-12-09 — A357 and A359 of Ma1 and V139 of AtfA — were not in that run and carry `sin probar`. The two that do not read identically, L356 and L363 of Ma1 (Mancipe 2022), sit in columns both conditions delete as too gappy, so no choice between conditions rescues them. `-automated1` needs trimAl's similarity statistic, an all-against-all comparison over 12,883 sequences; it was stopped after 31 minutes with no output and is reported as not computed rather than replaced.

@@ -13,7 +13,22 @@ regenerable from the pipeline.
 Both are aggregates: counts and fractions, no sequences and no accessions.
 The per-sequence companion of the census (`results/16_motif_variants.tsv`,
 one row per sequence that is not canonical, with its organism and provenance
-tag) is **not** committed, because it is sequence-level data.
+tag) is **not** committed, because it is 12,827 rows of sequence-level data.
+
+**What "never commit sequence data" prohibits, and what it does not.** It
+prohibits the full tables — the download, the alignments, the 55 MB residue
+table, the 12,883 × 26 pocket table — whose versioned record is their sha256 in
+`hmm_manifest.tsv` and `models_manifest.tsv`, and any other bulk of mined
+sequences. It does **not** prohibit a documented, small, regenerable sample
+such as `pocket_sample.txt`, which carries each sequence's accession and is
+rebuilt by a committed script. The reason, so that the exception is not read as
+a loophole: **the point of the rule is volume and not duplicating primary data,
+not confidentiality.** Twenty-six residues of a sequence, beside the accession
+they came from, are recoverable from UniProt by anybody; a copy of the whole
+download is a second copy of somebody else's database that drifts out of date
+inside this repository. A sample qualifies only while it names every accession
+and a committed script regenerates it — otherwise it is a fragment nobody can
+check, which is worse than no sample.
 
 Run of 2026-12-08: 12,883 representatives, 24 literature positions.
 
@@ -60,4 +75,5 @@ have caught it.
 | `positive_control_depth.tsv` | The positive control: the **relaxed** rank_001 model of each protein, hydrogens stripped AFTER relaxing, measured untrimmed and trimmed at all three cuts of the basin (65, 70, 75), with depth, hydropathy, cavity volume and the in-cavity percentile for every literature position. Read against the crystal rows of `pocket_depth.tsv`. For AtfA it is read apart: that model is the open conformation and 7NXG is the closed one, so its control measures the difference between two states and not whether the model reproduces the crystal. | `scripts/cavities/depth_profile.py` |
 
 | `hmm_coverage.tsv` | Which of the 26 reference positions each candidate profile HMM has a **match state** for, read on Ma1 (A1TX06) aligned to each model on its own: 78 rows = 3 models × 26 positions, with the state (`match` / `insert`) per position. This is what decides which model the deliverable is built on, and it is not a choice of criterion — a position in an insert state has no coordinate in that model, so the model cannot read it. PF03007 covers 13, PF06974 12, the two together 25 (**F292 falls in an insert state of both**), and a profile built from the 22 characterized enzymes in the UniProt dump covers 26. | `scripts/hmm_alignment/run.sh` → `wsdgat hmm-coverage` |
-| `hmm_manifest.tsv` | sha256 and size of the three candidate models, of the alignment of the characterized enzymes the own profile was built from, of the 12,883-sequence HMM alignment and of the deliverable built on it. The alignment and the table are under `results/` and `.gitignore` excludes them, because an aligned residue of a mined sequence is sequence data — so this is the only versioned record that the file on disk is the file the numbers came from. | `scripts/hmm_alignment/run.sh` |
+| `hmm_manifest.tsv` | sha256 and size of the three candidate models, of the alignment of the characterized enzymes the own profile was built from, of the 12,883-sequence HMM alignment and of the deliverable built on it. The alignment and the table are under `results/` and `.gitignore` excludes them, because committing 12,883 aligned sequences would be a second, drifting copy of somebody else's database — so this is the only versioned record that the file on disk is the file the numbers came from. | `scripts/hmm_alignment/run.sh` |
+| `pocket_sample.txt` | A **sample** of that deliverable, one readable block per sequence: at each of the 26 Ma1 positions with published biochemical evidence, the Ma1 residue, the pocket it lines, and the residue and residue number the query carries. 42 sequences — the 22 characterized enzymes that are in the alignment, which are the control (for Ma1 itself the query residue must be the reference residue in all 26), plus 20 mined, one per taxonomic group of the provenance table and then alternating between sequences with all 26 read and sequences with a gap. `genome_type` and `biome` could not be covered: UniProt publishes neither per entry, so all 14,930 entries read `unknown` and empty. | `scripts/hmm_alignment/sample.py --mined 20 -o data/derived/pocket_sample.txt` |

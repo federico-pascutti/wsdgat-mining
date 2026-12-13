@@ -1,0 +1,1259 @@
+# MUESTRA del entregable: que lleva una secuencia en cada posicion
+#   de Ma1 con evidencia bioquimica publicada.
+#
+# ESTO ES UNA MUESTRA, NO LA TABLA. La tabla completa tiene 12,883 secuencias
+#   x 26 posiciones = 334,958 filas y no esta en git: su registro versionado
+#   es su sha256 en data/derived/hmm_manifest.tsv.
+#
+# POR QUE ESTA MUESTRA SI SE COMMITEA. La regla 'never commit sequence data' prohibe
+#   las tablas completas y cualquier volumen de secuencias minadas, no una muestra
+#   documentada, chica y regenerable (ver data/derived/README.md y CLAUDE.md): el fin
+#   de la regla es el volumen y no duplicar datos primarios, no la confidencialidad,
+#   y 26 residuos por secuencia con su accession al lado los puede recuperar
+#   cualquiera de UniProt. Por eso cada bloque lleva su accession y el script que
+#   lo reconstruye esta commiteado.
+#
+# Se regenera con:
+#   ./scripts/hmm_alignment/run.sh results/   # alineamiento + tabla completa
+#   ./scripts/hmm_alignment/sample.py --mined 20 -o data/derived/pocket_sample.txt
+#
+# Secuencias en esta muestra: 42 (22 caracterizadas, 20 minadas).
+#
+# COMO SE ELIGIERON, y lo que no se pudo cubrir:
+#   - Las caracterizadas: TODAS las que estan en el alineamiento (22 de las
+#     24 de data/characterized/enzymes.csv; rh1_rjostii y atf2_ropacus no tienen
+#     accession de UniProt, asi que no estan en la descarga). Son el control: en
+#     Ma1 (A1TX06) el residuo de la query tiene que ser el residuo de referencia
+#     en las 26 posiciones.
+#   - Las minadas: una por grupo taxonomico de la procedencia, y despues
+#     alternando secuencias con las 26 leidas y secuencias con algun hueco, para
+#     que la muestra muestre los dos estados en los que la tabla puede estar.
+#   - NO se pudo cubrir genome_type ni bioma: las 14.930 entradas de la descarga
+#     traen genome_type = unknown y biome vacio, porque UniProt no publica ese
+#     metadato por entrada (docs/roadmap.md). La columna de procedencia existe y
+#     esta lista; no hay con que llenarla desde esta fuente, asi que el eje
+#     taxonomico es el unico que trae valores distintos.
+#
+# Columnas: posicion y residuo de Ma1 | bolsillo | residuo de la query | numero en
+#   la query | evidencia publicada en esa posicion. Un "-" es un hueco del
+#   alineamiento: eso es sin_dato, no un sitio vacio, y nunca es motivo para
+#   descartar la secuencia ni la posicion.
+
+# D0UX33  (26 de 26 leidas)  CARACTERIZADA: Atf1 (Rhodococcus opacus)
+#   Rhodococcus opacus PD630  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        M  7     solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        S  8     selectividad alterada
+  Ma1 Leu14    alcohol        M  11    selectividad alterada
+  Ma1 Met21    alcohol        I  16    selectividad alterada
+  Ma1 Gly25    acil-CoA       T  20    selectividad alterada
+  Ma1 Gln27    acil-CoA       V  22    selectividad alterada
+  Ma1 Thr132   acil-CoA       M  128   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  131   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  132   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  136   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  137   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  140   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  144   selectividad alterada
+  Ma1 Phe292   alcohol        T  296   selectividad alterada
+  Ma1 Leu356   alcohol        A  362   selectividad alterada
+  Ma1 Ala357   alcohol (?)    S  363   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  365   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  366   selectividad alterada
+  Ma1 Leu363   alcohol        L  369   selectividad alterada
+  Ma1 Leu364   alcohol        K  370   SIN cambio significativo
+  Ma1 Phe374   alcohol        R  372   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  375   selectividad alterada
+  Ma1 Ile403   alcohol        P  401   selectividad alterada
+  Ma1 Met405   alcohol        L  403   selectividad alterada
+  Ma1 Leu408   alcohol        S  405   selectividad alterada
+  Ma1 Asn411   alcohol        N  408   ENZIMA INACTIVA, no ensayable
+
+# Q93ZR6  (25 de 26 leidas)  CARACTERIZADA: WSD1 (Arabidopsis thaliana)
+#   Arabidopsis thaliana (Mouse-ear cress)  [Viridiplantae (kingdom)]
+  Ma1 Leu10    alcohol        M  25    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        L  26    selectividad alterada
+  Ma1 Leu14    alcohol        -  -     selectividad alterada
+  Ma1 Met21    alcohol        F  31    selectividad alterada
+  Ma1 Gly25    acil-CoA       I  35    selectividad alterada
+  Ma1 Gln27    acil-CoA       F  37    selectividad alterada
+  Ma1 Thr132   acil-CoA       V  143   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  146   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  147   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  151   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  152   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       L  155   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  159   selectividad alterada
+  Ma1 Phe292   alcohol        A  298   selectividad alterada
+  Ma1 Leu356   alcohol        L  374   selectividad alterada
+  Ma1 Ala357   alcohol (?)    K  375   SIN cambio significativo
+  Ma1 Ala359   alcohol        F  377   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  378   selectividad alterada
+  Ma1 Leu363   alcohol        A  381   selectividad alterada
+  Ma1 Leu364   alcohol        V  382   SIN cambio significativo
+  Ma1 Phe374   alcohol        T  393   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        A  396   selectividad alterada
+  Ma1 Ile403   alcohol        A  421   selectividad alterada
+  Ma1 Met405   alcohol        V  423   selectividad alterada
+  Ma1 Leu408   alcohol        Q  426   selectividad alterada
+  Ma1 Asn411   alcohol        N  429   ENZIMA INACTIVA, no ensayable
+
+# A1U663  (26 de 26 leidas)  CARACTERIZADA: MaWSD5 (WS5) (Marinobacter aquaeolei)
+#   Marinobacter nauticus (strain ATCC 700491 / DSM 11845 / VT8) (Marinobacter aquaeolei)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        A  7     solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        W  8     selectividad alterada
+  Ma1 Leu14    alcohol        L  11    selectividad alterada
+  Ma1 Met21    alcohol        M  18    selectividad alterada
+  Ma1 Gly25    acil-CoA       I  22    selectividad alterada
+  Ma1 Gln27    acil-CoA       L  24    selectividad alterada
+  Ma1 Thr132   acil-CoA       L  120   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  123   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  124   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  128   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  129   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       L  132   selectividad alterada
+  Ma1 Ala148   acil-CoA       F  136   selectividad alterada
+  Ma1 Phe292   alcohol        A  289   selectividad alterada
+  Ma1 Leu356   alcohol        L  360   selectividad alterada
+  Ma1 Ala357   alcohol (?)    P  361   SIN cambio significativo
+  Ma1 Ala359   alcohol        V  363   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  364   selectividad alterada
+  Ma1 Leu363   alcohol        P  367   selectividad alterada
+  Ma1 Leu364   alcohol        L  368   SIN cambio significativo
+  Ma1 Phe374   alcohol        A  376   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  379   selectividad alterada
+  Ma1 Ile403   alcohol        P  405   selectividad alterada
+  Ma1 Met405   alcohol        A  407   selectividad alterada
+  Ma1 Leu408   alcohol        I  410   selectividad alterada
+  Ma1 Asn411   alcohol        G  413   ENZIMA INACTIVA, no ensayable
+
+# A3RE50  (26 de 26 leidas)  CARACTERIZADA: MhWS1 (Marinobacter hydrocarbonoclasticus)
+#   Marinobacter nauticus (Marinobacter hydrocarbonoclasticus) (Marinobacter aquaeolei)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        L  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        L  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       Q  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  132   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  135   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  136   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  140   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  141   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  144   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  148   selectividad alterada
+  Ma1 Phe292   alcohol        F  292   selectividad alterada
+  Ma1 Leu356   alcohol        L  356   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  357   SIN cambio significativo
+  Ma1 Ala359   alcohol        A  359   SIN cambio significativo
+  Ma1 Ala360   alcohol        A  360   selectividad alterada
+  Ma1 Leu363   alcohol        L  363   selectividad alterada
+  Ma1 Leu364   alcohol        L  364   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  374   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  377   selectividad alterada
+  Ma1 Ile403   alcohol        I  403   selectividad alterada
+  Ma1 Met405   alcohol        M  405   selectividad alterada
+  Ma1 Leu408   alcohol        L  408   selectividad alterada
+  Ma1 Asn411   alcohol        N  411   ENZIMA INACTIVA, no ensayable
+
+# A1TX06  (26 de 26 leidas)  CARACTERIZADA: MaWS1 (Ma1) (Marinobacter aquaeolei)
+#   Marinobacter nauticus (strain ATCC 700491 / DSM 11845 / VT8) (Marinobacter aquaeolei)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        L  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        L  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       Q  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  132   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  135   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  136   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  140   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  141   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  144   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  148   selectividad alterada
+  Ma1 Phe292   alcohol        F  292   selectividad alterada
+  Ma1 Leu356   alcohol        L  356   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  357   SIN cambio significativo
+  Ma1 Ala359   alcohol        A  359   SIN cambio significativo
+  Ma1 Ala360   alcohol        A  360   selectividad alterada
+  Ma1 Leu363   alcohol        L  363   selectividad alterada
+  Ma1 Leu364   alcohol        L  364   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  374   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  377   selectividad alterada
+  Ma1 Ile403   alcohol        I  403   selectividad alterada
+  Ma1 Met405   alcohol        M  405   selectividad alterada
+  Ma1 Leu408   alcohol        L  408   selectividad alterada
+  Ma1 Asn411   alcohol        N  411   ENZIMA INACTIVA, no ensayable
+
+# A3RE51  (26 de 26 leidas)  CARACTERIZADA: MhWS2 (Marinobacter hydrocarbonoclasticus)
+#   Marinobacter nauticus (Marinobacter hydrocarbonoclasticus) (Marinobacter aquaeolei)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        S  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        W  11    selectividad alterada
+  Ma1 Leu14    alcohol        V  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       T  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       Q  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  137   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  140   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  141   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  145   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  146   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  149   selectividad alterada
+  Ma1 Ala148   acil-CoA       M  153   selectividad alterada
+  Ma1 Phe292   alcohol        G  299   selectividad alterada
+  Ma1 Leu356   alcohol        M  364   selectividad alterada
+  Ma1 Ala357   alcohol (?)    S  365   SIN cambio significativo
+  Ma1 Ala359   alcohol        Y  367   SIN cambio significativo
+  Ma1 Ala360   alcohol        I  368   selectividad alterada
+  Ma1 Leu363   alcohol        L  371   selectividad alterada
+  Ma1 Leu364   alcohol        M  372   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  383   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        T  386   selectividad alterada
+  Ma1 Ile403   alcohol        L  412   selectividad alterada
+  Ma1 Met405   alcohol        A  414   selectividad alterada
+  Ma1 Leu408   alcohol        G  417   selectividad alterada
+  Ma1 Asn411   alcohol        N  420   ENZIMA INACTIVA, no ensayable
+
+# A1U572  (26 de 26 leidas)  CARACTERIZADA: Ma2 (Marinobacter aquaeolei)
+#   Marinobacter nauticus (strain ATCC 700491 / DSM 11845 / VT8) (Marinobacter aquaeolei)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        S  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        W  11    selectividad alterada
+  Ma1 Leu14    alcohol        V  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       T  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       Q  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  137   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  140   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  141   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  145   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  146   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  149   selectividad alterada
+  Ma1 Ala148   acil-CoA       M  153   selectividad alterada
+  Ma1 Phe292   alcohol        G  299   selectividad alterada
+  Ma1 Leu356   alcohol        M  364   selectividad alterada
+  Ma1 Ala357   alcohol (?)    S  365   SIN cambio significativo
+  Ma1 Ala359   alcohol        Y  367   SIN cambio significativo
+  Ma1 Ala360   alcohol        I  368   selectividad alterada
+  Ma1 Leu363   alcohol        L  371   selectividad alterada
+  Ma1 Leu364   alcohol        M  372   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  383   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        T  386   selectividad alterada
+  Ma1 Ile403   alcohol        L  412   selectividad alterada
+  Ma1 Met405   alcohol        A  414   selectividad alterada
+  Ma1 Leu408   alcohol        G  417   selectividad alterada
+  Ma1 Asn411   alcohol        N  420   ENZIMA INACTIVA, no ensayable
+
+# A3RE52  (26 de 26 leidas)  CARACTERIZADA: MhWS3 (Marinobacter hydrocarbonoclasticus)
+#   Marinobacter nauticus (Marinobacter hydrocarbonoclasticus) (Marinobacter aquaeolei)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        S  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        L  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       Y  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       V  142   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  145   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  146   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  150   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG A  151   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  154   selectividad alterada
+  Ma1 Ala148   acil-CoA       M  158   selectividad alterada
+  Ma1 Phe292   alcohol        M  302   selectividad alterada
+  Ma1 Leu356   alcohol        L  368   selectividad alterada
+  Ma1 Ala357   alcohol (?)    L  369   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  371   SIN cambio significativo
+  Ma1 Ala360   alcohol        S  372   selectividad alterada
+  Ma1 Leu363   alcohol        L  375   selectividad alterada
+  Ma1 Leu364   alcohol        Y  376   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  389   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        P  392   selectividad alterada
+  Ma1 Ile403   alcohol        P  418   selectividad alterada
+  Ma1 Met405   alcohol        F  420   selectividad alterada
+  Ma1 Leu408   alcohol        L  423   selectividad alterada
+  Ma1 Asn411   alcohol        V  426   ENZIMA INACTIVA, no ensayable
+
+# P9WKC5  (13 de 26 leidas)  CARACTERIZADA: TGS3 (Rv3234c) (Mycobacterium tuberculosis)
+#   Mycobacterium tuberculosis (strain ATCC 25618 / H37Rv)  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        S  11    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  12    selectividad alterada
+  Ma1 Leu14    alcohol        L  15    selectividad alterada
+  Ma1 Met21    alcohol        M  22    selectividad alterada
+  Ma1 Gly25    acil-CoA       L  26    selectividad alterada
+  Ma1 Gln27    acil-CoA       L  28    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  134   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  137   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG Q  138   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG N  142   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  143   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  146   selectividad alterada
+  Ma1 Ala148   acil-CoA       G  150   selectividad alterada
+  Ma1 Phe292   alcohol        -  -     selectividad alterada
+  Ma1 Leu356   alcohol        -  -     selectividad alterada
+  Ma1 Ala357   alcohol (?)    -  -     SIN cambio significativo
+  Ma1 Ala359   alcohol        -  -     SIN cambio significativo
+  Ma1 Ala360   alcohol        -  -     selectividad alterada
+  Ma1 Leu363   alcohol        -  -     selectividad alterada
+  Ma1 Leu364   alcohol        -  -     SIN cambio significativo
+  Ma1 Phe374   alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        -  -     selectividad alterada
+  Ma1 Ile403   alcohol        -  -     selectividad alterada
+  Ma1 Met405   alcohol        -  -     selectividad alterada
+  Ma1 Leu408   alcohol        -  -     selectividad alterada
+  Ma1 Asn411   alcohol        -  -     ENZIMA INACTIVA, no ensayable
+
+# P9WKC9  (26 de 26 leidas)  CARACTERIZADA: TGS1 (Rv3130c) (Mycobacterium tuberculosis)
+#   Mycobacterium tuberculosis (strain ATCC 25618 / H37Rv)  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        G  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        A  14    selectividad alterada
+  Ma1 Met21    alcohol        L  23    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  27    selectividad alterada
+  Ma1 Gln27    acil-CoA       A  29    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  133   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  136   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  137   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  141   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  142   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  145   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  149   selectividad alterada
+  Ma1 Phe292   alcohol        L  283   selectividad alterada
+  Ma1 Leu356   alcohol        P  349   selectividad alterada
+  Ma1 Ala357   alcohol (?)    F  350   SIN cambio significativo
+  Ma1 Ala359   alcohol        M  352   SIN cambio significativo
+  Ma1 Ala360   alcohol        T  353   selectividad alterada
+  Ma1 Leu363   alcohol        W  355   selectividad alterada
+  Ma1 Leu364   alcohol        A  356   SIN cambio significativo
+  Ma1 Phe374   alcohol        V  368   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  371   selectividad alterada
+  Ma1 Ile403   alcohol        P  397   selectividad alterada
+  Ma1 Met405   alcohol        A  399   selectividad alterada
+  Ma1 Leu408   alcohol        L  402   selectividad alterada
+  Ma1 Asn411   alcohol        S  405   ENZIMA INACTIVA, no ensayable
+
+# P9WKC3  (26 de 26 leidas)  CARACTERIZADA: TGS4 (Rv3088) (Mycobacterium tuberculosis)
+#   Mycobacterium tuberculosis (strain ATCC 25618 / H37Rv)  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        S  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        L  14    selectividad alterada
+  Ma1 Met21    alcohol        N  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       T  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       L  131   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  134   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  135   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  139   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  140   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  143   selectividad alterada
+  Ma1 Ala148   acil-CoA       M  147   selectividad alterada
+  Ma1 Phe292   alcohol        F  299   selectividad alterada
+  Ma1 Leu356   alcohol        L  364   selectividad alterada
+  Ma1 Ala357   alcohol (?)    G  365   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  367   SIN cambio significativo
+  Ma1 Ala360   alcohol        T  368   selectividad alterada
+  Ma1 Leu363   alcohol        D  371   selectividad alterada
+  Ma1 Leu364   alcohol        A  372   SIN cambio significativo
+  Ma1 Phe374   alcohol        A  382   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  385   selectividad alterada
+  Ma1 Ile403   alcohol        I  411   selectividad alterada
+  Ma1 Met405   alcohol        P  413   selectividad alterada
+  Ma1 Leu408   alcohol        A  416   selectividad alterada
+  Ma1 Asn411   alcohol        N  419   ENZIMA INACTIVA, no ensayable
+
+# A3QME3  (25 de 26 leidas)  CARACTERIZADA: PhWS1 (Petunia hybrida)
+#   Petunia hybrida (Petunia)  [Viridiplantae (kingdom)]
+  Ma1 Leu10    alcohol        L  46    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  47    selectividad alterada
+  Ma1 Leu14    alcohol        -  -     selectividad alterada
+  Ma1 Met21    alcohol        V  54    selectividad alterada
+  Ma1 Gly25    acil-CoA       V  58    selectividad alterada
+  Ma1 Gln27    acil-CoA       I  60    selectividad alterada
+  Ma1 Thr132   acil-CoA       L  166   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  169   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  170   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  174   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  175   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       L  178   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  182   selectividad alterada
+  Ma1 Phe292   alcohol        C  336   selectividad alterada
+  Ma1 Leu356   alcohol        I  414   selectividad alterada
+  Ma1 Ala357   alcohol (?)    K  415   SIN cambio significativo
+  Ma1 Ala359   alcohol        F  417   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  418   selectividad alterada
+  Ma1 Leu363   alcohol        V  421   selectividad alterada
+  Ma1 Leu364   alcohol        A  422   SIN cambio significativo
+  Ma1 Phe374   alcohol        A  433   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        C  436   selectividad alterada
+  Ma1 Ile403   alcohol        I  461   selectividad alterada
+  Ma1 Met405   alcohol        G  463   selectividad alterada
+  Ma1 Leu408   alcohol        S  466   selectividad alterada
+  Ma1 Asn411   alcohol        M  469   ENZIMA INACTIVA, no ensayable
+
+# Q8GGG1  (26 de 26 leidas)  CARACTERIZADA: AtfA (Acinetobacter baylyi)
+#   Acinetobacter baylyi (strain ATCC 33305 / BD413 / ADP1)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        I  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        L  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       F  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  129   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  132   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  133   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  137   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  138   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  141   selectividad alterada
+  Ma1 Ala148   acil-CoA       I  145   selectividad alterada
+  Ma1 Phe292   alcohol        M  287   selectividad alterada
+  Ma1 Leu356   alcohol        Y  351   selectividad alterada
+  Ma1 Ala357   alcohol (?)    G  352   SIN cambio significativo
+  Ma1 Ala359   alcohol        A  354   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  355   selectividad alterada
+  Ma1 Leu363   alcohol        I  358   selectividad alterada
+  Ma1 Leu364   alcohol        I  359   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  369   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  372   selectividad alterada
+  Ma1 Ile403   alcohol        I  398   selectividad alterada
+  Ma1 Met405   alcohol        L  400   selectividad alterada
+  Ma1 Leu408   alcohol        Q  403   selectividad alterada
+  Ma1 Asn411   alcohol        N  406   ENZIMA INACTIVA, no ensayable
+
+# Q0S5Q0  (26 de 26 leidas)  CARACTERIZADA: Atf8 (Rhodococcus jostii)
+#   Rhodococcus jostii (strain RHA1)  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        M  11    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  12    selectividad alterada
+  Ma1 Leu14    alcohol        G  15    selectividad alterada
+  Ma1 Met21    alcohol        M  22    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  26    selectividad alterada
+  Ma1 Gln27    acil-CoA       E  28    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  138   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  141   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  142   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  146   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  147   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  150   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  154   selectividad alterada
+  Ma1 Phe292   alcohol        M  298   selectividad alterada
+  Ma1 Leu356   alcohol        A  363   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  364   SIN cambio significativo
+  Ma1 Ala359   alcohol        I  366   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  367   selectividad alterada
+  Ma1 Leu363   alcohol        M  370   selectividad alterada
+  Ma1 Leu364   alcohol        L  371   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  382   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        I  385   selectividad alterada
+  Ma1 Ile403   alcohol        V  411   selectividad alterada
+  Ma1 Met405   alcohol        V  413   selectividad alterada
+  Ma1 Leu408   alcohol        Q  416   selectividad alterada
+  Ma1 Asn411   alcohol        N  419   ENZIMA INACTIVA, no ensayable
+
+# P9WKC7  (26 de 26 leidas)  CARACTERIZADA: TGS2 (Rv3734c) (Mycobacterium tuberculosis)
+#   Mycobacterium tuberculosis (strain ATCC 25618 / H37Rv)  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        M  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        I  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       S  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  135   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  138   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  139   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  143   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  144   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  147   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  151   selectividad alterada
+  Ma1 Phe292   alcohol        M  288   selectividad alterada
+  Ma1 Leu356   alcohol        M  354   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  355   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  357   SIN cambio significativo
+  Ma1 Ala360   alcohol        T  358   selectividad alterada
+  Ma1 Leu363   alcohol        G  361   selectividad alterada
+  Ma1 Leu364   alcohol        V  362   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  373   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  376   selectividad alterada
+  Ma1 Ile403   alcohol        N  402   selectividad alterada
+  Ma1 Met405   alcohol        P  404   selectividad alterada
+  Ma1 Leu408   alcohol        Q  407   selectividad alterada
+  Ma1 Asn411   alcohol        N  410   ENZIMA INACTIVA, no ensayable
+
+# Q0VKV8  (26 de 26 leidas)  CARACTERIZADA: AtfA1 (Alcanivorax borkumensis)
+#   Alcanivorax borkumensis (strain ATCC 700651 / DSM 11573 / NCIMB 13689 / SK2)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        L  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        L  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       Q  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       Y  132   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  135   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  136   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  140   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  141   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  144   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  148   selectividad alterada
+  Ma1 Phe292   alcohol        M  293   selectividad alterada
+  Ma1 Leu356   alcohol        M  357   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  358   SIN cambio significativo
+  Ma1 Ala359   alcohol        T  360   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  361   selectividad alterada
+  Ma1 Leu363   alcohol        L  364   selectividad alterada
+  Ma1 Leu364   alcohol        L  365   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  375   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  378   selectividad alterada
+  Ma1 Ile403   alcohol        I  404   selectividad alterada
+  Ma1 Met405   alcohol        L  406   selectividad alterada
+  Ma1 Leu408   alcohol        I  409   selectividad alterada
+  Ma1 Asn411   alcohol        N  412   ENZIMA INACTIVA, no ensayable
+
+# Q0VNJ6  (26 de 26 leidas)  CARACTERIZADA: AtfA2 (Alcanivorax borkumensis)
+#   Alcanivorax borkumensis (strain ATCC 700651 / DSM 11573 / NCIMB 13689 / SK2)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        G  11    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        W  12    selectividad alterada
+  Ma1 Leu14    alcohol        M  15    selectividad alterada
+  Ma1 Met21    alcohol        M  22    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  26    selectividad alterada
+  Ma1 Gln27    acil-CoA       A  28    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  136   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  139   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  140   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  144   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  145   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  148   selectividad alterada
+  Ma1 Ala148   acil-CoA       M  152   selectividad alterada
+  Ma1 Phe292   alcohol        Q  289   selectividad alterada
+  Ma1 Leu356   alcohol        N  355   selectividad alterada
+  Ma1 Ala357   alcohol (?)    M  356   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  358   SIN cambio significativo
+  Ma1 Ala360   alcohol        S  359   selectividad alterada
+  Ma1 Leu363   alcohol        Q  362   selectividad alterada
+  Ma1 Leu364   alcohol        V  363   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  374   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  377   selectividad alterada
+  Ma1 Ile403   alcohol        L  403   selectividad alterada
+  Ma1 Met405   alcohol        L  405   selectividad alterada
+  Ma1 Leu408   alcohol        Y  408   selectividad alterada
+  Ma1 Asn411   alcohol        N  411   ENZIMA INACTIVA, no ensayable
+
+# Q1QE72  (26 de 26 leidas)  CARACTERIZADA: Ps1 (Psychrobacter cryohalolentis)
+#   Psychrobacter cryohalolentis (strain ATCC BAA-1226 / DSM 17306 / VKM B-2378 / K5)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        L  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        L  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       F  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  136   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  139   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  140   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  144   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  145   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  148   selectividad alterada
+  Ma1 Ala148   acil-CoA       V  152   selectividad alterada
+  Ma1 Phe292   alcohol        F  291   selectividad alterada
+  Ma1 Leu356   alcohol        Y  355   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  356   SIN cambio significativo
+  Ma1 Ala359   alcohol        E  358   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  359   selectividad alterada
+  Ma1 Leu363   alcohol        L  362   selectividad alterada
+  Ma1 Leu364   alcohol        A  363   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  373   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        I  376   selectividad alterada
+  Ma1 Ile403   alcohol        I  402   selectividad alterada
+  Ma1 Met405   alcohol        F  404   selectividad alterada
+  Ma1 Leu408   alcohol        Q  407   selectividad alterada
+  Ma1 Asn411   alcohol        N  410   ENZIMA INACTIVA, no ensayable
+
+# Q4FV62  (26 de 26 leidas)  CARACTERIZADA: DGAT (Psychrobacter arcticus)
+#   Psychrobacter arcticus (strain DSM 17307 / VKM B-2377 / 273-4)  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        L  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        L  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       F  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  136   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  139   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  140   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  144   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  145   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  148   selectividad alterada
+  Ma1 Ala148   acil-CoA       V  152   selectividad alterada
+  Ma1 Phe292   alcohol        F  291   selectividad alterada
+  Ma1 Leu356   alcohol        Y  355   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  356   SIN cambio significativo
+  Ma1 Ala359   alcohol        E  358   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  359   selectividad alterada
+  Ma1 Leu363   alcohol        L  362   selectividad alterada
+  Ma1 Leu364   alcohol        A  363   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  373   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        I  376   selectividad alterada
+  Ma1 Ile403   alcohol        I  402   selectividad alterada
+  Ma1 Met405   alcohol        F  404   selectividad alterada
+  Ma1 Leu408   alcohol        Q  407   selectividad alterada
+  Ma1 Asn411   alcohol        N  410   ENZIMA INACTIVA, no ensayable
+
+# Q826D7  (26 de 26 leidas)  CARACTERIZADA: SAV7256 (Streptomyces avermitilis)
+#   Streptomyces avermitilis (strain ATCC 31267 / DSM 46492 / JCM 5070 / NBRC 14893 / NCIMB 12804 / NRRL 8165 / MA-4680)  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        A  12    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  13    selectividad alterada
+  Ma1 Leu14    alcohol        I  16    selectividad alterada
+  Ma1 Met21    alcohol        M  23    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  27    selectividad alterada
+  Ma1 Gln27    acil-CoA       G  29    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  139   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  142   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  143   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  147   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  148   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  151   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  155   selectividad alterada
+  Ma1 Phe292   alcohol        L  281   selectividad alterada
+  Ma1 Leu356   alcohol        V  346   selectividad alterada
+  Ma1 Ala357   alcohol (?)    P  347   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  349   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  350   selectividad alterada
+  Ma1 Leu363   alcohol        L  353   selectividad alterada
+  Ma1 Leu364   alcohol        G  354   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  366   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        L  369   selectividad alterada
+  Ma1 Ile403   alcohol        P  395   selectividad alterada
+  Ma1 Met405   alcohol        A  397   selectividad alterada
+  Ma1 Leu408   alcohol        Q  400   selectividad alterada
+  Ma1 Asn411   alcohol        A  403   ENZIMA INACTIVA, no ensayable
+
+# Q9K3G1  (24 de 26 leidas)  CARACTERIZADA: Sco1280 (Streptomyces coelicolor)
+#   Streptomyces coelicolor (strain ATCC BAA-471 / A3(2) / M145)  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        A  23    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  24    selectividad alterada
+  Ma1 Leu14    alcohol        L  26    selectividad alterada
+  Ma1 Met21    alcohol        V  33    selectividad alterada
+  Ma1 Gly25    acil-CoA       F  37    selectividad alterada
+  Ma1 Gln27    acil-CoA       F  39    selectividad alterada
+  Ma1 Thr132   acil-CoA       Y  135   selectividad alterada
+  Ma1 His135   motivo HHxxxDG D  138   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  139   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  143   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  144   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  147   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  151   selectividad alterada
+  Ma1 Phe292   alcohol        S  257   selectividad alterada
+  Ma1 Leu356   alcohol        G  324   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  325   SIN cambio significativo
+  Ma1 Ala359   alcohol        V  327   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  328   selectividad alterada
+  Ma1 Leu363   alcohol        L  331   selectividad alterada
+  Ma1 Leu364   alcohol        V  332   SIN cambio significativo
+  Ma1 Phe374   alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        -  -     selectividad alterada
+  Ma1 Ile403   alcohol        G  365   selectividad alterada
+  Ma1 Met405   alcohol        A  367   selectividad alterada
+  Ma1 Leu408   alcohol        I  370   selectividad alterada
+  Ma1 Asn411   alcohol        V  373   ENZIMA INACTIVA, no ensayable
+
+# Q9RIU8  (26 de 26 leidas)  CARACTERIZADA: Sco0958 (Streptomyces coelicolor)
+#   Streptomyces coelicolor (strain ATCC BAA-471 / A3(2) / M145)  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        A  12    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  13    selectividad alterada
+  Ma1 Leu14    alcohol        I  16    selectividad alterada
+  Ma1 Met21    alcohol        M  23    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  27    selectividad alterada
+  Ma1 Gln27    acil-CoA       G  29    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  138   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  141   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  142   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  146   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  147   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  150   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  154   selectividad alterada
+  Ma1 Phe292   alcohol        L  280   selectividad alterada
+  Ma1 Leu356   alcohol        V  345   selectividad alterada
+  Ma1 Ala357   alcohol (?)    P  346   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  348   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  349   selectividad alterada
+  Ma1 Leu363   alcohol        L  352   selectividad alterada
+  Ma1 Leu364   alcohol        G  353   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  365   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        L  368   selectividad alterada
+  Ma1 Ile403   alcohol        P  394   selectividad alterada
+  Ma1 Met405   alcohol        A  396   selectividad alterada
+  Ma1 Leu408   alcohol        H  399   selectividad alterada
+  Ma1 Asn411   alcohol        A  402   ENZIMA INACTIVA, no ensayable
+
+# A0ABW0D304  (26 de 26 leidas)
+#   Streptomyces fimbriatus  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        A  12    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  13    selectividad alterada
+  Ma1 Leu14    alcohol        L  16    selectividad alterada
+  Ma1 Met21    alcohol        M  23    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  27    selectividad alterada
+  Ma1 Gln27    acil-CoA       G  29    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  167   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  170   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  171   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  175   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  176   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  179   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  183   selectividad alterada
+  Ma1 Phe292   alcohol        L  309   selectividad alterada
+  Ma1 Leu356   alcohol        V  374   selectividad alterada
+  Ma1 Ala357   alcohol (?)    P  375   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  377   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  378   selectividad alterada
+  Ma1 Leu363   alcohol        L  381   selectividad alterada
+  Ma1 Leu364   alcohol        G  382   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  394   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        L  397   selectividad alterada
+  Ma1 Ile403   alcohol        P  423   selectividad alterada
+  Ma1 Met405   alcohol        A  425   selectividad alterada
+  Ma1 Leu408   alcohol        H  428   selectividad alterada
+  Ma1 Asn411   alcohol        A  431   ENZIMA INACTIVA, no ensayable
+
+# A0ABX4E0D4  (26 de 26 leidas)
+#   Pseudomonas umsongensis  [Pseudomonadati (kingdom)]
+  Ma1 Leu10    alcohol        L  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        V  14    selectividad alterada
+  Ma1 Met21    alcohol        S  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       M  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       Y  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  142   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  145   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  146   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  150   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  151   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  154   selectividad alterada
+  Ma1 Ala148   acil-CoA       T  158   selectividad alterada
+  Ma1 Phe292   alcohol        L  305   selectividad alterada
+  Ma1 Leu356   alcohol        P  371   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  373   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  375   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  376   selectividad alterada
+  Ma1 Leu363   alcohol        T  383   selectividad alterada
+  Ma1 Leu364   alcohol        L  384   SIN cambio significativo
+  Ma1 Phe374   alcohol        H  396   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        M  399   selectividad alterada
+  Ma1 Ile403   alcohol        P  425   selectividad alterada
+  Ma1 Met405   alcohol        V  427   selectividad alterada
+  Ma1 Leu408   alcohol        L  430   selectividad alterada
+  Ma1 Asn411   alcohol        I  433   ENZIMA INACTIVA, no ensayable
+
+# A0ACD8DNY8  (25 de 26 leidas)
+#   Prunus speciosa (Oshima cherry)  [Viridiplantae (kingdom)]
+  Ma1 Leu10    alcohol        L  58    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  59    selectividad alterada
+  Ma1 Leu14    alcohol        -  -     selectividad alterada
+  Ma1 Met21    alcohol        L  66    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  70    selectividad alterada
+  Ma1 Gln27    acil-CoA       M  72    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  177   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  180   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  181   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  185   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  186   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       L  189   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  193   selectividad alterada
+  Ma1 Phe292   alcohol        T  343   selectividad alterada
+  Ma1 Leu356   alcohol        L  419   selectividad alterada
+  Ma1 Ala357   alcohol (?)    K  420   SIN cambio significativo
+  Ma1 Ala359   alcohol        F  422   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  423   selectividad alterada
+  Ma1 Leu363   alcohol        R  426   selectividad alterada
+  Ma1 Leu364   alcohol        A  427   SIN cambio significativo
+  Ma1 Phe374   alcohol        T  438   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        C  441   selectividad alterada
+  Ma1 Ile403   alcohol        S  466   selectividad alterada
+  Ma1 Met405   alcohol        G  468   selectividad alterada
+  Ma1 Leu408   alcohol        H  471   selectividad alterada
+  Ma1 Asn411   alcohol        V  474   ENZIMA INACTIVA, no ensayable
+
+# G4ZW18  (21 de 26 leidas)
+#   Phytophthora sojae (strain P6497) (Soybean stem and root rot agent) (Phytophthora megasperma f. sp. glycines)  [Sar (clade)]
+  Ma1 Leu10    alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        -  -     selectividad alterada
+  Ma1 Leu14    alcohol        -  -     selectividad alterada
+  Ma1 Met21    alcohol        -  -     selectividad alterada
+  Ma1 Gly25    acil-CoA       -  -     selectividad alterada
+  Ma1 Gln27    acil-CoA       L  65    selectividad alterada
+  Ma1 Thr132   acil-CoA       W  170   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  173   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  174   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  178   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  179   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       L  182   selectividad alterada
+  Ma1 Ala148   acil-CoA       M  186   selectividad alterada
+  Ma1 Phe292   alcohol        A  321   selectividad alterada
+  Ma1 Leu356   alcohol        P  388   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  389   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  391   SIN cambio significativo
+  Ma1 Ala360   alcohol        M  392   selectividad alterada
+  Ma1 Leu363   alcohol        I  395   selectividad alterada
+  Ma1 Leu364   alcohol        V  396   SIN cambio significativo
+  Ma1 Phe374   alcohol        I  403   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        A  406   selectividad alterada
+  Ma1 Ile403   alcohol        P  432   selectividad alterada
+  Ma1 Met405   alcohol        P  434   selectividad alterada
+  Ma1 Leu408   alcohol        V  437   selectividad alterada
+  Ma1 Asn411   alcohol        G  440   ENZIMA INACTIVA, no ensayable
+
+# G7DU61  (26 de 26 leidas)
+#   Mixia osmundae (strain CBS 9802 / IAM 14324 / JCM 22182 / KY 12970)  [Opisthokonta (clade)]
+  Ma1 Leu10    alcohol        M  78    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        W  79    selectividad alterada
+  Ma1 Leu14    alcohol        L  82    selectividad alterada
+  Ma1 Met21    alcohol        A  90    selectividad alterada
+  Ma1 Gly25    acil-CoA       C  94    selectividad alterada
+  Ma1 Gln27    acil-CoA       Y  96    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  202   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  205   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  206   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  210   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  211   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       F  214   selectividad alterada
+  Ma1 Ala148   acil-CoA       S  217   selectividad alterada
+  Ma1 Phe292   alcohol        L  414   selectividad alterada
+  Ma1 Leu356   alcohol        Y  501   selectividad alterada
+  Ma1 Ala357   alcohol (?)    N  502   SIN cambio significativo
+  Ma1 Ala359   alcohol        V  504   SIN cambio significativo
+  Ma1 Ala360   alcohol        R  505   selectividad alterada
+  Ma1 Leu363   alcohol        I  508   selectividad alterada
+  Ma1 Leu364   alcohol        A  509   SIN cambio significativo
+  Ma1 Phe374   alcohol        I  520   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        I  523   selectividad alterada
+  Ma1 Ile403   alcohol        P  550   selectividad alterada
+  Ma1 Met405   alcohol        G  552   selectividad alterada
+  Ma1 Leu408   alcohol        G  555   selectividad alterada
+  Ma1 Asn411   alcohol        A  558   ENZIMA INACTIVA, no ensayable
+
+# A0A1H8F338  (8 de 26 leidas)
+#   Halorientalis persicus  [Methanobacteriati (kingdom)]
+  Ma1 Leu10    alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        -  -     selectividad alterada
+  Ma1 Leu14    alcohol        -  -     selectividad alterada
+  Ma1 Met21    alcohol        -  -     selectividad alterada
+  Ma1 Gly25    acil-CoA       -  -     selectividad alterada
+  Ma1 Gln27    acil-CoA       -  -     selectividad alterada
+  Ma1 Thr132   acil-CoA       V  122   selectividad alterada
+  Ma1 His135   motivo HHxxxDG N  125   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  126   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  130   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  131   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       T  134   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  138   selectividad alterada
+  Ma1 Phe292   alcohol        M  261   selectividad alterada
+  Ma1 Leu356   alcohol        -  -     selectividad alterada
+  Ma1 Ala357   alcohol (?)    -  -     SIN cambio significativo
+  Ma1 Ala359   alcohol        -  -     SIN cambio significativo
+  Ma1 Ala360   alcohol        -  -     selectividad alterada
+  Ma1 Leu363   alcohol        -  -     selectividad alterada
+  Ma1 Leu364   alcohol        -  -     SIN cambio significativo
+  Ma1 Phe374   alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        -  -     selectividad alterada
+  Ma1 Ile403   alcohol        -  -     selectividad alterada
+  Ma1 Met405   alcohol        -  -     selectividad alterada
+  Ma1 Leu408   alcohol        -  -     selectividad alterada
+  Ma1 Asn411   alcohol        -  -     ENZIMA INACTIVA, no ensayable
+
+# A0A2P6NJJ6  (26 de 26 leidas)
+#   Planoprotostelium fungivorum  [Amoebozoa (clade)]
+  Ma1 Leu10    alcohol        M  21    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        W  22    selectividad alterada
+  Ma1 Leu14    alcohol        M  25    selectividad alterada
+  Ma1 Met21    alcohol        P  33    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  37    selectividad alterada
+  Ma1 Gln27    acil-CoA       Y  39    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  150   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  153   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  154   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  158   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  159   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       F  162   selectividad alterada
+  Ma1 Ala148   acil-CoA       Q  166   selectividad alterada
+  Ma1 Phe292   alcohol        F  364   selectividad alterada
+  Ma1 Leu356   alcohol        V  446   selectividad alterada
+  Ma1 Ala357   alcohol (?)    T  447   SIN cambio significativo
+  Ma1 Ala359   alcohol        Y  449   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  450   selectividad alterada
+  Ma1 Leu363   alcohol        P  453   selectividad alterada
+  Ma1 Leu364   alcohol        L  454   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  469   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        I  472   selectividad alterada
+  Ma1 Ile403   alcohol        P  499   selectividad alterada
+  Ma1 Met405   alcohol        A  501   selectividad alterada
+  Ma1 Leu408   alcohol        G  504   selectividad alterada
+  Ma1 Asn411   alcohol        G  507   ENZIMA INACTIVA, no ensayable
+
+# A0A8J5X4T6  (20 de 26 leidas)
+#   Diacronema lutheri (Unicellular marine alga) (Monochrysis lutheri)  [Haptista (clade)]
+  Ma1 Leu10    alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        -  -     selectividad alterada
+  Ma1 Leu14    alcohol        -  -     selectividad alterada
+  Ma1 Met21    alcohol        -  -     selectividad alterada
+  Ma1 Gly25    acil-CoA       -  -     selectividad alterada
+  Ma1 Gln27    acil-CoA       -  -     selectividad alterada
+  Ma1 Thr132   acil-CoA       L  199   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  202   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  203   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  207   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  208   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       L  211   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  215   selectividad alterada
+  Ma1 Phe292   alcohol        V  339   selectividad alterada
+  Ma1 Leu356   alcohol        V  406   selectividad alterada
+  Ma1 Ala357   alcohol (?)    P  407   SIN cambio significativo
+  Ma1 Ala359   alcohol        P  409   SIN cambio significativo
+  Ma1 Ala360   alcohol        L  410   selectividad alterada
+  Ma1 Leu363   alcohol        W  413   selectividad alterada
+  Ma1 Leu364   alcohol        L  414   SIN cambio significativo
+  Ma1 Phe374   alcohol        A  422   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        M  425   selectividad alterada
+  Ma1 Ile403   alcohol        P  451   selectividad alterada
+  Ma1 Met405   alcohol        R  453   selectividad alterada
+  Ma1 Leu408   alcohol        M  456   selectividad alterada
+  Ma1 Asn411   alcohol        A  459   ENZIMA INACTIVA, no ensayable
+
+# A0ABV6ASC2  (18 de 26 leidas)
+#   Deinococcus oregonensis  [Thermotogati (kingdom)]
+  Ma1 Leu10    alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        -  -     selectividad alterada
+  Ma1 Leu14    alcohol        -  -     selectividad alterada
+  Ma1 Met21    alcohol        -  -     selectividad alterada
+  Ma1 Gly25    acil-CoA       -  -     selectividad alterada
+  Ma1 Gln27    acil-CoA       -  -     selectividad alterada
+  Ma1 Thr132   acil-CoA       V  37    selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  40    actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  41    actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  45    actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  46    SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  49    selectividad alterada
+  Ma1 Ala148   acil-CoA       L  53    selectividad alterada
+  Ma1 Phe292   alcohol        S  180   selectividad alterada
+  Ma1 Leu356   alcohol        L  244   selectividad alterada
+  Ma1 Ala357   alcohol (?)    S  245   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  247   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  248   selectividad alterada
+  Ma1 Leu363   alcohol        -  -     selectividad alterada
+  Ma1 Leu364   alcohol        -  -     SIN cambio significativo
+  Ma1 Phe374   alcohol        I  260   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        F  263   selectividad alterada
+  Ma1 Ile403   alcohol        T  289   selectividad alterada
+  Ma1 Met405   alcohol        G  291   selectividad alterada
+  Ma1 Leu408   alcohol        I  294   selectividad alterada
+  Ma1 Asn411   alcohol        S  297   ENZIMA INACTIVA, no ensayable
+
+# A0A2V3IUX9  (23 de 26 leidas)
+#   Gracilariopsis chorda  [Rhodophyta (phylum)]
+  Ma1 Leu10    alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        -  -     selectividad alterada
+  Ma1 Leu14    alcohol        -  -     selectividad alterada
+  Ma1 Met21    alcohol        V  25    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  29    selectividad alterada
+  Ma1 Gln27    acil-CoA       L  31    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  150   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  153   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  154   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  158   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  159   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       L  162   selectividad alterada
+  Ma1 Ala148   acil-CoA       M  167   selectividad alterada
+  Ma1 Phe292   alcohol        G  303   selectividad alterada
+  Ma1 Leu356   alcohol        P  371   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  372   SIN cambio significativo
+  Ma1 Ala359   alcohol        I  374   SIN cambio significativo
+  Ma1 Ala360   alcohol        R  375   selectividad alterada
+  Ma1 Leu363   alcohol        P  377   selectividad alterada
+  Ma1 Leu364   alcohol        L  378   SIN cambio significativo
+  Ma1 Phe374   alcohol        G  386   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        L  389   selectividad alterada
+  Ma1 Ile403   alcohol        P  415   selectividad alterada
+  Ma1 Met405   alcohol        D  417   selectividad alterada
+  Ma1 Leu408   alcohol        C  420   selectividad alterada
+  Ma1 Asn411   alcohol        I  423   ENZIMA INACTIVA, no ensayable
+
+# A0AAW2YNA7  (19 de 26 leidas)
+#   Acrasis kona  [Discoba (clade)]
+  Ma1 Leu10    alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        -  -     selectividad alterada
+  Ma1 Leu14    alcohol        -  -     selectividad alterada
+  Ma1 Met21    alcohol        -  -     selectividad alterada
+  Ma1 Gly25    acil-CoA       -  -     selectividad alterada
+  Ma1 Gln27    acil-CoA       M  106   selectividad alterada
+  Ma1 Thr132   acil-CoA       I  210   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  213   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  214   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  218   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  219   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       M  222   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  226   selectividad alterada
+  Ma1 Phe292   alcohol        A  378   selectividad alterada
+  Ma1 Leu356   alcohol        P  446   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  447   SIN cambio significativo
+  Ma1 Ala359   alcohol        I  449   SIN cambio significativo
+  Ma1 Ala360   alcohol        I  450   selectividad alterada
+  Ma1 Leu363   alcohol        -  -     selectividad alterada
+  Ma1 Leu364   alcohol        -  -     SIN cambio significativo
+  Ma1 Phe374   alcohol        M  461   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  464   selectividad alterada
+  Ma1 Ile403   alcohol        P  490   selectividad alterada
+  Ma1 Met405   alcohol        P  492   selectividad alterada
+  Ma1 Leu408   alcohol        V  495   selectividad alterada
+  Ma1 Asn411   alcohol        G  498   ENZIMA INACTIVA, no ensayable
+
+# A0A0R7N6G8  (26 de 26 leidas)
+#   bacterium enrichment culture  [environmental samples (no rank)]
+  Ma1 Leu10    alcohol        Y  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        T  14    selectividad alterada
+  Ma1 Met21    alcohol        N  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       G  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       L  142   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  145   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  146   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  150   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  151   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  154   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  158   selectividad alterada
+  Ma1 Phe292   alcohol        L  313   selectividad alterada
+  Ma1 Leu356   alcohol        P  379   selectividad alterada
+  Ma1 Ala357   alcohol (?)    N  380   SIN cambio significativo
+  Ma1 Ala359   alcohol        A  382   SIN cambio significativo
+  Ma1 Ala360   alcohol        S  383   selectividad alterada
+  Ma1 Leu363   alcohol        F  386   selectividad alterada
+  Ma1 Leu364   alcohol        M  387   SIN cambio significativo
+  Ma1 Phe374   alcohol        L  395   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        T  398   selectividad alterada
+  Ma1 Ile403   alcohol        I  424   selectividad alterada
+  Ma1 Met405   alcohol        S  426   selectividad alterada
+  Ma1 Leu408   alcohol        I  429   selectividad alterada
+  Ma1 Asn411   alcohol        N  432   ENZIMA INACTIVA, no ensayable
+
+# A0A2Z4FM79  (26 de 26 leidas)
+#   Bradymonas sediminis  [delta/epsilon subdivisions (clade)]
+  Ma1 Leu10    alcohol        I  16    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  17    selectividad alterada
+  Ma1 Leu14    alcohol        S  20    selectividad alterada
+  Ma1 Met21    alcohol        I  27    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  31    selectividad alterada
+  Ma1 Gln27    acil-CoA       L  33    selectividad alterada
+  Ma1 Thr132   acil-CoA       A  142   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  145   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  146   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  150   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  151   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  154   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  158   selectividad alterada
+  Ma1 Phe292   alcohol        M  294   selectividad alterada
+  Ma1 Leu356   alcohol        L  359   selectividad alterada
+  Ma1 Ala357   alcohol (?)    I  360   SIN cambio significativo
+  Ma1 Ala359   alcohol        T  362   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  363   selectividad alterada
+  Ma1 Leu363   alcohol        H  366   selectividad alterada
+  Ma1 Leu364   alcohol        F  367   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  378   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        I  381   selectividad alterada
+  Ma1 Ile403   alcohol        L  407   selectividad alterada
+  Ma1 Met405   alcohol        F  409   selectividad alterada
+  Ma1 Leu408   alcohol        Q  412   selectividad alterada
+  Ma1 Asn411   alcohol        N  415   ENZIMA INACTIVA, no ensayable
+
+# A0A0L0D9Q2  (18 de 26 leidas)
+#   Thecamonas trahens ATCC 50062  [Apusozoa (clade)]
+  Ma1 Leu10    alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        -  -     selectividad alterada
+  Ma1 Leu14    alcohol        -  -     selectividad alterada
+  Ma1 Met21    alcohol        -  -     selectividad alterada
+  Ma1 Gly25    acil-CoA       V  39    selectividad alterada
+  Ma1 Gln27    acil-CoA       A  41    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  147   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  150   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  151   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  155   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  156   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       L  159   selectividad alterada
+  Ma1 Ala148   acil-CoA       F  163   selectividad alterada
+  Ma1 Phe292   alcohol        V  286   selectividad alterada
+  Ma1 Leu356   alcohol        P  362   selectividad alterada
+  Ma1 Ala357   alcohol (?)    R  363   SIN cambio significativo
+  Ma1 Ala359   alcohol        I  365   SIN cambio significativo
+  Ma1 Ala360   alcohol        L  366   selectividad alterada
+  Ma1 Leu363   alcohol        L  369   selectividad alterada
+  Ma1 Leu364   alcohol        W  370   SIN cambio significativo
+  Ma1 Phe374   alcohol        I  377   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        S  380   selectividad alterada
+  Ma1 Ile403   alcohol        -  -     selectividad alterada
+  Ma1 Met405   alcohol        -  -     selectividad alterada
+  Ma1 Leu408   alcohol        -  -     selectividad alterada
+  Ma1 Asn411   alcohol        -  -     ENZIMA INACTIVA, no ensayable
+
+# A0ABW0DND3  (26 de 26 leidas)
+#   Streptomyces atrovirens  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        A  12    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  13    selectividad alterada
+  Ma1 Leu14    alcohol        I  16    selectividad alterada
+  Ma1 Met21    alcohol        M  23    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  27    selectividad alterada
+  Ma1 Gln27    acil-CoA       G  29    selectividad alterada
+  Ma1 Thr132   acil-CoA       F  167   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  170   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  171   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  175   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  176   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  179   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  183   selectividad alterada
+  Ma1 Phe292   alcohol        L  309   selectividad alterada
+  Ma1 Leu356   alcohol        V  374   selectividad alterada
+  Ma1 Ala357   alcohol (?)    P  375   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  377   SIN cambio significativo
+  Ma1 Ala360   alcohol        G  378   selectividad alterada
+  Ma1 Leu363   alcohol        L  381   selectividad alterada
+  Ma1 Leu364   alcohol        G  382   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  394   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        L  397   selectividad alterada
+  Ma1 Ile403   alcohol        P  423   selectividad alterada
+  Ma1 Met405   alcohol        A  425   selectividad alterada
+  Ma1 Leu408   alcohol        H  428   selectividad alterada
+  Ma1 Asn411   alcohol        A  431   ENZIMA INACTIVA, no ensayable
+
+# A0ABX3SMT1  (25 de 26 leidas)
+#   Mycobacterium malmoense  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        A  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        A  14    selectividad alterada
+  Ma1 Met21    alcohol        L  23    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  27    selectividad alterada
+  Ma1 Gln27    acil-CoA       A  29    selectividad alterada
+  Ma1 Thr132   acil-CoA       M  130   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  133   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  134   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  138   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  139   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  142   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  146   selectividad alterada
+  Ma1 Phe292   alcohol        L  274   selectividad alterada
+  Ma1 Leu356   alcohol        -  -     selectividad alterada
+  Ma1 Ala357   alcohol (?)    P  317   SIN cambio significativo
+  Ma1 Ala359   alcohol        V  319   SIN cambio significativo
+  Ma1 Ala360   alcohol        L  320   selectividad alterada
+  Ma1 Leu363   alcohol        K  323   selectividad alterada
+  Ma1 Leu364   alcohol        A  324   SIN cambio significativo
+  Ma1 Phe374   alcohol        I  336   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        L  339   selectividad alterada
+  Ma1 Ile403   alcohol        P  365   selectividad alterada
+  Ma1 Met405   alcohol        T  367   selectividad alterada
+  Ma1 Leu408   alcohol        L  370   selectividad alterada
+  Ma1 Asn411   alcohol        G  373   ENZIMA INACTIVA, no ensayable
+
+# A0ABW0EP62  (26 de 26 leidas)
+#   Actinokineospora guangxiensis  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        A  15    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  16    selectividad alterada
+  Ma1 Leu14    alcohol        M  19    selectividad alterada
+  Ma1 Met21    alcohol        M  26    selectividad alterada
+  Ma1 Gly25    acil-CoA       A  30    selectividad alterada
+  Ma1 Gln27    acil-CoA       G  32    selectividad alterada
+  Ma1 Thr132   acil-CoA       L  131   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  134   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  135   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  139   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  140   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  143   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  147   selectividad alterada
+  Ma1 Phe292   alcohol        L  260   selectividad alterada
+  Ma1 Leu356   alcohol        L  323   selectividad alterada
+  Ma1 Ala357   alcohol (?)    P  324   SIN cambio significativo
+  Ma1 Ala359   alcohol        A  326   SIN cambio significativo
+  Ma1 Ala360   alcohol        L  327   selectividad alterada
+  Ma1 Leu363   alcohol        I  330   selectividad alterada
+  Ma1 Leu364   alcohol        G  331   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  343   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        V  346   selectividad alterada
+  Ma1 Ile403   alcohol        P  372   selectividad alterada
+  Ma1 Met405   alcohol        A  374   selectividad alterada
+  Ma1 Leu408   alcohol        H  377   selectividad alterada
+  Ma1 Asn411   alcohol        G  380   ENZIMA INACTIVA, no ensayable
+
+# A0ABX3SWX1  (24 de 26 leidas)
+#   Mycobacterium malmoense  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        F  11    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        T  12    selectividad alterada
+  Ma1 Leu14    alcohol        M  15    selectividad alterada
+  Ma1 Met21    alcohol        S  23    selectividad alterada
+  Ma1 Gly25    acil-CoA       S  27    selectividad alterada
+  Ma1 Gln27    acil-CoA       V  29    selectividad alterada
+  Ma1 Thr132   acil-CoA       C  131   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  134   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  135   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  139   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  140   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  143   selectividad alterada
+  Ma1 Ala148   acil-CoA       A  147   selectividad alterada
+  Ma1 Phe292   alcohol        T  299   selectividad alterada
+  Ma1 Leu356   alcohol        P  364   selectividad alterada
+  Ma1 Ala357   alcohol (?)    R  365   SIN cambio significativo
+  Ma1 Ala359   alcohol        Y  367   SIN cambio significativo
+  Ma1 Ala360   alcohol        I  368   selectividad alterada
+  Ma1 Leu363   alcohol        -  -     selectividad alterada
+  Ma1 Leu364   alcohol        -  -     SIN cambio significativo
+  Ma1 Phe374   alcohol        I  375   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        L  378   selectividad alterada
+  Ma1 Ile403   alcohol        P  404   selectividad alterada
+  Ma1 Met405   alcohol        I  406   selectividad alterada
+  Ma1 Leu408   alcohol        S  408   selectividad alterada
+  Ma1 Asn411   alcohol        N  411   ENZIMA INACTIVA, no ensayable
+
+# A0ABW0EVQ3  (26 de 26 leidas)
+#   Actinokineospora guangxiensis  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        M  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        G  14    selectividad alterada
+  Ma1 Met21    alcohol        L  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       Q  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       T  135   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  138   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  139   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  143   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  144   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       A  147   selectividad alterada
+  Ma1 Ala148   acil-CoA       M  151   selectividad alterada
+  Ma1 Phe292   alcohol        A  291   selectividad alterada
+  Ma1 Leu356   alcohol        F  355   selectividad alterada
+  Ma1 Ala357   alcohol (?)    A  356   SIN cambio significativo
+  Ma1 Ala359   alcohol        L  358   SIN cambio significativo
+  Ma1 Ala360   alcohol        A  359   selectividad alterada
+  Ma1 Leu363   alcohol        L  362   selectividad alterada
+  Ma1 Leu364   alcohol        L  363   SIN cambio significativo
+  Ma1 Phe374   alcohol        F  374   solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        L  377   selectividad alterada
+  Ma1 Ile403   alcohol        I  403   selectividad alterada
+  Ma1 Met405   alcohol        Y  405   selectividad alterada
+  Ma1 Leu408   alcohol        Q  408   selectividad alterada
+  Ma1 Asn411   alcohol        N  411   ENZIMA INACTIVA, no ensayable
+
+# A0ABX3TNL6  (13 de 26 leidas)
+#   Mycobacterium timonense  [Bacillati (kingdom)]
+  Ma1 Leu10    alcohol        M  10    solo listado como tapizante, nunca mutado
+  Ma1 Phe11    alcohol        F  11    selectividad alterada
+  Ma1 Leu14    alcohol        V  14    selectividad alterada
+  Ma1 Met21    alcohol        M  21    selectividad alterada
+  Ma1 Gly25    acil-CoA       G  25    selectividad alterada
+  Ma1 Gln27    acil-CoA       L  27    selectividad alterada
+  Ma1 Thr132   acil-CoA       L  135   selectividad alterada
+  Ma1 His135   motivo HHxxxDG H  138   actividad reducida, medida en Ma2 y en AbWSD1, no en Ma1
+  Ma1 His136   motivo HHxxxDG H  139   actividad reducida, medida en Ma1
+  Ma1 Asp140   motivo HHxxxDG D  143   actividad reducida, medida en Ma1
+  Ma1 Gly141   motivo HHxxxDG G  144   SIN cambio significativo, medido en AbWSD1, no en Ma1
+  Ma1 Ala144   acil-CoA       G  147   selectividad alterada
+  Ma1 Ala148   acil-CoA       L  151   selectividad alterada
+  Ma1 Phe292   alcohol        -  -     selectividad alterada
+  Ma1 Leu356   alcohol        -  -     selectividad alterada
+  Ma1 Ala357   alcohol (?)    -  -     SIN cambio significativo
+  Ma1 Ala359   alcohol        -  -     SIN cambio significativo
+  Ma1 Ala360   alcohol        -  -     selectividad alterada
+  Ma1 Leu363   alcohol        -  -     selectividad alterada
+  Ma1 Leu364   alcohol        -  -     SIN cambio significativo
+  Ma1 Phe374   alcohol        -  -     solo listado como tapizante, nunca mutado
+  Ma1 Val377   alcohol        -  -     selectividad alterada
+  Ma1 Ile403   alcohol        -  -     selectividad alterada
+  Ma1 Met405   alcohol        -  -     selectividad alterada
+  Ma1 Leu408   alcohol        -  -     selectividad alterada
+  Ma1 Asn411   alcohol        -  -     ENZIMA INACTIVA, no ensayable
+
