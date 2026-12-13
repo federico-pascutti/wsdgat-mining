@@ -131,7 +131,7 @@ Redundancy is collapsed at 99% identity by default, with an 80% coverage require
 
 ### Mapping residue positions
 
-Papers number mutations against whichever protein they studied: A360 of Ma1 is the same position as G355 of AtfA, and the catalytic histidine is H132 in AtfA, H136 in Ma1 and H140 in Ma2. `wsdgat map-residues` reads the alignment and the curated mutation table and reports what every sequence carries at each position already known to be catalytic or to change specificity. It flags a mismatch between the sequence and the curated table rather than silently trusting either.
+Papers number mutations against whichever protein they studied: V377 of Ma1 is V372 of AtfA — one of the fourteen correspondences the superposition of 7NXG on 6CHJ confirms, with the residue the alignment names 0.07 to 2.48 Å from the site it is said to be — and the catalytic histidine is H133 in AtfA, H136 in Ma1 and H140 in Ma2. **Sharing an alignment column is not being the same position**: Ma1 A360 and AtfA G355 share one and the two sites are 7.57 Å apart, with G352 the AtfA residue nearest the A360 site at 3.09 Å, so that pair is not used as a correspondence anywhere. `wsdgat map-residues` reads the alignment and the curated mutation table and reports what every sequence carries at each position already known to be catalytic or to change specificity. It flags a mismatch between the sequence and the curated table rather than silently trusting either.
 
 ## Status
 
