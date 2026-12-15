@@ -121,9 +121,9 @@ def main():
         w("#   las tablas completas y cualquier volumen de secuencias"
           " minadas, no una muestra\n")
         w("#   documentada, chica y regenerable (ver data/derived/README.md y"
-          " CLAUDE.md): el fin\n")
-        w("#   de la regla es el volumen y no duplicar datos primarios, no la"
-          " confidencialidad,\n")
+          " docs/method_rules.md):\n")
+        w("#   el fin de la regla es el volumen y no duplicar datos primarios,"
+          " no la confidencialidad,\n")
         w("#   y 26 residuos por secuencia con su accession al lado los puede"
           " recuperar\n")
         w("#   cualquiera de UniProt. Por eso cada bloque lleva su accession y"
