@@ -18,3 +18,4 @@ scripts/control_6chj/*.cif
 scripts/control_6chj/*.pdb
 scripts/control_6chj/*.fasta
 scripts/control_6chj/control.tsv
+CLAUDE.md
