@@ -7,8 +7,8 @@
 #
 # POR QUE ESTA MUESTRA SI SE COMMITEA. La regla 'never commit sequence data' prohibe
 #   las tablas completas y cualquier volumen de secuencias minadas, no una muestra
-#   documentada, chica y regenerable (ver data/derived/README.md y CLAUDE.md): el fin
-#   de la regla es el volumen y no duplicar datos primarios, no la confidencialidad,
+#   documentada, chica y regenerable (ver data/derived/README.md y docs/method_rules.md):
+#   el fin de la regla es el volumen y no duplicar datos primarios, no la confidencialidad,
 #   y 26 residuos por secuencia con su accession al lado los puede recuperar
 #   cualquiera de UniProt. Por eso cada bloque lleva su accession y el script que
 #   lo reconstruye esta commiteado.

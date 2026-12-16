@@ -146,9 +146,16 @@ Every number the pipeline depends on is listed in [`data/parameters.csv`](data/p
 | The download step | Executed: 14,930 PF03007 entries from UniProtKB (query verified 2026-12-08); 12,883 cluster representatives reach the alignment |
 | The residue table and its stability test | Implemented and tested; the test is what the table is validated with |
 | Informative sub-clades and figures | Implemented and tested; no bootstrap is run on them by design |
-| Structural comparison | Not started |
+| Structural superposition of the two crystals | Run: 7NXG superposed on 6CHJ with US-align, which verified 14 of the 18 position correspondences at 0.07-2.48 Å and refuted the A360/G355 one at 7.57 Å (rule 3 of [`docs/method_rules.md`](docs/method_rules.md)) |
+| Cavity detection in the crystals | Run: pyKVFinder 0.9.7 at the tool's defaults over 6CHJ chain A, 6CHJ chain B and 7NXG, hydrogens stripped first — 61 cavities, every position with published evidence resolved against every object (`data/derived/cavities_pykvfinder.tsv`, `cavity_control.tsv`, `structural_matrix.tsv`). The pre-registered gate **has two readings and is not closed**: the 7NXG control passes, the 6CHJ one is ambiguous because one cavity holds both substrate sites at once |
+| CAVER | Run with vollheyde2022's published parameters for these two structures. Their four cavities in Ma1 and three in AtfA **did not reproduce**, and no parameter was adjusted. What it does give is a statement about the enclosure of a route: 3.79 Å bottleneck open against 1.70 Å closed |
+| fpocket, the independent control | **Not run** |
+| Structure prediction | Run: ten ColabFold / AlphaFold2 models, five of Ma1 and five of AtfA, measured all five rather than rank_001 alone. Their configs and the sha256 of all 32 files read are in `data/derived/models_config.json` and `models_manifest.tsv`; the models themselves are not committed. Ma2 was not predicted |
+| pLDDT against the crystal | Run: the unresolved residues are ranked almost perfectly (AUC 0.925-0.992 over 15 model/crystal pairs) and no cut separates them cleanly. The trim was **swept** from 40 to 90, not chosen — Ma1 has a ten-point basin at 65-75, AtfA has none. **No pLDDT cut is adopted anywhere**, and none is in `data/parameters.csv` |
+| What the models are good for | Bounded, and the bound is reported: the largest cavity spans a factor of 2.15 between the five models of one protein, and on a complete model — which is all a new sequence has — the alcohol/acyl-CoA depth ordering does not hold. AlphaFold predicted the **open** conformation of both proteins, so for AtfA the model and its closed crystal are two states and not one |
+| Pocket residue mapping, the deliverable | Run: each sequence aligned to a profile HMM built from the 22 characterized enzymes in the download, which has a match state for all 26 reference positions, and read into one row per sequence per position. A readable 42-sequence sample is `data/derived/pocket_sample.txt`; the full table is not committed |
 
-The whole test suite is **141 tests**, all passing as of 2026-12-13, and it is one suite covering every row above — no row has a count of its own:
+The whole test suite is **141 tests**, all passing as of 2026-12-15, and it is one suite — no row has a count of its own. It covers the Python package in `src/wsdgat/`: the screening, clustering, provenance, motif, mapping, clade and curated-table logic, including the curated tables' own validation. The structural steps live in `scripts/` and are **not** under it; each one is checked by the control it was run as, and what the control gave is in `data/derived/` and `docs/roadmap.md`.
 
 ```bash
 pytest
