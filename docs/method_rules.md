@@ -40,14 +40,8 @@ titulada "DGAT Activity of WSD Cannot be Predicted from the Amino Acid
 Sequence": alinearon 25 WSD caracterizadas, leyeron los residuos de la cavidad
 C4 (el bolsillo del DAG, el que fija la actividad DGAT) y las monofuncionales y
 las bifuncionales no se separan. Lo atribuyen a que la señal filogenética pesa
-más que la de especificidad. Es el Control B de este proyecto por otro camino y
-con revisión por pares, y ellos ya sabían dónde mirar. La cito como el motivo de
+más que la de especificidad. Coincide con mi Control B. La cito como el motivo de
 que la secuencia sola no alcance.
-
-La regla no es sobre la palabra "clasificador". Ajustar dos cortes sobre 16
-observaciones de una proteína es el mismo problema, y una regla elegida después
-de ver dónde caen las posiciones conocidas, usando su propia mediana como corte,
-es ajuste al conjunto de control y no se reporta como poder predictivo.
 
 Si igual se intenta un modelo, se valida dejando clados enteros afuera, nunca con
 particiones al azar ni leave-one-out, y se reporta lo que dé, incluido cuando
@@ -56,8 +50,7 @@ calibrar, y eso va escrito al lado del resultado.
 
 ## 3. Ma1 A360 y AtfA G355 no son la misma posición
 
-Las tablas llevaron esa equivalencia como un error. Venía de una columna del
-alineamiento, y compartir columna no es ser la misma posición.
+Antes las tablas las trataban como equivalentes porque comparten una columna del alineamiento.
 
 Medido el 2026-12-08, superponiendo 7NXG (AtfA, cerrada, con ácido mirístico)
 sobre 6CHJ con US-align: los dos sitios están a 7,57 Å, y el residuo de AtfA más
@@ -81,7 +74,7 @@ parece andar, pero hay inserciones: de los veinte residuos de C4 mapeados por
 estructura los desplazamientos son +3, +5 y +7, y sumar 3 sería incorrecto para
 15 de 20.
 
-## 4. Nunca se commitean datos de secuencia en bruto, y qué significa eso exactamente
+## 4. No subo secuencias en volumen
 
 Lo que no entra es el volumen: la descarga, los alineamientos, la tabla de
 residuos de 55 MB, la tabla de bolsillo de 12.883 × 26, los modelos PDB (un PDB
@@ -94,14 +87,13 @@ Lo que sí entra es una muestra documentada, chica y regenerable, como
 `data/derived/pocket_sample.txt`: 42 secuencias, cada una con su accession,
 reconstruida por `scripts/hmm_alignment/sample.py`, que está commiteado.
 
-La razón, para que la excepción no se lea como una grieta: lo que busco evitar es
-el volumen y la duplicación de datos primarios, no una cuestión de
+Lo que busco evitar es el volumen y la duplicación de datos primarios, no una cuestión de
 confidencialidad. Veintiséis residuos de una secuencia, al lado de su accession,
 los saca cualquiera de UniProt. Una copia de la descarga entera es una segunda
 copia, que además se desactualiza, de la base de datos de otra gente.
 
 La muestra vale solo mientras nombre la accession de cada secuencia y un script
-commiteado la regenere. Si no, es un fragmento que nadie puede verificar.
+commiteado la regenere.
 
 ## 5. Un hueco no es una ausencia, y un valor que falta no es un cero
 
@@ -135,10 +127,8 @@ cavidad en un cristal no mide actividad.
 ## 7. Cada número del que depende el pipeline tiene su procedencia escrita
 
 Todo número tiene una fila en `data/parameters.csv` con una de siete
-procedencias. Un parámetro sin procedencia registrada es un resultado que no
-puedo defender. La tabla puede decir `SIN_JUSTIFICAR`; lo que no puede es quedar
-callada.
+procedencias. Si no tiene procedencia, la tabla lo marca como SIN_JUSTIFICAR.
 
-No elijo un parámetro por intuición: si no se puede derivar de los datos ni
+No se eligen parametros al azar: si no se puede derivar de los datos ni
 citar, lo marco injustificado. Y si un resultado cambia entre tres cortes
 razonables, reporto los tres y marco lo que se mueve, en vez de quedarme con uno.
